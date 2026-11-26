@@ -1,0 +1,150 @@
+<style>
+  .usr-accordion-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .usr-accordion-header h3 {
+    margin: 0;
+  }
+
+  .usr-toggle-btn {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    border: 1px solid var(--erp-border);
+    background: var(--erp-control-bg);
+    color: var(--erp-text);
+    font-size: 1.25rem;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background 0.2s ease, transform 0.25s ease;
+  }
+
+  .usr-toggle-btn:hover {
+    background: var(--erp-control-hover);
+  }
+
+  .usr-accordion-body {
+    max-height: 0px;
+    opacity: 0;
+    overflow: hidden;
+    transform: translateY(-10px);
+    margin-top: 0px;
+    transition:
+      max-height 0.35s ease,
+      opacity 0.25s ease,
+      transform 0.3s ease,
+      margin-top 0.3s ease;
+  }
+</style>
+
+<!-- CARD EXPANSÍVEL DE CADASTRO / EDIÇÃO -->
+<div class="erp-card">
+  <div class="usr-accordion-header" onclick="UsuariosPage.alternarCard()">
+    <h3 id="usr-form-title">Cadastrar Novo Usuário</h3>
+    <button type="button" class="usr-toggle-btn" id="usr-toggle-icon" title="Expandir/Recolher formulário">+</button>
+  </div>
+
+  <div class="usr-accordion-body" id="usr-card-body">
+    <form id="usr-form" autocomplete="off">
+      <div class="erp-grid-form">
+        <div class="erp-field">
+          <label for="usr-login">Login *</label>
+          <input type="text" id="usr-login" class="erp-input" placeholder="ex: joao.silva" required autocomplete="off" />
+        </div>
+
+        <div class="erp-field">
+          <label for="usr-nome">Nome Completo *</label>
+          <input type="text" id="usr-nome" class="erp-input" placeholder="João da Silva" required />
+        </div>
+
+        <div class="erp-field">
+          <label for="usr-senha" id="usr-senha-label">Senha *</label>
+          <input type="password" id="usr-senha" class="erp-input" placeholder="Digite a senha" required autocomplete="new-password" />
+        </div>
+
+        <div class="erp-field">
+          <label for="usr-nivel">Nível de Acesso</label>
+          <select id="usr-nivel" class="erp-select">
+            <option value="usuario">Usuário</option>
+            <option value="editor">Editor</option>
+            <option value="admin">Admin</option>
+          </select>
+        </div>
+
+        <div class="erp-field">
+          <label for="usr-status">Status</label>
+          <select id="usr-status" class="erp-select">
+            <option value="ativo">Ativo</option>
+            <option value="inativo">Inativo</option>
+          </select>
+        </div>
+
+        <div class="erp-field">
+          <label for="usr-foto">URL da Foto</label>
+          <input type="url" id="usr-foto" class="erp-input" placeholder="https://..." autocomplete="off" />
+        </div>
+      </div>
+
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="submit" class="erp-btn" id="usr-btn-salvar">Salvar Usuário</button>
+        <button type="button" class="erp-btn secondary" onclick="UsuariosPage.resetarFormulario()">Limpar / Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- CARD DE FILTROS E LISTAGEM -->
+<div class="erp-card">
+  <div class="erp-toolbar">
+    <div class="erp-filters">
+      <input
+        type="text"
+        id="usr-filtro-busca"
+        class="erp-input"
+        placeholder="🔍 Buscar por nome ou login..."
+        oninput="UsuariosPage.aplicarFiltros()"
+      />
+
+      <select id="usr-filtro-nivel" class="erp-select" onchange="UsuariosPage.aplicarFiltros()">
+        <option value="">Todos os níveis</option>
+        <option value="admin">Admin</option>
+        <option value="editor">Editor</option>
+        <option value="usuario">Usuário</option>
+      </select>
+
+      <select id="usr-filtro-status" class="erp-select" onchange="UsuariosPage.aplicarFiltros()">
+        <option value="">Todos os status</option>
+        <option value="ativo">Ativo</option>
+        <option value="inativo">Inativo</option>
+      </select>
+    </div>
+
+    <button type="button" class="erp-btn secondary" onclick="UsuariosPage.carregarLista()">
+      ↻ Atualizar Lista
+    </button>
+  </div>
+
+  <div class="erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Foto</th>
+          <th>Login</th>
+          <th>Nome</th>
+          <th>Nível</th>
+          <th>Status</th>
+          <th style="text-align:right;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="usr-tbody"></tbody>
+    </table>
+  </div>
+</div>

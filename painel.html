@@ -1,0 +1,147 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema ERP</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/erp.css" />
+  <script src="js/authguard.js"></script>
+  <script>
+    // Protege a rota antes de renderizar a página
+    const USUARIO_ATUAL = AuthGuard.proteger();
+  </script>
+</head>
+<body>
+
+  <!-- OVERLAY DE CARREGAMENTO -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <span id="loading-texto" class="loading-texto">Processando...</span>
+  </div>
+
+  <div class="erp-wrapper" id="erp-wrapper">
+    <!-- ================= SIDEBAR (MENU LATERAL) ================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-icon">⚡</span>
+          <span class="brand-text">NexusERP</span>
+        </div>
+        <button type="button" class="btn-toggle-sidebar" id="btn-toggle-sidebar" title="Recolher/Expandir menu">
+          ☰
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list">
+          <!-- Item simples -->
+          <li class="nav-item">
+            <a href="#dashboard" class="nav-link" data-route="dashboard" data-tooltip="Dashboard">
+              <span class="nav-icon">📊</span>
+              <span class="nav-label">Dashboard</span>
+            </a>
+          </li>
+
+          <!-- Item com Submenu -->
+          <li class="nav-item has-submenu" data-nivel="admin,editor">
+            <button type="button" class="nav-link submenu-toggle" data-tooltip="Cadastros">
+              <span class="nav-icon">📁</span>
+              <span class="nav-label">Cadastros</span>
+              <span class="submenu-arrow">▸</span>
+            </button>
+            <ul class="submenu">
+              <li><a href="#usuarios" class="nav-link sub-link" data-route="usuarios">Usuários</a></li>
+              <li><a href="#clientes" class="nav-link sub-link" data-route="clientes">Clientes</a></li>
+            </ul>
+          </li>
+
+          <!-- Item com Submenu -->
+          <li class="nav-item has-submenu" data-nivel="admin">
+            <button type="button" class="nav-link submenu-toggle" data-tooltip="Auditoria">
+              <span class="nav-icon">🛡️</span>
+              <span class="nav-label">Auditoria</span>
+              <span class="submenu-arrow">▸</span>
+            </button>
+            <ul class="submenu">
+              <li><a href="#logs" class="nav-link sub-link" data-route="logs">Logs de Acesso</a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <!-- Footer do Menu Lateral -->
+      <div class="sidebar-footer">
+        <a href="#configuracoes" class="nav-link" data-route="configuracoes" data-tooltip="Configurações" data-nivel="admin">
+          <span class="nav-icon">⚙️</span>
+          <span class="nav-label">Configurações</span>
+        </a>
+        <button type="button" class="nav-link btn-logout-sidebar" onclick="executarLogoutERP()" data-tooltip="Sair">
+          <span class="nav-icon">🚪</span>
+          <span class="nav-label">Sair</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= ÁREA PRINCIPAL ================= -->
+    <div class="erp-main">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <!-- Lado Esquerdo: Informações de Navegação -->
+        <div class="topbar-left">
+          <span class="breadcrumb" id="page-breadcrumb">Início / Dashboard</span>
+        </div>
+
+        <!-- Lado Direito: Dark Mode + Dropdown do Usuário -->
+        <div class="topbar-right">
+          <!-- Botão Tema Dark/Light -->
+          <button type="button" class="topbar-control" id="btn-theme-toggle" title="Alternar tema">
+            <span id="theme-icon">🌙</span>
+            <span class="control-text" id="theme-label">Dark</span>
+          </button>
+
+          <!-- Dropdown do Usuário (imediatamente à direita do botão de tema) -->
+          <div class="user-dropdown" id="user-dropdown">
+            <button type="button" class="topbar-control" id="btn-user-menu" aria-expanded="false">
+			  <div class="topbar-avatar-box" id="topbar-avatar-box">
+				<span id="topbar-initials">AD</span>
+				<img id="topbar-avatar" src="" alt="" style="display:none;" />
+			  </div>
+			  <span class="control-text" id="topbar-username">Usuário</span>
+			  <span class="dropdown-caret">▾</span>
+			</button>
+
+
+            <div class="dropdown-menu" id="user-dropdown-menu">
+              <div class="dropdown-header">
+                <strong id="drop-fullname">Nome do Usuário</strong>
+                <small id="drop-role">Nível: admin</small>
+              </div>
+              <div class="dropdown-divider"></div>
+              <a href="#perfil" class="dropdown-item" data-route="perfil">👤 Meu Perfil</a>
+              <button type="button" class="dropdown-item text-danger" onclick="executarLogoutERP()">🚪 Logout</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+
+      <!-- CONTEÚDO DINÂMICO DAS PÁGINAS -->
+      <main class="content-area" id="app-content">
+        <!-- As páginas são carregadas aqui pelo erp.js -->
+      </main>
+
+      <!-- FOOTER DO ERP -->
+      <footer class="erp-footer">
+        <span><strong>NexusERP</strong> v1.0.0 — Sistema de Gestão Integrada</span>
+        <span>Conectado ao Google Sheets Cloud API</span>
+      </footer>
+    </div>
+  </div>
+  <script src="js/modal.js"></script>
+  <script src="pages/js/usuariosPage.js"></script>
+  <script src="pages/js/perfilPage.js"></script>
+  <script src="pages/js/logsPage.js"></script>
+  <script src="js/erp.js"></script>
+</body>
+</html>

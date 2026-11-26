@@ -1,0 +1,667 @@
+/* ================= VARIÁVEIS DE TEMA ================= */
+:root[data-theme="light"] {
+  --erp-bg: #f1f5f9;
+  --erp-surface: #ffffff;
+  --erp-sidebar: #0f172a;
+  --erp-sidebar-hover: #1e293b;
+  --erp-sidebar-text: #cbd5e1;
+  --erp-text: #1e293b;
+  --erp-muted: #64748b;
+  --erp-border: #e2e8f0;
+  --erp-control-bg: #f8fafc;
+  --erp-control-hover: #e2e8f0;
+  --erp-primary: #2563eb;
+}
+
+:root[data-theme="dark"] {
+  --erp-bg: #0b1120;
+  --erp-surface: #111827;
+  --erp-sidebar: #090d16;
+  --erp-sidebar-hover: #1e293b;
+  --erp-sidebar-text: #94a3b8;
+  --erp-text: #f1f5f9;
+  --erp-muted: #94a3b8;
+  --erp-border: #1f2937;
+  --erp-control-bg: #1f2937;
+  --erp-control-hover: #374151;
+  --erp-primary: #3b82f6;
+}
+
+body {
+  margin: 0;
+  background: var(--erp-bg);
+  color: var(--erp-text);
+  display: block;
+  padding: 0;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.erp-wrapper {
+  display: flex;
+  min-height: 100vh;
+}
+
+/* ================= SIDEBAR FIXA COM RODAPÉ TRAVADO ================= */
+.sidebar {
+  width: 250px;
+  height: 100vh;
+  max-height: 100vh;
+  background: var(--erp-sidebar);
+  color: var(--erp-sidebar-text);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  transition: width 0.25s ease;
+  flex-shrink: 0;
+  user-select: none;
+}
+
+.erp-wrapper.sidebar-collapsed .sidebar {
+  width: 72px;
+}
+
+.sidebar-header {
+  height: 60px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.sidebar-nav {
+  flex: 1 1 auto; /* Ocupa apenas o espaço restante entre header e footer */
+  min-height: 0;  /* Essencial para o scroll interno funcionar no Flexbox */
+  overflow-y: auto;
+  padding: 12px 10px;
+}
+
+.sidebar-footer {
+  flex-shrink: 0; /* Mantém Configurações e Sair sempre fixos na base do menu */
+  padding: 12px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-weight: 700;
+  font-size: 1.15rem;
+  color: #ffffff;
+  overflow: hidden;
+  white-space: nowrap;
+}
+
+.erp-wrapper.sidebar-collapsed .brand-text,
+.erp-wrapper.sidebar-collapsed .nav-label,
+.erp-wrapper.sidebar-collapsed .submenu-arrow {
+  display: none;
+}
+
+.erp-wrapper.sidebar-collapsed .sidebar-header {
+  justify-content: center;
+  padding: 0;
+}
+
+.erp-wrapper.sidebar-collapsed .brand {
+  display: none;
+}
+
+.btn-toggle-sidebar {
+  background: transparent;
+  border: none;
+  color: #ffffff;
+  font-size: 1.25rem;
+  cursor: pointer;
+  padding: 6px 10px;
+  border-radius: 6px;
+}
+
+.btn-toggle-sidebar:hover {
+  background: var(--erp-sidebar-hover);
+}
+
+.sidebar-nav {
+  flex: 1;
+  padding: 12px 10px;
+  overflow-y: auto;
+}
+
+.nav-list, .submenu {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.nav-item {
+  margin-bottom: 4px;
+}
+
+.nav-link {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 12px;
+  color: var(--erp-sidebar-text);
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.94rem;
+  cursor: pointer;
+  text-align: left;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.nav-link:hover, .nav-link.active {
+  background: var(--erp-sidebar-hover);
+  color: #ffffff;
+}
+
+.nav-link.active {
+  border-left: 3px solid var(--erp-primary);
+}
+
+.erp-wrapper.sidebar-collapsed .nav-link {
+  justify-content: center;
+  padding: 12px 0;
+}
+
+.nav-icon {
+  font-size: 1.15rem;
+  width: 22px;
+  text-align: center;
+}
+
+.submenu-arrow {
+  margin-left: auto;
+  font-size: 0.8rem;
+  transition: transform 0.2s ease;
+}
+
+.nav-item.open > .submenu-toggle .submenu-arrow {
+  transform: rotate(90deg);
+}
+
+.submenu {
+  display: none;
+  padding-left: 34px;
+  margin-top: 2px;
+}
+
+.nav-item.open > .submenu {
+  display: block;
+}
+
+.erp-wrapper.sidebar-collapsed .submenu {
+  display: none !important;
+}
+
+.sub-link {
+  padding: 8px 12px;
+  font-size: 0.88rem;
+}
+
+.sidebar-footer {
+  padding: 12px 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.btn-logout-sidebar:hover {
+  background: rgba(220, 38, 38, 0.2);
+  color: #fca5a5;
+}
+
+/* ================= ÁREA PRINCIPAL FIXA COM FOOTER TRAVADO ================= */
+.erp-main {
+  flex: 1;
+  height: 100vh;
+  max-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.topbar {
+  height: 60px;
+  flex-shrink: 0; /* Mantém a topbar fixa no topo */
+}
+
+.content-area {
+  flex: 1 1 auto; /* Área central absorve toda a expansão dos cards */
+  min-height: 0;  /* Essencial para criar barra de rolagem interna sem empurrar o footer */
+  overflow-y: auto;
+  padding: 24px;
+}
+
+.erp-footer {
+  flex-shrink: 0; /* Mantém o rodapé do ERP sempre visível na base da tela */
+  background: var(--erp-surface);
+  border-top: 1px solid var(--erp-border);
+  padding: 14px 24px;
+  font-size: 0.85rem;
+  color: var(--erp-muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.topbar {
+  height: 60px;
+  background: var(--erp-surface);
+  border-bottom: 1px solid var(--erp-border);
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background 0.2s ease, border-color 0.2s ease;
+}
+
+.topbar-left,
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+/* Mesma altura (40px) e mesmo hover para Dark Mode e Dropdown */
+.topbar-control {
+  height: 40px;
+  padding: 0 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  background: var(--erp-control-bg);
+  color: var(--erp-text);
+  border: 1px solid var(--erp-border);
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease;
+}
+
+.topbar-control:hover {
+  background: var(--erp-control-hover);
+}
+
+/* ================= DROPDOWN DO USUÁRIO ================= */
+.user-dropdown {
+  position: relative;
+}
+
+.dropdown-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  left: auto;
+  min-width: 220px;
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: 10px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.15);
+  padding: 8px;
+  z-index: 1000;
+  display: none;
+}
+
+.dropdown-menu.show {
+  display: block;
+}
+
+.dropdown-header {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+}
+
+.dropdown-header small {
+  color: var(--erp-muted);
+  margin-top: 2px;
+}
+
+.dropdown-divider {
+  height: 1px;
+  background: var(--erp-border);
+  margin: 6px 0;
+}
+
+.dropdown-item {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 9px 10px;
+  border: none;
+  background: transparent;
+  color: var(--erp-text);
+  text-decoration: none;
+  font-size: 0.9rem;
+  border-radius: 6px;
+  cursor: pointer;
+  text-align: left;
+}
+
+.dropdown-item:hover {
+  background: var(--erp-control-hover);
+}
+
+.dropdown-item.text-danger {
+  color: #ef4444;
+}
+
+.breadcrumb {
+  font-size: 0.88rem;
+  color: var(--erp-muted);
+}
+
+/* ================= CONTEÚDO & CARDS ================= */
+.content-area {
+  flex: 1;
+  padding: 24px;
+}
+
+.erp-card {
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: 12px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+/* ================= FOOTER DO ERP ================= */
+.erp-footer {
+  flex-shrink: 0; /* Mantém o rodapé do ERP sempre visível na base da tela */
+  background: var(--erp-surface);
+  border-top: 1px solid var(--erp-border);
+  padding: 14px 24px;
+  font-size: 0.85rem;
+  color: var(--erp-muted);
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+/* ================= FORMULÁRIOS, FILTROS E TABELAS DO ERP ================= */
+.erp-grid-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 14px;
+  margin-bottom: 16px;
+}
+
+.erp-field label {
+  display: block;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--erp-muted);
+  margin-bottom: 6px;
+}
+
+.erp-input,
+.erp-select {
+  width: 100%;
+  height: 40px;
+  padding: 0 12px;
+  background: var(--erp-control-bg);
+  color: var(--erp-text);
+  border: 1px solid var(--erp-border);
+  border-radius: 8px;
+  font-size: 0.92rem;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.erp-input:focus,
+.erp-select:focus {
+  border-color: var(--erp-primary);
+}
+
+.erp-input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.erp-btn {
+  height: 40px;
+  padding: 0 16px;
+  border: none;
+  border-radius: 8px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--erp-primary);
+  color: #ffffff;
+  transition: filter 0.15s ease;
+}
+
+.erp-btn:hover {
+  filter: brightness(1.1);
+}
+
+.erp-btn.secondary {
+  background: var(--erp-control-bg);
+  color: var(--erp-text);
+  border: 1px solid var(--erp-border);
+}
+
+.erp-btn.secondary:hover {
+  background: var(--erp-control-hover);
+  filter: none;
+}
+
+.erp-btn.sm {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 0.82rem;
+  border-radius: 6px;
+}
+
+.erp-btn.edit {
+  background: #0f766e;
+}
+
+.erp-btn.danger {
+  background: #dc2626;
+}
+
+.erp-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+
+.erp-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  flex: 1;
+}
+
+.erp-filters .erp-input {
+  max-width: 280px;
+}
+
+.erp-filters .erp-select {
+  max-width: 170px;
+}
+
+.erp-table-wrap {
+  overflow-x: auto;
+}
+
+.erp-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.92rem;
+}
+
+.erp-table th,
+.erp-table td {
+  padding: 12px 14px;
+  text-align: left;
+  border-bottom: 1px solid var(--erp-border);
+}
+
+.erp-table th {
+  color: var(--erp-muted);
+  font-weight: 600;
+  font-size: 0.84rem;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.erp-table tbody tr:hover {
+  background: var(--erp-control-bg);
+}
+
+.erp-avatar-sm {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.erp-badge {
+  padding: 4px 10px;
+  border-radius: 99px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: inline-block;
+}
+
+.erp-badge.ativo {
+  background: rgba(22, 163, 74, 0.15);
+  color: #16a34a;
+}
+
+.erp-badge.inativo {
+  background: rgba(220, 38, 38, 0.15);
+  color: #ef4444;
+}
+/* ================= AJUSTE DA ÁREA DE AVATAR NO PERFIL ================= */
+.perfil-avatar-wrap {
+  position: relative;
+  width: 110px;
+  height: 110px;
+  margin: 0 auto 14px;
+  border-radius: 50%;
+  cursor: pointer;
+  overflow: hidden;
+  border: 3px solid var(--erp-primary);
+  background: var(--erp-control-bg);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.perfil-avatar-wrap img,
+#prf-avatar {
+  width: 100% !important;
+  height: 100% !important;
+  min-width: 100%;
+  min-height: 100%;
+  border: none !important;
+  margin: 0 !important;
+  border-radius: 50% !important;
+  object-fit: cover !important;
+  display: block;
+}
+
+
+.perfil-avatar-overlay {
+  position: absolute;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.55);
+  color: #ffffff;
+  font-size: 0.78rem;
+  font-weight: 600;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  opacity: 0;
+  transition: opacity 0.2s ease;
+  text-align: center;
+  padding: 6px;
+}
+
+.perfil-avatar-wrap:hover .perfil-avatar-overlay {
+  opacity: 1;
+}
+/* ================= AVATAR HÍBRIDO DA TOPBAR ================= */
+.topbar-avatar-box {
+  position: relative;
+  width: 28px;
+  height: 28px;
+  min-width: 28px;
+  min-height: 28px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.75rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.topbar-avatar-box img {
+  position: absolute;
+  inset: 0;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  border-radius: 50% !important;
+}
+/* ================= AVATAR HÍBRIDO DA TABELA ================= */
+.erp-avatar-box {
+  position: relative;
+  width: 36px;
+  height: 36px;
+  min-width: 36px;
+  min-height: 36px;
+  border-radius: 50%;
+  background: #2563eb;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+  vertical-align: middle;
+}
+
+.erp-avatar-box img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  display: none;
+}
+
+.erp-avatar-box img.loaded {
+  display: block;
+}

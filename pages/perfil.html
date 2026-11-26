@@ -1,0 +1,204 @@
+<style>
+  .perfil-layout {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  .perfil-resumo {
+    text-align: center;
+  }
+
+  .avatar-container {
+    position: relative;
+    width: 120px;
+    height: 120px;
+    margin: 0 auto 16px;
+    border-radius: 50%;
+    border: 3px solid var(--erp-primary);
+    overflow: hidden;
+    cursor: pointer;
+    background: var(--erp-primary);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .avatar-initials {
+    font-size: 2.4rem;
+    font-weight: 700;
+    letter-spacing: 1px;
+    user-select: none;
+  }
+
+  .avatar-container img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: none;
+    border: none;
+  }
+
+  .avatar-container img.loaded {
+    display: block;
+  }
+
+
+  .avatar-hover {
+    position: absolute;
+    inset: 0;
+    background: rgba(15, 23, 42, 0.65);
+    color: #ffffff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.8rem;
+    font-weight: 600;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+  }
+
+  .avatar-container:hover .avatar-hover {
+    opacity: 1;
+  }
+
+  .perfil-meta {
+    margin-top: 18px;
+    padding-top: 16px;
+    border-top: 1px solid var(--erp-border);
+    text-align: left;
+    font-size: 0.9rem;
+    display: grid;
+    gap: 8px;
+  }
+
+  .perfil-secao-titulo {
+    margin: 0 0 14px;
+    font-size: 1.05rem;
+    color: var(--erp-text);
+    border-bottom: 1px solid var(--erp-border);
+    padding-bottom: 8px;
+  }
+
+  .perfil-acoes {
+    display: flex;
+    justify-content: flex-end;
+    gap: 10px;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  @media (max-width: 768px) {
+    .perfil-layout {
+      grid-template-columns: 1fr;
+    }
+    .perfil-acoes .erp-btn {
+      width: 100%;
+    }
+  }
+</style>
+
+<div class="perfil-layout">
+  <!-- CARTÃO ESQUERDO: RESUMO E AVATAR -->
+  <div class="erp-card perfil-resumo">
+    <div class="avatar-container" id="prf-avatar-box" title="Clique para escolher uma foto">
+      <span class="avatar-initials" id="prf-initials">AD</span>
+      <img id="prf-avatar" src="" alt="" />
+      <div class="avatar-hover">
+        <span>📷</span>
+        <span>Alterar Foto</span>
+      </div>
+    </div>
+
+
+    <input type="file" id="prf-file-input" accept="image/*" style="display: none;" />
+
+    <h3 id="prf-nome-titulo" style="margin: 0 0 6px;">Usuário</h3>
+    <span class="erp-badge ativo" id="prf-nivel-badge">usuario</span>
+
+    <div style="margin-top: 12px; display: flex; gap: 8px; justify-content: center; flex-wrap: wrap;">
+      <button type="button" class="erp-btn secondary sm" onclick="document.getElementById('prf-file-input').click()">
+        Escolher Foto
+      </button>
+      <button type="button" class="erp-btn danger sm" onclick="PerfilPage.removerFoto()">
+        Remover
+      </button>
+    </div>
+
+    <div class="perfil-meta">
+      <div><strong>Login:</strong> <span id="prf-login-info">-</span></div>
+      <div><strong>Status:</strong> <span id="prf-status-info">-</span></div>
+    </div>
+  </div>
+
+  <!-- CARTÃO DIREITO: FORMULÁRIO DE EDIÇÃO -->
+  <div class="erp-card">
+    <form id="prf-form" autocomplete="off">
+      <h4 class="perfil-secao-titulo">Dados Pessoais</h4>
+
+      <div class="erp-grid-form">
+        <div class="erp-field">
+          <label for="prf-login">Login (não editável)</label>
+          <input type="text" id="prf-login" class="erp-input" disabled />
+        </div>
+
+        <div class="erp-field">
+          <label for="prf-nome">Nome Completo *</label>
+          <input type="text" id="prf-nome" class="erp-input" required />
+        </div>
+      </div>
+
+      <div class="erp-field" style="margin-bottom: 20px;">
+        <label for="prf-foto">URL da Foto de Perfil (ou clique na imagem ao lado)</label>
+        <input
+          type="text"
+          id="prf-foto"
+          class="erp-input"
+          placeholder="https://... ou selecione uma foto do dispositivo"
+          autocomplete="off"
+          oninput="PerfilPage.atualizarPreviewAvatar()"
+        />
+      </div>
+
+      <h4 class="perfil-secao-titulo">Alterar Senha (opcional)</h4>
+
+      <div class="erp-grid-form">
+        <div class="erp-field">
+          <label for="prf-senha">Nova Senha</label>
+          <input
+            type="password"
+            id="prf-senha"
+            class="erp-input"
+            placeholder="Deixe em branco para manter"
+            autocomplete="new-password"
+          />
+        </div>
+
+        <div class="erp-field">
+          <label for="prf-senha-confirm">Confirmar Nova Senha</label>
+          <input
+            type="password"
+            id="prf-senha-confirm"
+            class="erp-input"
+            placeholder="Repita a nova senha"
+            autocomplete="new-password"
+          />
+        </div>
+      </div>
+
+      <div class="perfil-acoes">
+        <button type="button" class="erp-btn secondary" onclick="PerfilPage.carregarDados()">
+          Restaurar Dados
+        </button>
+        <button type="submit" class="erp-btn">
+          Salvar Alterações
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

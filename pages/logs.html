@@ -1,0 +1,122 @@
+<style>
+  .log-badge {
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    display: inline-block;
+  }
+  .log-badge.sucesso {
+    background: rgba(22, 163, 74, 0.15);
+    color: #16a34a;
+  }
+  .log-badge.negado,
+  .log-badge.erro,
+  .log-badge.falha {
+    background: rgba(220, 38, 38, 0.15);
+    color: #ef4444;
+  }
+  .log-badge.info {
+    background: rgba(37, 99, 235, 0.15);
+    color: #3b82f6;
+  }
+  .erp-pagination {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-top: 16px;
+    padding-top: 14px;
+    border-top: 1px solid var(--erp-border);
+    font-size: 0.88rem;
+    color: var(--erp-muted);
+  }
+  .erp-pagination-controls {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+</style>
+
+<div class="erp-card">
+  <!-- BARRA DE FILTROS -->
+  <div class="erp-toolbar">
+    <div class="erp-filters">
+      <input
+        type="text"
+        id="log-filtro-busca"
+        class="erp-input"
+        placeholder="🔍 Buscar por usuário, ação ou detalhes..."
+        oninput="LogsPage.aplicarFiltros(true)"
+      />
+
+      <select id="log-filtro-status" class="erp-select" onchange="LogsPage.aplicarFiltros(true)">
+        <option value="">Todos os status</option>
+        <option value="SUCESSO">Sucesso</option>
+        <option value="NEGADO">Negado</option>
+        <option value="ERRO">Erro</option>
+        <option value="FALHA">Falha</option>
+        <option value="INFO">Info</option>
+      </select>
+
+      <input
+        type="date"
+        id="log-filtro-data"
+        class="erp-input"
+        style="max-width: 175px;"
+        title="Filtrar por data"
+        onchange="LogsPage.aplicarFiltros(true)"
+      />
+
+      <button type="button" class="erp-btn secondary" onclick="LogsPage.limparFiltros()">
+        Limpar Filtros
+      </button>
+    </div>
+
+    <button type="button" class="erp-btn secondary" onclick="LogsPage.carregarLista()">
+      ↻ Atualizar Logs
+    </button>
+  </div>
+
+  <!-- TABELA DE LOGS -->
+  <div class="erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Data / Hora</th>
+          <th>Usuário</th>
+          <th>Ação</th>
+          <th>Status</th>
+          <th>Detalhes</th>
+        </tr>
+      </thead>
+      <tbody id="log-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- PAGINAÇÃO -->
+  <div class="erp-pagination">
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span id="log-paginacao-info">Exibindo 0 de 0 registros</span>
+      <select id="log-itens-pagina" class="erp-select" style="width:auto; height:34px;" onchange="LogsPage.alterarItensPorPagina()">
+        <option value="10">10 / pág</option>
+        <option value="15" selected>15 / pág</option>
+        <option value="30">30 / pág</option>
+        <option value="50">50 / pág</option>
+      </select>
+    </div>
+
+    <div class="erp-pagination-controls">
+      <button type="button" class="erp-btn secondary sm" id="log-btn-prev" onclick="LogsPage.mudarPagina(-1)">
+        ← Anterior
+      </button>
+      <span id="log-pagina-atual" style="padding: 0 8px; font-weight:600; color:var(--erp-text);">
+        Página 1 de 1
+      </span>
+      <button type="button" class="erp-btn secondary sm" id="log-btn-next" onclick="LogsPage.mudarPagina(1)">
+        Próxima →
+      </button>
+    </div>
+  </div>
+</div>

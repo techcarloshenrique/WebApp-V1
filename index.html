@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Login do Sistema</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- OVERLAY DE CARREGAMENTO -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <span id="loading-texto" class="loading-texto">Validando acesso...</span>
+  </div>
+
+  <!-- CARTÃO PRINCIPAL -->
+  <main class="login-card">
+    <!-- FORMULÁRIO DE LOGIN -->
+    <section id="box-login">
+      <div class="header">
+        <h1>Acesso Restrito</h1>
+        <p>Informe seu usuário e senha</p>
+      </div>
+
+      <form id="form-login">
+        <div class="field">
+          <label for="login">Usuário</label>
+          <input type="text" id="login" placeholder="Digite seu login" required autocomplete="username" />
+        </div>
+
+        <div class="field">
+          <label for="senha">Senha</label>
+          <input type="password" id="senha" placeholder="Digite sua senha" required autocomplete="current-password" />
+        </div>
+
+        <button type="submit" id="btn-entrar" class="btn">Entrar</button>
+      </form>
+    </section>
+
+    <!-- TELA APÓS LOGIN -->
+    <section id="box-perfil" class="perfil-box">
+      <img id="user-foto" src="" alt="Foto do usuário" />
+      <h2 id="user-nome"></h2>
+      <span id="user-nivel"></span>
+      <button type="button" class="btn btn-sair" onclick="fazerLogout()">Sair do Sistema</button>
+    </section>
+  </main>
+
+  <script src="js/modal.js"></script>
+  <script src="js/login.js"></script>
+</body>
+</html>
