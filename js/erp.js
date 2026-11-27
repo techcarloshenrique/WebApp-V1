@@ -74,7 +74,7 @@ const PAGINAS_ERP = {
 
   usuarios: {
     titulo: 'Cadastros / Usuários',
-    arquivo: 'pages/usuarios.html',
+    arquivo: '../pages/usuarios.html',
     init: () => {
       if (typeof UsuariosPage !== 'undefined') UsuariosPage.init();
     }
@@ -92,7 +92,7 @@ const PAGINAS_ERP = {
 
   logs: {
     titulo: 'Auditoria / Logs de Acesso',
-    arquivo: 'pages/logs.html',
+    arquivo: '../pages/logs.html',
     init: () => {
       if (typeof LogsPage !== 'undefined') LogsPage.init();
     }
@@ -100,7 +100,7 @@ const PAGINAS_ERP = {
 
   perfil: {
     titulo: 'Usuário / Meu Perfil',
-    arquivo: 'pages/perfil.html',
+    arquivo: '../pages/perfil.html',
     init: () => {
       if (typeof PerfilPage !== 'undefined') PerfilPage.init();
     }

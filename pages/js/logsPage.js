@@ -14,6 +14,8 @@ const LogsPage = (() => {
       LoadingOverlay.mostrar('Carregando logs de acesso...');
     }
 
+    TableSkeleton.render('log-tbody', 5, ['text', 'short', 'text', 'badge', 'text']);
+
     try {
       const res = await erpApiGet({ recurso: 'logs' });
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();

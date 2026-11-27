@@ -56,6 +56,61 @@ body {
   user-select: none;
 }
 
+/* Tamanho padrão para TODOS os ícones SVG do menu principal e rodapé */
+.sidebar svg.nav-icon,
+.sidebar-nav svg,
+.sidebar-footer svg {
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  flex-shrink: 0;
+  stroke-width: 1.8;
+  transition: color 0.2s ease, transform 0.2s ease;
+}
+
+/* Ícone da Logo no topo da Sidebar (levemente maior para destaque) */
+.sidebar-brand svg {
+  width: 22px;
+  height: 22px;
+  min-width: 22px;
+  flex-shrink: 0;
+}
+
+/* Setinha (chevron) dos menus expansíveis (Cadastros / Auditoria) */
+.sidebar-nav .chevron-icon {
+  width: 16px;
+  height: 16px;
+  min-width: 16px;
+  margin-left: auto; /* Empurra a setinha para a extrema direita */
+  transition: transform 0.25s ease;
+}
+
+/* Gira a setinha quando o submenu estiver aberto */
+.sidebar-item.open .chevron-icon {
+  transform: rotate(180deg);
+}
+
+/* Alinhamento uniforme de todos os botões e links do menu */
+.sidebar-link,
+.sidebar-dropdown-btn {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: #94a3b8;
+  font-size: 14px;
+  font-weight: 500;
+  text-decoration: none;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  text-align: left;
+}
+
+
 .erp-wrapper.sidebar-collapsed .sidebar {
   width: 72px;
 }
@@ -84,6 +139,54 @@ body {
   flex-direction: column;
   gap: 4px;
 }
+
+.sidebar-link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  color: #94a3b8;
+  text-decoration: none;
+  font-size: 14px;
+  font-weight: 500;
+  transition: all 0.2s ease;
+}
+
+.sidebar-link .nav-icon {
+  width: 18px;
+  height: 18px;
+  flex-shrink: 0; /* Impede que o ícone seja cortado ou esmagado */
+  color: #64748b;
+  transition: color 0.2s ease;
+}
+
+/* Estado Hover e Item Ativo */
+.sidebar-link:hover,
+.sidebar-link.active {
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+}
+
+.sidebar-link:hover .nav-icon,
+.sidebar-link.active .nav-icon {
+  color: #3b82f6; /* Azul destaque no item ativo */
+}
+
+/* Estilo específico para o botão Sair */
+.sidebar-link.logout {
+  color: #94a3b8;
+}
+
+.sidebar-link.logout:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #f87171;
+}
+
+.sidebar-link.logout:hover .nav-icon {
+  color: #ef4444;
+}
+
 
 .brand {
   display: flex;
@@ -157,6 +260,32 @@ body {
   text-align: left;
   transition: background 0.15s ease, color 0.15s ease;
 }
+
+/* Garante que o span .nav-icon centralize o SVG perfeitamente */
+.nav-link .nav-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  flex-shrink: 0;
+}
+
+/* Define o tamanho exato do SVG dentro do span */
+.nav-link .nav-icon svg {
+  width: 20px;
+  height: 20px;
+  display: block;
+}
+
+/* Impede que cliques no SVG ou no texto atrapalhem o evento do botão */
+.nav-link .nav-icon,
+.nav-link .nav-label,
+.nav-link .submenu-arrow {
+  pointer-events: none;
+}
+
 
 .nav-link:hover, .nav-link.active {
   background: var(--erp-sidebar-hover);
