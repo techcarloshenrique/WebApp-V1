@@ -1,6 +1,6 @@
 // ================= CONFIGURAÇÃO DA API =================
 const API_URL = 'https://script.google.com/macros/s/AKfycbyqqiykRkfiC_azhCRJOSsMeMlwrg-b_K4uU4jMk6uHo9CkVQrrv8KRETt9FCOh6YqsTA/exec';
-const REDIRECT_URL = 'painel.html'; // Página de destino após o login
+const REDIRECT_URL = 'pages/painel.html'; // Página de destino após o login
 const STORAGE_KEY = 'usuario_logado';
 const TEMPO_EXPIRACAO_MINUTOS = 120; // Deve ser o mesmo valor do authGuard.js
 // =======================================================
@@ -28,7 +28,7 @@ async function apiPost(payload = {}) {
   return res.json();
 }
 
-function mostrarSessao(usuario) {
+/*function mostrarSessao(usuario) {
   document.getElementById('box-login').style.display = 'none';
   document.getElementById('box-perfil').style.display = 'block';
 
@@ -36,7 +36,7 @@ function mostrarSessao(usuario) {
   document.getElementById('user-nivel').textContent = `Nível: ${usuario.nivel_acesso}`;
   document.getElementById('user-foto').src =
     usuario.foto || `https://ui-avatars.com{encodeURIComponent(usuario.nome)}&background=2563eb&color=fff`;
-}
+}*/
 
 async function fazerLogout() {
   const confirmou = await ModalAlert.confirmar(
@@ -96,11 +96,15 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sessao));
 
+      /*LoadingOverlay.mostrar('Carregando conteúdo...');
+      setTimeout(() => {
+        LoadingOverlay.ocultar(); 
+      }, 1000);
       await ModalAlert.sucesso(
         'Login Autorizado',
         res.message || `Bem-vindo, ${res.data.nome}!`,
         1800
-      );
+      );*/
 
       if (REDIRECT_URL) {
         window.location.href = REDIRECT_URL;

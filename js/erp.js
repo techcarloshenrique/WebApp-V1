@@ -2,6 +2,12 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbyqqiykRkfiC_azhCRJOSsMeMlwrg-b_K4uU4jMk6uHo9CkVQrrv8KRETt9FCOh6YqsTA/exec';
 // =======================================================
 
+const REGRAS_FRONT = {
+  admin: ['dashboard', 'alunos', 'clientes', 'logs', 'perfil', 'configuracoes'],
+  editor: ['dashboard', 'alunos', 'perfil'],
+  usuario: ['dashboard', 'perfil']
+};
+
 const LoadingOverlay = {
   mostrar(texto = 'Processando...') {
     const overlay = document.getElementById('loading-overlay');
@@ -14,6 +20,42 @@ const LoadingOverlay = {
     if (overlay) overlay.classList.remove('ativo');
   }
 };
+
+function usuarioTemAcessoRota(nomeTela, usuarioLogado = USUARIO_ATUAL) {
+  const nivel = String(usuarioLogado?.nivel_acesso || 'usuario').toLowerCase().trim();
+  const telasPermitidas = REGRAS_FRONT[nivel] || REGRAS_FRONT.usuario;
+  return telasPermitidas.includes(nomeTela);
+}
+
+function aplicarPermissoesMenu(usuarioLogado = USUARIO_ATUAL) {
+  const usuario = (typeof AuthGuard !== 'undefined' && AuthGuard.obterUsuario)
+    ? (AuthGuard.obterUsuario() || usuarioLogado)
+    : usuarioLogado;
+
+  // 1. Oculta e remove qualquer link com data-route não permitido na sidebar inteira
+  document.querySelectorAll('.sidebar [data-route]').forEach((link) => {
+    const rota = link.getAttribute('data-route');
+    if (!usuarioTemAcessoRota(rota, usuario)) {
+      const liPai = link.closest('li');
+      if (liPai) {
+        liPai.style.display = 'none';
+        liPai.remove();
+      } else {
+        link.style.display = 'none';
+        link.remove();
+      }
+    }
+  });
+
+  // 2. Oculta e remove os grupos (has-submenu) que ficaram sem nenhum item
+  document.querySelectorAll('.sidebar .has-submenu').forEach((submenu) => {
+    const itensRestantes = submenu.querySelectorAll('.submenu li');
+    if (itensRestantes.length === 0) {
+      submenu.style.display = 'none';
+      submenu.remove();
+    }
+  });
+}
 
 function obterTokenSessao() {
   const sessao = AuthGuard.obterUsuario() || USUARIO_ATUAL;
@@ -41,6 +83,12 @@ async function erpApiGet(params = {}) {
   const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
   const json = await res.json();
   await tratarRespostaAuth(json);
+
+  if (json.accessDenied) {
+    await ModalAlert.erro('Acesso Negado', json.error || 'Você não tem permissão para acessar este módulo.');
+    window.location.hash = '#dashboard';
+    return json;
+  }
   return json;
 }
 
@@ -74,25 +122,23 @@ const PAGINAS_ERP = {
 
   usuarios: {
     titulo: 'Cadastros / Usuários',
-    arquivo: 'pages/usuarios.html',
+    arquivo: '../pages/usuarios.html',
     init: () => {
       if (typeof UsuariosPage !== 'undefined') UsuariosPage.init();
     }
   },
 
-  clientes: {
-    titulo: 'Cadastros / Clientes',
-    render: () => `
-      <div class="erp-card">
-        <h2 style="margin-top:0;">Cadastro de Clientes</h2>
-        <p style="color:var(--erp-muted);">Área destinada ao módulo de clientes.</p>
-      </div>
-    `
+  alunos: {
+    titulo: 'Cadastros / Alunos',
+    arquivo: '../pages/alunos.html',
+    init: () => {
+      if (typeof AlunosPage !== 'undefined') AlunosPage.init();
+    }
   },
 
   logs: {
     titulo: 'Auditoria / Logs de Acesso',
-    arquivo: 'pages/logs.html',
+    arquivo: '../pages/logs.html',
     init: () => {
       if (typeof LogsPage !== 'undefined') LogsPage.init();
     }
@@ -100,7 +146,7 @@ const PAGINAS_ERP = {
 
   perfil: {
     titulo: 'Usuário / Meu Perfil',
-    arquivo: 'pages/perfil.html',
+    arquivo: '../pages/perfil.html',
     init: () => {
       if (typeof PerfilPage !== 'undefined') PerfilPage.init();
     }
@@ -117,16 +163,25 @@ const PAGINAS_ERP = {
   }
 };
 
-document.addEventListener('DOMContentLoaded', () => {
-  if (!USUARIO_ATUAL) return;
+function iniciarSistemaERP() {
+  if (typeof USUARIO_ATUAL === 'undefined' || !USUARIO_ATUAL) return;
 
-  AuthGuard.aplicarPermissoesVisuais();
+  aplicarPermissoesMenu(USUARIO_ATUAL);
+  if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.aplicarPermissoesVisuais === 'function') {
+    AuthGuard.aplicarPermissoesVisuais();
+  }
   preencherDadosUsuario();
   inicializarTema();
   inicializarSidebar();
   inicializarDropdownUsuario();
   carregarRotaAtual();
-});
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', iniciarSistemaERP);
+} else {
+  iniciarSistemaERP();
+}
 
 function gerarAvatarTopbarSVG(nome) {
   const textoLimpo = String(nome || 'US').trim();
@@ -141,17 +196,15 @@ function gerarAvatarTopbarSVG(nome) {
 
   const letras = (primeiraLetra + segundaLetra).toUpperCase();
 
-  const svg = `<svg xmlns="http://w3.org" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#2563eb"/><text x="32" y="34" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="26" font-weight="bold">${letras}</text></svg>`;
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#2563eb"/><text x="32" y="34" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="26" font-weight="bold">${letras}</text></svg>`;
 
   return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
 }
-
 
 function preencherDadosUsuario() {
   const user = AuthGuard.obterUsuario() || USUARIO_ATUAL;
   if (!user) return;
 
-  // 1. Calcula e exibe as iniciais no fundo do círculo
   const textoLimpo = String(user.nome || 'US').trim();
   const palavras = textoLimpo.split(/\s+/);
   const primeira = (palavras.at(0) || 'U').slice(0, 1);
@@ -164,7 +217,6 @@ function preencherDadosUsuario() {
     initialsEl.textContent = (primeira + segunda).toUpperCase();
   }
 
-  // 2. Se houver foto real cadastrada, exibe a imagem por cima das iniciais
   const fotoStr = String(user.foto || '').trim();
   const temFotoValida = fotoStr.startsWith('http') || fotoStr.startsWith('data:image');
   const imgTopbar = document.getElementById('topbar-avatar');
@@ -184,7 +236,6 @@ function preencherDadosUsuario() {
     }
   }
 
-  // 3. Preenche o nome na topbar e no dropdown
   const primeiroNome = palavras.at(0) || 'Usuário';
   const usernameEl = document.getElementById('topbar-username');
   if (usernameEl) usernameEl.textContent = primeiroNome;
@@ -196,35 +247,43 @@ function preencherDadosUsuario() {
   if (roleEl) roleEl.textContent = `Nível: ${user.nivel_acesso || 'usuario'}`;
 }
 
-
-
 function inicializarTema() {
   const temaSalvo = localStorage.getItem('erp_theme') || 'light';
   aplicarTema(temaSalvo);
 
-  document.getElementById('btn-theme-toggle').addEventListener('click', () => {
-    const atual = document.documentElement.getAttribute('data-theme');
-    const proximo = atual === 'dark' ? 'light' : 'dark';
-    aplicarTema(proximo);
-    localStorage.setItem('erp_theme', proximo);
-  });
+  const btnTheme = document.getElementById('btn-theme-toggle');
+  if (btnTheme) {
+    btnTheme.addEventListener('click', () => {
+      const atual = document.documentElement.getAttribute('data-theme');
+      const proximo = atual === 'dark' ? 'light' : 'dark';
+      aplicarTema(proximo);
+      localStorage.setItem('erp_theme', proximo);
+    });
+  }
 }
 
 function aplicarTema(tema) {
   document.documentElement.setAttribute('data-theme', tema);
-  document.getElementById('theme-icon').textContent = tema === 'dark' ? '☀️' : '🌙';
-  document.getElementById('theme-label').textContent = tema === 'dark' ? 'Light' : 'Dark';
+  const iconEl = document.getElementById('theme-icon');
+  const labelEl = document.getElementById('theme-label');
+  if (iconEl) iconEl.textContent = tema === 'dark' ? '☀️' : '🌙';
+  if (labelEl) labelEl.textContent = tema === 'dark' ? 'Light' : 'Dark';
 }
 
 function inicializarSidebar() {
   const wrapper = document.getElementById('erp-wrapper');
+  if (!wrapper) return;
+
   const estadoSalvo = localStorage.getItem('erp_sidebar_collapsed') === 'true';
   if (estadoSalvo) wrapper.classList.add('sidebar-collapsed');
 
-  document.getElementById('btn-toggle-sidebar').addEventListener('click', () => {
-    wrapper.classList.toggle('sidebar-collapsed');
-    localStorage.setItem('erp_sidebar_collapsed', wrapper.classList.contains('sidebar-collapsed'));
-  });
+  const btnToggle = document.getElementById('btn-toggle-sidebar');
+  if (btnToggle) {
+    btnToggle.addEventListener('click', () => {
+      wrapper.classList.toggle('sidebar-collapsed');
+      localStorage.setItem('erp_sidebar_collapsed', wrapper.classList.contains('sidebar-collapsed'));
+    });
+  }
 
   document.querySelectorAll('.submenu-toggle').forEach((btn) => {
     btn.addEventListener('click', () => {
@@ -240,6 +299,7 @@ function inicializarSidebar() {
 function inicializarDropdownUsuario() {
   const btnMenu = document.getElementById('btn-user-menu');
   const menu = document.getElementById('user-dropdown-menu');
+  if (!btnMenu || !menu) return;
 
   btnMenu.addEventListener('click', (e) => {
     e.stopPropagation();
@@ -256,14 +316,24 @@ function inicializarDropdownUsuario() {
 window.addEventListener('hashchange', carregarRotaAtual);
 
 async function carregarRotaAtual() {
-  const hash = window.location.hash.replace('#', '') || 'dashboard';
-  const pagina = PAGINAS_ERP[hash] || PAGINAS_ERP.dashboard;
-  const container = document.getElementById('app-content');
+  const rota = window.location.hash.replace('#', '').trim() || 'dashboard';
 
-  document.getElementById('page-breadcrumb').textContent = pagina.titulo;
+  if (!usuarioTemAcessoRota(rota, USUARIO_ATUAL)) {
+    if (typeof ModalAlert !== 'undefined') {
+      ModalAlert.erro('Acesso Negado', 'Seu perfil não possui permissão para acessar esta tela.');
+    }
+    window.location.hash = '#dashboard';
+    return;
+  }
+
+  const pagina = PAGINAS_ERP[rota] || PAGINAS_ERP.dashboard;
+  const container = document.getElementById('app-content');
+  const breadcrumb = document.getElementById('page-breadcrumb');
+
+  if (breadcrumb) breadcrumb.textContent = pagina.titulo;
 
   document.querySelectorAll('.nav-link[data-route]').forEach((link) => {
-    const ativo = link.getAttribute('data-route') === hash;
+    const ativo = link.getAttribute('data-route') === rota;
     link.classList.toggle('active', ativo);
 
     if (ativo) {
@@ -276,21 +346,23 @@ async function carregarRotaAtual() {
     if (pagina.arquivo) {
       const resposta = await fetch(pagina.arquivo);
       if (!resposta.ok) throw new Error(`Arquivo não encontrado (${pagina.arquivo})`);
-      container.innerHTML = await resposta.text();
+      if (container) container.innerHTML = await resposta.text();
     } else if (typeof pagina.render === 'function') {
-      container.innerHTML = pagina.render();
+      if (container) container.innerHTML = pagina.render();
     }
 
     if (typeof pagina.init === 'function') {
       pagina.init();
     }
   } catch (err) {
-    container.innerHTML = `
-      <div class="erp-card">
-        <h3 style="margin-top:0; color:#ef4444;">Erro ao carregar página</h3>
-        <p style="color:var(--erp-muted);">${err.message}</p>
-      </div>
-    `;
+    if (container) {
+      container.innerHTML = `
+        <div class="erp-card">
+          <h3 style="margin-top:0; color:#ef4444;">Erro ao carregar página</h3>
+          <p style="color:var(--erp-muted);">${err.message}</p>
+        </div>
+      `;
+    }
   }
 }
 

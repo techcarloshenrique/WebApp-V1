@@ -41,14 +41,14 @@
 
 <div class="erp-card">
   <!-- BARRA DE FILTROS -->
-  <div class="erp-toolbar">
+  <div class="erp-toolbar" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
     <div class="erp-filters">
       <input
         type="text"
         id="log-filtro-busca"
         class="erp-input"
         placeholder="🔍 Buscar por usuário, ação ou detalhes..."
-        oninput="LogsPage.aplicarFiltros(true)"
+        onkeydown="if (event.key === 'Enter') { event.preventDefault(); LogsPage.aplicarFiltros(true); }"
       />
 
       <select id="log-filtro-status" class="erp-select" onchange="LogsPage.aplicarFiltros(true)">
@@ -72,6 +72,14 @@
       <button type="button" class="erp-btn secondary" onclick="LogsPage.limparFiltros()">
         Limpar Filtros
       </button>
+      
+        <select id="log-itens-pagina" class="erp-btn secondary" onchange="LogsPage.alterarTamanhoPagina()">
+          <option value="10" selected>10 / pág</option>
+          <option value="15">15 / pág</option>
+          <option value="30">30 / pág</option>
+          <option value="50">50 / pág</option>
+        </select>
+      
     </div>
 
     <button type="button" class="erp-btn secondary" onclick="LogsPage.carregarLista()">
@@ -99,23 +107,24 @@
   <div class="erp-pagination">
     <div style="display:flex; align-items:center; gap:10px;">
       <span id="log-paginacao-info">Exibindo 0 de 0 registros</span>
-      <select id="log-itens-pagina" class="erp-select" style="width:auto; height:34px;" onchange="LogsPage.alterarItensPorPagina()">
-        <option value="10">10 / pág</option>
-        <option value="15" selected>15 / pág</option>
-        <option value="30">30 / pág</option>
-        <option value="50">50 / pág</option>
-      </select>
+      
     </div>
 
     <div class="erp-pagination-controls">
-      <button type="button" class="erp-btn secondary sm" id="log-btn-prev" onclick="LogsPage.mudarPagina(-1)">
+      <button type="button" class="erp-btn secondary sm" id="log-btn-first">
+        « Primeira pág
+      </button>
+      <button type="button" class="erp-btn secondary sm" id="log-btn-prev">
         ← Anterior
       </button>
       <span id="log-pagina-atual" style="padding: 0 8px; font-weight:600; color:var(--erp-text);">
         Página 1 de 1
       </span>
-      <button type="button" class="erp-btn secondary sm" id="log-btn-next" onclick="LogsPage.mudarPagina(1)">
+      <button type="button" class="erp-btn secondary sm" id="log-btn-next">
         Próxima →
+      </button>
+      <button type="button" class="erp-btn secondary sm" id="log-btn-last">
+        Última página »
       </button>
     </div>
   </div>

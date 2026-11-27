@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema ERPS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/erp.css" />
+  <script src="../js/authguard.js"></script>
+  <script>
+    // Protege a rota antes de renderizar a página
+    const USUARIO_ATUAL = AuthGuard.proteger();
+  </script>
+</head>
+<body>
+
+  <!-- OVERLAY DE CARREGAMENTO -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <span id="loading-texto" class="loading-texto">Processando...</span>
+  </div>
+
+  <div class="erp-wrapper" id="erp-wrapper">
+    <!-- ================= SIDEBAR (MENU LATERAL) ================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          <span class="brand-text">NexusERP</span>
+        </div>
+        <button type="button" class="btn-toggle-sidebar" id="btn-toggle-sidebar" title="Recolher/Expandir menu">
+          ☰
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list">
+          <!-- Item simples -->
+          <li class="nav-item">
+            <a href="#dashboard" class="nav-link" data-route="dashboard" data-tooltip="Dashboard">
+              <span class="nav-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
+                  <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+                </svg>
+              </span>
+              <span class="nav-label">Dashboard</span>
+            </a>
+          </li>
+
+          <!-- Item com Submenu -->
+          <li class="nav-item has-submenu">
+            <button type="button" class="nav-link submenu-toggle" data-tooltip="Cadastros">
+              <span class="nav-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/>
+                </svg>
+              </span>
+              <span class="nav-label">Cadastros</span>
+              <span class="submenu-arrow">▸</span>
+            </button>
+            <ul class="submenu">
+              <li><a href="#usuarios" class="nav-link sub-link" data-route="usuarios">Usuários</a></li>
+              <li><a href="#alunos" class="nav-link sub-link" data-route="alunos">Alunos</a></li>
+            </ul>
+          </li>
+
+          <!-- Item com Submenu -->
+          <li class="nav-item has-submenu">
+            <button type="button" class="nav-link submenu-toggle" data-tooltip="Auditoria">
+              <span class="nav-icon">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                </svg>
+              </span>
+              <span class="nav-label">Auditoria</span>
+              <span class="submenu-arrow">▸</span>
+            </button>
+            <ul class="submenu">
+              <li><a href="#logs" class="nav-link sub-link" data-route="logs">Logs de Acesso</a></li>
+            </ul>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <!-- Configurações -->
+        <a href="#configuracoes" class="nav-link" data-route="configuracoes" data-tooltip="Configurações">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+            </svg>
+          </span>
+          <span class="nav-label">Configurações</span>
+        </a>
+
+        <!-- Sair -->
+        <button type="button" id="btn-logout" class="nav-link logout" onclick="executarLogoutERP()" data-tooltip="Sair">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </span>
+          <span class="nav-label">Sair</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= ÁREA PRINCIPAL ================= -->
+    <div class="erp-main">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <!-- Lado Esquerdo: Informações de Navegação -->
+        <div class="topbar-left">
+          <span class="breadcrumb" id="page-breadcrumb">Início / Dashboard</span>
+        </div>
+
+        <!-- Lado Direito: Dark Mode + Dropdown do Usuário -->
+        <div class="topbar-right">
+          <!-- Botão Tema Dark/Light -->
+          <button type="button" class="topbar-control" id="btn-theme-toggle" title="Alternar tema">
+            <span id="theme-icon">🌙</span>
+            <span class="control-text" id="theme-label">Dark</span>
+          </button>
+
+          <!-- Dropdown do Usuário -->
+          <div class="user-dropdown" id="user-dropdown">
+            <button type="button" class="topbar-control" id="btn-user-menu" aria-expanded="false">
+              <div class="topbar-avatar-box" id="topbar-avatar-box">
+                <span id="topbar-initials">AD</span>
+                <img id="topbar-avatar" src="" alt="" style="display:none;" />
+              </div>
+              <span class="control-text" id="topbar-username">Usuário</span>
+              <span class="dropdown-caret">▾</span>
+            </button>
+
+            <div class="dropdown-menu" id="user-dropdown-menu">
+              <div class="dropdown-header">
+                <strong id="drop-fullname">Nome do Usuário</strong>
+                <small id="drop-role">Nível: admin</small>
+              </div>
+              <div class="dropdown-divider"></div>
+              <a href="#perfil" class="dropdown-item" data-route="perfil">👤 Meu Perfil</a>
+              <button type="button" class="dropdown-item text-danger" onclick="executarLogoutERP()">🚪 Logout</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTEÚDO DINÂMICO DAS PÁGINAS -->
+      <main class="content-area" id="app-content">
+        <!-- As páginas são carregadas aqui pelo erp.js -->
+      </main>
+
+      <!-- FOOTER DO ERP -->
+      <footer class="erp-footer">
+        <span><strong>NexusERP</strong> v1.0.0 — Sistema de Gestão Integrada Conectado ao Google Sheets Cloud API</span>
+      </footer>
+    </div>
+  </div>
+  <script src="../js/modal.js"></script>
+  <script src="../js/tableskeleton.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="js/usuariosPage.js"></script>
+  <script src="js/perfilPage.js"></script>
+  <script src="js/alunosPage.js"></script>
+  <script src="js/logsPage.js"></script>
+  <script src="../js/erp.js?v=3"></script>
+</body>
+</html>

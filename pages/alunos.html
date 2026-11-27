@@ -1,0 +1,193 @@
+<div class="erp-card">
+  <!-- Cabeçalho e Ação Principal -->
+  <div class="erp-toolbar">
+    <div>
+      <h2 style="margin:0;">Cadastro de Alunos</h2>
+      <p style="margin:4px 0 0; color:var(--erp-muted); font-size:0.9rem;">
+        Gerencie matrículas, séries, turmas, turnos e situação cadastral dos alunos.
+      </p>
+    </div>
+    <button type="button" class="erp-btn" onclick="AlunosPage.abrirModal()">
+      + Novo Aluno
+    </button>
+  </div>
+
+  <!-- Barra de Filtros -->
+  <div class="erp-toolbar">
+    <div class="erp-filters">
+      <input
+        type="text"
+        id="aluno-filtro-busca"
+        class="erp-input"
+        placeholder="Buscar por nome, matrícula, série, turma ou curso (Enter)..."
+        style="max-width:340px;"
+        onkeydown="if (event.key === 'Enter') { event.preventDefault(); AlunosPage.aplicarFiltros(); }"
+      />
+
+      <select id="aluno-filtro-turno" class="erp-select" onchange="AlunosPage.aplicarFiltros()">
+        <option value="">Todos os turnos</option>
+        <option value="Manhã">Manhã</option>
+        <option value="Tarde">Tarde</option>
+        <option value="Noite">Noite</option>
+        <option value="Integral">Integral</option>
+      </select>
+
+      <select id="aluno-filtro-status" class="erp-select" onchange="AlunosPage.aplicarFiltros()">
+        <option value="">Todos os status</option>
+        <option value="ativo">Ativo</option>
+        <option value="inativo">Inativo</option>
+        <option value="trancado">Trancado</option>
+      </select>
+
+      <button type="button" class="erp-btn secondary" onclick="AlunosPage.limparFiltros()">
+        Limpar Filtros
+      </button>
+
+      <select id="aluno-itens-pagina" class="erp-select" style="max-width:120px;" onchange="AlunosPage.alterarTamanhoPagina()" title="Registros por página">
+        <option value="10" selected>10 / pág</option>
+        <option value="15">15 / pág</option>
+        <option value="30">30 / pág</option>
+        <option value="50">50 / pág</option>
+      </select>
+
+      <button type="button" class="erp-btn secondary" onclick="AlunosPage.carregarLista(true)">
+        ↻ Atualizar
+      </button>
+    </div>
+  </div>
+
+  <!-- Tabela de Alunos -->
+  <div class="erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Matrícula</th>
+          <th>Nome Completo</th>
+          <th>Curso</th>
+          <th>Série / Turma</th>
+          <th>Turno</th>
+          <th>Contato</th>
+          <th>Status</th>
+          <th style="text-align:right;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="aluno-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Rodapé de Paginação -->
+  <div class="erp-toolbar" style="margin-top:16px; margin-bottom:0;">
+    <span id="aluno-paginacao-info" style="color:var(--erp-muted); font-size:0.9rem;">
+      Exibindo 0–0 de 0 registros
+    </span>
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+      <button type="button" id="aluno-btn-first" class="erp-btn sm secondary" onclick="AlunosPage.mudarPagina(1)">« Primeira</button>
+      <button type="button" id="aluno-btn-prev" class="erp-btn sm secondary">← Anterior</button>
+      <span id="aluno-pagina-atual" style="font-size:0.9rem; color:var(--erp-muted); padding:0 6px;">Página 1 de 1</span>
+      <button type="button" id="aluno-btn-next" class="erp-btn sm secondary">Próxima →</button>
+      <button type="button" id="aluno-btn-last" class="erp-btn sm secondary">Última »</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE CADASTRO / EDIÇÃO DE ALUNO (LARGURA E ALTURA AMPLIADAS) -->
+<div id="modal-aluno" class="erp-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+  <div class="erp-card" style="width:95vw; max-width:1400px; height:92vh; max-height:92vh; margin:0; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.3);">
+    
+    <!-- Cabeçalho Fixo -->
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px; border-bottom:1px solid var(--erp-border); padding-bottom:12px; flex-shrink:0;">
+      <h3 id="modal-aluno-titulo" style="margin:0;">Novo Aluno</h3>
+      <button type="button" class="erp-btn sm secondary" onclick="AlunosPage.fecharModal()">✕</button>
+    </div>
+
+    <!-- Formulário Rolável -->
+    <form id="form-aluno" onsubmit="AlunosPage.salvar(event)" style="display:flex; flex-direction:column; flex:1; min-height:0;">
+      <div style="flex:1; overflow-y:auto; padding-right:4px;">
+        <input type="hidden" id="aluno-id" />
+
+        <div class="erp-grid-form" style="grid-template-columns:repeat(auto-fit, minmax(260px, 1fr));">
+          <div class="erp-field" style="grid-column: 1 / -1;">
+            <label for="aluno-nome">Nome Completo *</label>
+            <input type="text" id="aluno-nome" class="erp-input" required />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-matricula">Matrícula *</label>
+            <input type="text" id="aluno-matricula" class="erp-input" required />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-cpf">CPF</label>
+            <input type="text" id="aluno-cpf" class="erp-input" placeholder="000.000.000-00" />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-email">E-mail</label>
+            <input type="email" id="aluno-email" class="erp-input" />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-telefone">Telefone / WhatsApp</label>
+            <input type="text" id="aluno-telefone" class="erp-input" placeholder="(85) 99999-9999" />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-curso">Curso</label>
+            <input type="text" id="aluno-curso" class="erp-input" placeholder="Ex: Ensino Fundamental / Infantil" />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-serie">Série / Semestre</label>
+            <select id="aluno-serie" class="erp-select">
+              <option value="">Selecione...</option>
+              <option value="INFANTIL IV">INFANTIL IV</option>
+              <option value="INFANTIL V">INFANTIL V</option>
+              <option value="1º ANO">1º ANO</option>
+              <option value="2º ANO">2º ANO</option>
+              <option value="3º ANO">3º ANO</option>
+              <option value="4º ANO">4º ANO</option>
+              <option value="5º ANO">5º ANO</option>
+            </select>
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-turma">Turma</label>
+            <select id="aluno-turma" class="erp-select">
+              <option value="">Selecione...</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-turno">Turno</label>
+            <select id="aluno-turno" class="erp-select">
+              <option value="">Selecione...</option>
+              <option value="Manhã">Manhã</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noite">Noite</option>
+              <option value="Integral">Integral</option>
+            </select>
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-status">Status</label>
+            <select id="aluno-status" class="erp-select">
+              <option value="ativo">Ativo</option>
+              <option value="inativo">Inativo</option>
+              <option value="trancado">Trancado</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rodapé Fixo com Botões -->
+      <div style="display:flex; justify-content:flex-end; gap:8px; margin-top:16px; border-top:1px solid var(--erp-border); padding-top:16px; flex-shrink:0;">
+        <button type="button" class="erp-btn secondary" onclick="AlunosPage.fecharModal()">Cancelar</button>
+        <button type="submit" class="erp-btn">Salvar Aluno</button>
+      </div>
+    </form>
+  </div>
+</div>
