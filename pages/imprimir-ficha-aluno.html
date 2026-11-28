@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Ficha Individual do Estudante - Impressão</title>
+  <style>
+    @page { size: A4 portrait; margin: 12mm 14mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #1e293b;
+      margin: 0;
+      padding: 20px;
+      font-size: 12.5px;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .school-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .school-logo {
+      width: 62px;
+      height: 62px;
+      border-radius: 10px;
+      background: #1e3a8a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .school-info { flex: 1; }
+    .school-info h2 { margin: 0; font-size: 15.5px; color: #0f172a; text-transform: uppercase; }
+    .school-info .sub { margin: 2px 0 5px 0; font-size: 11px; font-weight: 600; color: #2563eb; }
+    .school-info p { margin: 2px 0; font-size: 10.8px; color: #475569; line-height: 1.35; }
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .doc-title h1 { margin: 0; font-size: 16px; color: #0f172a; text-transform: uppercase; }
+    .doc-meta { text-align: right; font-size: 10.5px; color: #64748b; }
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #1e3a8a;
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      padding: 5px 10px;
+      margin: 14px 0 8px 0;
+    }
+    table.info-grid, table.occ-table { width: 100%; border-collapse: collapse; }
+    table.info-grid td, table.occ-table td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; }
+    .field-label { display: block; font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; margin-bottom: 2px; }
+    .field-value { font-size: 12px; color: #0f172a; font-weight: 600; }
+    table.occ-table th {
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    table.occ-table tr:nth-child(even) td { background: #f8fafc; }
+    .tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 10px; font-weight: 600; background: #e2e8f0; color: #334155; }
+    .empty { text-align: center; color: #64748b; padding: 16px !important; font-style: italic; }
+    .signatures { margin-top: 48px; display: flex; justify-content: space-around; gap: 30px; page-break-inside: avoid; }
+    .sig-box { width: 240px; text-align: center; border-top: 1px solid #334155; padding-top: 6px; font-size: 11px; color: #334155; }
+    .doc-footer { margin-top: 24px; padding-top: 8px; border-top: 1px dashed #cbd5e1; font-size: 9.5px; color: #94a3b8; text-align: center; }
+  </style>
+</head>
+<body>
+  <!-- Cabeçalho Institucional da Escola -->
+  <div class="school-header">
+    <div class="school-logo">
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+      </svg>
+    </div>
+    <div class="school-info">
+      <h2 id="esc-nome">E.M.T.P PROFESSOR FRANCISCO DE MELO JABORANDI</h2>
+      <div id="esc-sub" class="sub">Pré Escola • Educação Infantil • Ensino Fundamental I</div>
+      <p id="esc-end">Av. Governador Leonel Brizola, nº 198 - Conjunto São Cristóvão/Jangurussu, Fortaleza - CE • CEP: 60870-000</p>
+      <p id="esc-contato"><strong>CNPJ:</strong> 00.000.000/0001-00 • <strong>INEP:</strong> 23070013 • Tel: (85) 3000-0000</p>
+    </div>
+  </div>
+
+  <div class="doc-header">
+    <div class="doc-title"><h1>Ficha Individual do Estudante</h1></div>
+    <div class="doc-meta"><strong>Emitido em:</strong> <span id="doc-emissao">-</span></div>
+  </div>
+
+  <div class="section-title">1. Dados Cadastrais e Acadêmicos</div>
+  <table class="info-grid">
+    <tr>
+      <td colspan="2"><span class="field-label">Nome Completo</span><span id="al-nome" class="field-value" style="font-size:13px;">-</span></td>
+      <td><span class="field-label">Matrícula</span><span id="al-matricula" class="field-value">-</span></td>
+    </tr>
+    <tr>
+      <td><span class="field-label">CPF</span><span id="al-cpf" class="field-value">-</span></td>
+      <td><span class="field-label">Curso / Modalidade</span><span id="al-curso" class="field-value">-</span></td>
+      <td><span class="field-label">Situação / Status</span><span id="al-status" class="field-value" style="text-transform:uppercase;">-</span></td>
+    </tr>
+    <tr>
+      <td><span class="field-label">Série / Turma</span><span id="al-serie-turma" class="field-value">-</span></td>
+      <td><span class="field-label">Turno</span><span id="al-turno" class="field-value">-</span></td>
+      <td><span class="field-label">Telefone / WhatsApp</span><span id="al-telefone" class="field-value">-</span></td>
+    </tr>
+    <tr>
+      <td colspan="3"><span class="field-label">E-mail de Contato</span><span id="al-email" class="field-value">-</span></td>
+    </tr>
+  </table>
+
+  <div class="section-title">2. Histórico de Ocorrências (<span id="occ-total">0</span>)</div>
+  <table class="occ-table">
+    <thead>
+      <tr>
+        <th>Data</th>
+        <th>Participação</th>
+        <th>Tipo</th>
+        <th>Gravidade</th>
+        <th>Relato e Providências</th>
+        <th>Status</th>
+      </tr>
+    </thead>
+    <tbody id="occ-tbody"></tbody>
+  </table>
+
+  <div class="signatures">
+    <div class="sig-box">Coordenação Pedagógica / Direção</div>
+    <div class="sig-box">Responsável Legal pelo Estudante</div>
+  </div>
+
+  <div class="doc-footer">Documento gerado eletronicamente pelo NexusERP em <span id="doc-emissao-rodape">-</span>.</div>
+
+    <script>
+    (function () {
+      const raw = localStorage.getItem('erp_print_ficha_payload');
+      if (!raw) return;
+
+      const payload = JSON.parse(raw);
+      const a = payload.aluno || {};
+      const lista = payload.ocorrencias || [];
+      const esc = payload.escola || JSON.parse(localStorage.getItem('erp_escola') || 'null');
+      const agora = new Date().toLocaleString('pt-BR');
+
+      // 1. Preenche o Cabeçalho Institucional da Escola
+      if (esc && esc.nome) {
+        document.getElementById('esc-nome').textContent = esc.nome;
+        document.getElementById('esc-sub').textContent = esc.subtitulo || '';
+        document.getElementById('esc-end').textContent = esc.endereco || '';
+
+        const partesContato = [
+          esc.cnpj ? `<strong>CNPJ:</strong> ${esc.cnpj}` : '',
+          esc.inep ? `<strong>INEP:</strong> ${esc.inep}` : '',
+          esc.telefone ? `Tel: ${esc.telefone}` : '',
+          esc.email || ''
+        ].filter(Boolean);
+
+        document.getElementById('esc-contato').innerHTML = partesContato.join(' &nbsp;•&nbsp; ');
+
+        if (esc.logo && (esc.logo.startsWith('http') || esc.logo.startsWith('data:image'))) {
+          const logoEl = document.querySelector('.school-logo');
+          if (logoEl) {
+            logoEl.style.background = '#ffffff';
+            logoEl.style.border = '1px solid #cbd5e1';
+            logoEl.innerHTML = `<img src="${esc.logo}" alt="Logo" style="width:100%; height:100%; object-fit:contain; padding:4px;">`;
+          }
+        }
+      }
+
+      // 2. Preenche os Dados do Estudante
+      document.title = 'Ficha Individual - ' + (a.nome || 'Estudante');
+      document.getElementById('doc-emissao').textContent = agora;
+      document.getElementById('doc-emissao-rodape').textContent = agora;
+
+      document.getElementById('al-nome').textContent = a.nome || '-';
+      document.getElementById('al-matricula').textContent = a.matricula || '-';
+      document.getElementById('al-cpf').textContent = a.cpf || '-';
+      document.getElementById('al-curso').textContent = a.curso || '-';
+      document.getElementById('al-status').textContent = a.status || '-';
+      document.getElementById('al-serie-turma').textContent = [a.serie, a.turma ? 'Turma ' + a.turma : ''].filter(Boolean).join(' - ') || '-';
+      document.getElementById('al-turno').textContent = a.turno || '-';
+      document.getElementById('al-telefone').textContent = a.telefone || '-';
+      document.getElementById('al-email').textContent = a.email || '-';
+      document.getElementById('occ-total').textContent = lista.length;
+
+      // 3. Preenche o Histórico de Ocorrências
+      const tbody = document.getElementById('occ-tbody');
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="6" class="empty">Nenhuma ocorrência registrada para este estudante até a presente data.</td></tr>';
+      } else {
+        const matAluno = String(a.matricula || '').trim().toLowerCase();
+        const nomeAluno = String(a.nome || '').trim().toLowerCase();
+
+        tbody.innerHTML = lista.map(o => {
+          const [ano, mes, dia] = String(o.data_ocorrencia || '').split('T').at(0).split('-');
+          const dataBR = (ano && mes && dia) ? `${dia}/${mes}/${ano}` : (o.data_ocorrencia || '-');
+          const ehPrincipal = (matAluno && String(o.matricula || '').trim().toLowerCase() === matAluno) ||
+                              (nomeAluno && String(o.aluno_nome || '').trim().toLowerCase() === nomeAluno);
+
+          const tr = document.createElement('tr');
+          tr.innerHTML = `
+            <td style="white-space:nowrap;">${dataBR}</td>
+            <td><span class="tag">${ehPrincipal ? 'Principal' : 'Envolvido'}</span></td>
+            <td><strong>${o.tipo || '-'}</strong></td>
+            <td>${o.gravidade || '-'}</td>
+            <td style="line-height:1.4;">${o.descricao || '-'}</td>
+            <td style="white-space:nowrap;">${o.status || '-'}</td>
+          `;
+          return tr.outerHTML;
+        }).join('');
+      }
+
+      setTimeout(() => window.print(), 300);
+    })();
+  </script>
+
+</body>
+</html>

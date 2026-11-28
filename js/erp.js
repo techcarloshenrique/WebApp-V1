@@ -1,9 +1,9 @@
 // ================= CONFIGURAÇÃO DA API =================
-const API_URL = 'https://script.google.com/macros/s/AKfycbyqqiykRkfiC_azhCRJOSsMeMlwrg-b_K4uU4jMk6uHo9CkVQrrv8KRETt9FCOh6YqsTA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbz2QQ82wpa_9YwVjHn_SXc5KoR024L7dIgv7dAWYQCuflY0AtIU2Q4tfXr7lH0EbiVkRQ/exec';
 // =======================================================
 
 const REGRAS_FRONT = {
-  admin: ['dashboard', 'alunos', 'clientes', 'logs', 'perfil', 'configuracoes'],
+  admin: ['dashboard', 'usuarios', 'escola', 'alunos', 'ficha-aluno', 'usuarios','ocorrencias', 'rel1', 'logs', 'perfil', 'configuracoes'],
   editor: ['dashboard', 'alunos', 'perfil'],
   usuario: ['dashboard', 'perfil']
 };
@@ -110,14 +110,18 @@ async function erpApiPost(payload = {}) {
 const PAGINAS_ERP = {
   dashboard: {
     titulo: 'Início / Dashboard',
-    render: () => `
-      <div class="erp-card">
-        <h2 style="margin-top:0;">Bem-vindo ao NexusERP, ${USUARIO_ATUAL.nome}!</h2>
-        <p style="color:var(--erp-muted);">
-          Utilize o menu lateral para navegar entre os módulos do sistema.
-        </p>
-      </div>
-    `
+     arquivo: '../pages/dashboard.html',
+      init: () => {
+        if (typeof dashboardPage !== 'undefined') dashboardPage.init();
+      }
+  },
+
+  escola: {
+    titulo: 'Acadêmico / Escola',
+    arquivo: '../pages/escola.html',
+    init: () => {
+      if (typeof EscolaPage !== 'undefined') EscolaPage.init();
+    }
   },
 
   usuarios: {
@@ -133,6 +137,22 @@ const PAGINAS_ERP = {
     arquivo: '../pages/alunos.html',
     init: () => {
       if (typeof AlunosPage !== 'undefined') AlunosPage.init();
+    }
+  },
+
+  'ficha-aluno': {
+    titulo: 'Cadastros / Alunos / Ficha do Estudante',
+    arquivo: '../pages/ficha-aluno.html',
+    init: () => {
+      if (typeof FichaAlunoPage !== 'undefined') FichaAlunoPage.init();
+    }
+  },
+
+  ocorrencias: {
+    titulo: 'Cadastros / ocorrências',
+    arquivo: '../pages/ocorrencias.html',
+    init: () => {
+      if (typeof OcorrenciasPage !== 'undefined') OcorrenciasPage.init();
     }
   },
 
@@ -152,15 +172,7 @@ const PAGINAS_ERP = {
     }
   },
 
-  configuracoes: {
-    titulo: 'Sistema / Configurações',
-    render: () => `
-      <div class="erp-card">
-        <h2 style="margin-top:0;">Configurações do ERP</h2>
-        <p style="color:var(--erp-muted);">Parâmetros gerais e integrações da API.</p>
-      </div>
-    `
-  }
+
 };
 
 function iniciarSistemaERP() {
@@ -174,8 +186,21 @@ function iniciarSistemaERP() {
   inicializarTema();
   inicializarSidebar();
   inicializarDropdownUsuario();
+  sincronizarConfiguracoesEscola(),
   carregarRotaAtual();
 }
+
+async function sincronizarConfiguracoesEscola() {
+  try {
+    const res = await erpApiGet({ recurso: 'escola' });
+    if (res && res.success && res.data && res.data.nome) {
+      localStorage.setItem('erp_escola', JSON.stringify(res.data));
+    }
+  } catch (e) {
+    // Mantém o cache local caso haja falha de rede ou perfil sem permissão
+  }
+}
+
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', iniciarSistemaERP);
@@ -316,7 +341,11 @@ function inicializarDropdownUsuario() {
 window.addEventListener('hashchange', carregarRotaAtual);
 
 async function carregarRotaAtual() {
-  const rota = window.location.hash.replace('#', '').trim() || 'dashboard';
+
+  const hashLimpo = window.location.hash.replace('#', '').trim();
+  const rota = hashLimpo.split('?').at(0) || 'dashboard';
+
+
 
   if (!usuarioTemAcessoRota(rota, USUARIO_ATUAL)) {
     if (typeof ModalAlert !== 'undefined') {

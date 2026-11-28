@@ -1,5 +1,5 @@
 // ================= CONFIGURAÇÃO DA API =================
-const API_URL = 'https://script.google.com/macros/s/AKfycbyqqiykRkfiC_azhCRJOSsMeMlwrg-b_K4uU4jMk6uHo9CkVQrrv8KRETt9FCOh6YqsTA/exec';
+const API_URL = 'https://script.google.com/macros/s/AKfycbz2QQ82wpa_9YwVjHn_SXc5KoR024L7dIgv7dAWYQCuflY0AtIU2Q4tfXr7lH0EbiVkRQ/exec';
 const REDIRECT_URL = 'pages/painel.html'; // Página de destino após o login
 const STORAGE_KEY = 'usuario_logado';
 const TEMPO_EXPIRACAO_MINUTOS = 120; // Deve ser o mesmo valor do authGuard.js

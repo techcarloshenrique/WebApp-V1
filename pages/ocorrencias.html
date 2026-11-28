@@ -1,0 +1,238 @@
+<div class="erp-card">
+  <!-- Cabeçalho da Página -->
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+    <div>
+      <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Ocorrências de Alunos</h2>
+      <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Registre e acompanhe ocorrências disciplinares, pedagógicas, atendimentos e méritos.</p>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:10px; margin-left:auto;">
+      <button type="button" class="erp-btn secondary" onclick="OcorrenciasPage.carregarLista(true)">
+        ↻ Atualizar
+      </button>
+      <button type="button" class="erp-btn" onclick="OcorrenciasPage.abrirModal()">
+        + Nova Ocorrência
+      </button>
+    </div>
+  </div>
+
+  <hr style="border: 0; border-top: 1px solid var(--erp-border); margin: 16px 0; opacity: 0.7;">
+
+  <!-- Barra de Filtros -->
+  <div class="erp-toolbar">
+    <div class="erp-filters">
+      <input
+        type="text"
+        id="ocorrencia-filtro-busca"
+        class="erp-input"
+        placeholder="Buscar por aluno, envolvidos, matrícula ou descrição (Enter)..."
+        style="max-width:320px;"
+        onkeydown="if (event.key === 'Enter') { event.preventDefault(); OcorrenciasPage.aplicarFiltros(); }"
+      />
+
+      <select id="ocorrencia-filtro-turno" class="erp-select" onchange="OcorrenciasPage.aplicarFiltros()">
+        <option value="">Todos os turnos</option>
+        <option value="Manhã">Manhã</option>
+        <option value="Tarde">Tarde</option>
+        <option value="Noite">Noite</option>
+        <option value="Integral">Integral</option>
+      </select>
+
+      <select id="ocorrencia-filtro-tipo" class="erp-select" onchange="OcorrenciasPage.aplicarFiltros()">
+        <option value="">Todos os tipos</option>
+        <option value="Disciplinar">Disciplinar</option>
+        <option value="Pedagógica">Pedagógica</option>
+        <option value="Saúde / Enfermaria">Saúde / Enfermaria</option>
+        <option value="Atraso / Frequência">Atraso / Frequência</option>
+        <option value="Elogio / Mérito">Elogio / Mérito</option>
+      </select>
+
+      <select id="ocorrencia-filtro-gravidade" class="erp-select" onchange="OcorrenciasPage.aplicarFiltros()">
+        <option value="">Todas as gravidades</option>
+        <option value="Leve">Leve</option>
+        <option value="Média">Média</option>
+        <option value="Grave">Grave</option>
+        <option value="Positiva">Positiva (Mérito)</option>
+      </select>
+
+      <select id="ocorrencia-filtro-status" class="erp-select" onchange="OcorrenciasPage.aplicarFiltros()">
+        <option value="">Todos os status</option>
+        <option value="aberta">Aberta</option>
+        <option value="em_acompanhamento">Em Acompanhamento</option>
+        <option value="resolvida">Resolvida</option>
+      </select>
+
+      <button type="button" class="erp-btn secondary" onclick="OcorrenciasPage.limparFiltros()">
+        Limpar Filtros
+      </button>
+
+      <select id="ocorrencia-itens-pagina" class="erp-select" style="max-width:120px;" onchange="OcorrenciasPage.alterarTamanhoPagina()" title="Registros por página">
+        <option value="10" selected>10 / pág</option>
+        <option value="15">15 / pág</option>
+        <option value="30">30 / pág</option>
+        <option value="50">50 / pág</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Tabela de Ocorrências -->
+  <div class="erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Aluno Principal</th>
+          <th>Demais Envolvidos</th>
+          <th>Série</th>
+          <th>Turma</th>
+          <th>Turno</th>
+          <th>Tipo</th>
+          <th>Gravidade</th>
+          <th>Status</th>
+          <th style="text-align:right;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="ocorrencia-tbody"></tbody>
+    </table>
+  </div>
+
+  <!-- Rodapé de Paginação -->
+  <div class="erp-toolbar" style="margin-top:16px; margin-bottom:0;">
+    <span id="ocorrencia-paginacao-info" style="color:var(--erp-muted); font-size:0.9rem;">
+      Exibindo 0–0 de 0 registros
+    </span>
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-left:auto;">
+      <button type="button" id="ocorrencia-btn-first" class="erp-btn sm secondary" onclick="OcorrenciasPage.mudarPagina(1)">« Primeira</button>
+      <button type="button" id="ocorrencia-btn-prev" class="erp-btn sm secondary">← Anterior</button>
+      <span id="ocorrencia-pagina-atual" style="font-size:0.9rem; color:var(--erp-muted); padding:0 6px;">Página 1 de 1</span>
+      <button type="button" id="ocorrencia-btn-next" class="erp-btn sm secondary">Próxima →</button>
+      <button type="button" id="ocorrencia-btn-last" class="erp-btn sm secondary">Última »</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL DE REGISTRO / EDIÇÃO DE OCORRÊNCIA -->
+<div id="modal-ocorrencia" class="erp-modal erp-modal-modern" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+  <div class="erp-card erp-modal-dialog" style="width: 96%; max-width: 1320px;">
+
+    
+    <!-- Cabeçalho Fixo -->
+    <div class="erp-modal-header">
+      <div>
+        <h3 id="modal-ocorrencia-titulo">Nova Ocorrência</h3>
+        <span class="erp-modal-subtitle">O 1º aluno adicionado será o principal (aluno_nome) e os demais entrarão como envolvidos.</span>
+      </div>
+      <button type="button" class="erp-modal-close" onclick="OcorrenciasPage.fecharModal()" title="Fechar">✕</button>
+    </div>
+
+    <!-- Formulário Rolável -->
+    <form id="form-ocorrencia" onsubmit="OcorrenciasPage.salvar(event)" class="erp-modal-form">
+      <div class="erp-modal-body">
+        <input type="hidden" id="ocorrencia-id" />
+
+        <!-- Seção 1: Busca -->
+        <div class="erp-form-section-title">1. Localizar Aluno(s)</div>
+        <div class="erp-grid-form" style="grid-template-columns: 1fr;">
+          <div class="erp-field" style="position: relative;">
+            <label for="ocorrencia-busca-aluno">Buscar Aluno (Digite nome ou matrícula, pressione Enter e clique em Adicionar)</label>
+            <div style="display:flex; gap:8px;">
+              <input
+                type="text"
+                id="ocorrencia-busca-aluno"
+                class="erp-input"
+                placeholder="Ex: Maria Clara ou 202600123..."
+                autocomplete="off"
+                onkeydown="if (event.key === 'Enter') { event.preventDefault(); OcorrenciasPage.buscarAlunos(); }"
+              />
+              <button type="button" id="btn-buscar-aluno-ocorrencia" class="erp-btn secondary" onclick="OcorrenciasPage.buscarAlunos()" style="white-space:nowrap;">
+                🔍 Buscar
+              </button>
+            </div>
+
+            <!-- Lista de opções devolvidas pela busca -->
+            <div
+              id="ocorrencia-resultados-alunos"
+              style="display:none; margin-top:8px; border:1px solid var(--erp-border); border-radius:8px; background:var(--erp-surface); max-height:190px; overflow-y:auto; box-shadow:0 8px 20px rgba(0,0,0,0.12);"
+            ></div>
+          </div>
+        </div>
+
+        <!-- Seção 2: Detalhes da Ocorrência -->
+        <div class="erp-form-section-title" style="margin-top: 20px;">2. Detalhes da Ocorrência</div>
+        <div class="erp-grid-form" style="grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));">
+          
+          <!-- Chips dos Alunos Inclusos -->
+          <div class="erp-field" style="grid-column: 1 / -1;">
+            <label>Alunos Inclusos na Ocorrência (<span id="ocorrencia-qtd-chips">0</span>) *</label>
+            <div
+              id="ocorrencia-alunos-chips"
+              style="display:flex; flex-wrap:wrap; gap:8px; min-height:46px; padding:10px; border:1px dashed var(--erp-border); border-radius:8px; background:var(--erp-control-bg); align-items:center;"
+            >
+              <span style="color:var(--erp-muted); font-size:0.86rem;">Nenhum aluno selecionado. O 1º adicionado será o aluno principal e os demais serão envolvidos.</span>
+            </div>
+          </div>
+
+          <div class="erp-field">
+            <label for="ocorrencia-data">Data *</label>
+            <input type="date" id="ocorrencia-data" class="erp-input" required />
+          </div>
+
+          <div class="erp-field">
+            <label for="ocorrencia-tipo">Tipo *</label>
+            <select id="ocorrencia-tipo" class="erp-select" required>
+              <option value="Disciplinar">Disciplinar</option>
+              <option value="Pedagógica">Pedagógica</option>
+              <option value="Saúde / Enfermaria">Saúde / Enfermaria</option>
+              <option value="Atraso / Frequência">Atraso / Frequência</option>
+              <option value="Elogio / Mérito">Elogio / Mérito</option>
+            </select>
+          </div>
+
+          <div class="erp-field">
+            <label for="ocorrencia-gravidade">Gravidade *</label>
+            <select id="ocorrencia-gravidade" class="erp-select" required>
+              <option value="Leve">Leve</option>
+              <option value="Média">Média</option>
+              <option value="Grave">Grave</option>
+              <option value="Positiva">Positiva (Mérito)</option>
+            </select>
+          </div>
+
+          <div class="erp-field">
+            <label for="ocorrencia-notificado">Responsável Notificado?</label>
+            <select id="ocorrencia-notificado" class="erp-select">
+              <option value="Não">Não</option>
+              <option value="Sim">Sim (Contato realizado)</option>
+            </select>
+          </div>
+
+          <div class="erp-field">
+            <label for="ocorrencia-status">Status *</label>
+            <select id="ocorrencia-status" class="erp-select" required>
+              <option value="aberta">Aberta</option>
+              <option value="em_acompanhamento">Em Acompanhamento</option>
+              <option value="resolvida">Resolvida</option>
+            </select>
+          </div>
+
+          <div class="erp-field" style="grid-column: 1 / -1;">
+            <label for="ocorrencia-descricao">Relato Detalhado e Providências *</label>
+            <textarea
+              id="ocorrencia-descricao"
+              class="erp-input"
+              rows="4"
+              style="height:auto; padding:10px 12px; resize:vertical;"
+              placeholder="Descreva objetivamente o ocorrido, envolvidos e encaminhamentos..."
+              required
+            ></textarea>
+          </div>
+        </div>
+      </div>
+
+      <div class="erp-modal-footer">
+        <button type="button" class="erp-btn secondary" onclick="OcorrenciasPage.fecharModal()">Cancelar</button>
+        <button type="submit" id="ocorrencia-btn-salvar" class="erp-btn">Salvar Ocorrência</button>
+      </div>
+    </form>
+  </div>
+</div>

@@ -1,0 +1,388 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Cadastro de Alunos</title>
+  <style>
+    :root {
+      --bg-page: #f8fafc;
+      --bg-card: #ffffff;
+      --text-main: #0f172a;
+      --text-muted: #64748b;
+      --border: #e2e8f0;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --secondary-bg: #f1f5f9;
+      --secondary-hover: #e2e8f0;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 24px; background: var(--bg-page); color: var(--text-main); }
+
+    .erp-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      margin-bottom: 20px;
+    }
+    .erp-header h2 { margin: 0 0 4px 0; font-size: 22px; }
+    .erp-header p { margin: 0; color: var(--text-muted); font-size: 14px; }
+
+    .erp-header-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .erp-btn {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 500;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--primary);
+      color: #fff;
+      transition: background 0.2s;
+    }
+    .erp-btn:hover { background: var(--primary-hover); }
+
+    .erp-btn.secondary {
+      background: var(--secondary-bg);
+      color: var(--text-main);
+      border-color: var(--border);
+    }
+    .erp-btn.secondary:hover { background: var(--secondary-hover); }
+
+    .erp-card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 20px;
+    }
+
+    .erp-toolbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .erp-filters {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+
+    .erp-input, .erp-select {
+      padding: 8px 12px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 14px;
+      background: var(--bg-card);
+      color: var(--text-main);
+    }
+
+    .erp-table-wrap { overflow-x: auto; }
+    .erp-table { width: 100%; border-collapse: collapse; font-size: 14px; }
+    .erp-table th, .erp-table td {
+      padding: 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+    .erp-table th { color: var(--text-muted); font-weight: 600; background: #f8fafc; }
+
+    .erp-pagination {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      margin-top: 16px;
+      font-size: 13px;
+      color: var(--text-muted);
+    }
+    .erp-page-controls { display: flex; align-items: center; gap: 6px; }
+    .erp-page-btn {
+      padding: 6px 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 13px;
+    }
+    .erp-page-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    /* Modal */
+    .erp-modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(15, 23, 42, 0.5);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 1000;
+    }
+    .erp-modal-backdrop.open { display: flex; }
+    .erp-modal {
+      background: var(--bg-card);
+      border-radius: 12px;
+      width: 100%;
+      max-width: 640px;
+      padding: 24px;
+      box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+    }
+    .erp-modal-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 16px;
+    }
+    .erp-modal-header h3 { margin: 0; font-size: 18px; }
+    .erp-modal-close {
+      background: none;
+      border: none;
+      font-size: 18px;
+      cursor: pointer;
+      color: var(--text-muted);
+    }
+
+    .erp-grid-form {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+    .erp-field { display: flex; flex-direction: column; gap: 6px; }
+    .erp-field label { font-size: 13px; font-weight: 500; }
+    .erp-modal-footer {
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- CABEÇALHO DA PÁGINA -->
+  <div class="erp-header">
+    <div>
+      <h2>Cadastro de Alunos</h2>
+      <p>Gerencie matrículas, séries, turmas, turnos e situação cadastral dos alunos.</p>
+    </div>
+
+    <!-- BOTÃO ATUALIZAR IMEDIATAMENTE AO LADO ESQUERDO DE NOVO ALUNO -->
+    <div class="erp-header-actions">
+      <button type="button" class="erp-btn secondary" id="btn-atualizar" onclick="atualizarLista()">
+        ↻ Atualizar
+      </button>
+      <button type="button" class="erp-btn" id="btn-novo-aluno" onclick="abrirModal()">
+        + Novo Aluno
+      </button>
+    </div>
+  </div>
+
+  <!-- CARD DE FILTROS E TABELA -->
+  <div class="erp-card">
+    <div class="erp-toolbar">
+      <div class="erp-filters">
+        <input type="text" id="filtro-busca" class="erp-input" placeholder="Buscar por nome ou matrícula..." />
+
+        <select id="filtro-turno" class="erp-select">
+          <option value="">Todos os turnos</option>
+          <option value="Manhã">Manhã</option>
+          <option value="Tarde">Tarde</option>
+          <option value="Noite">Noite</option>
+          <option value="Integral">Integral</option>
+        </select>
+
+        <select id="filtro-status" class="erp-select">
+          <option value="">Todos os status</option>
+          <option value="Ativo">Ativo</option>
+          <option value="Inativo">Inativo</option>
+          <option value="Trancado">Trancado</option>
+        </select>
+
+        <button type="button" class="erp-btn secondary" onclick="limparFiltros()">
+          Limpar Filtros
+        </button>
+      </div>
+
+      <div>
+        <select id="itens-por-pagina" class="erp-select">
+          <option value="10">10 / pág</option>
+          <option value="15">15 / pág</option>
+          <option value="30">30 / pág</option>
+          <option value="50">50 / pág</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Matrícula</th>
+            <th>Nome Completo</th>
+            <th>Curso</th>
+            <th>Série / Turma</th>
+            <th>Turno</th>
+            <th>Contato</th>
+            <th>Status</th>
+            <th style="text-align:right;">Ações</th>
+          </tr>
+        </thead>
+        <tbody id="alunos-tbody">
+          <tr>
+            <td colspan="8" style="text-align:center; color:var(--text-muted); padding: 24px;">
+              Nenhum registro encontrado.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="erp-pagination">
+      <span id="paginacao-info">Exibindo 0–0 de 0 registros</span>
+      <div class="erp-page-controls">
+        <button type="button" class="erp-page-btn" disabled>« Primeira</button>
+        <button type="button" class="erp-page-btn" disabled>← Anterior</button>
+        <span style="padding: 0 6px;">Página 1 de 1</span>
+        <button type="button" class="erp-page-btn" disabled>Próxima →</button>
+        <button type="button" class="erp-page-btn" disabled>Última »</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL NOVO ALUNO -->
+  <div class="erp-modal-backdrop" id="modal-aluno">
+    <div class="erp-modal">
+      <div class="erp-modal-header">
+        <h3>Novo Aluno</h3>
+        <button type="button" class="erp-modal-close" onclick="fecharModal()">✕</button>
+      </div>
+
+      <form id="form-aluno" onsubmit="salvarAluno(event)">
+        <div class="erp-grid-form">
+          <div class="erp-field">
+            <label for="aluno-nome">Nome Completo *</label>
+            <input type="text" id="aluno-nome" class="erp-input" required />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-matricula">Matrícula *</label>
+            <input type="text" id="aluno-matricula" class="erp-input" required />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-cpf">CPF</label>
+            <input type="text" id="aluno-cpf" class="erp-input" />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-email">E-mail</label>
+            <input type="email" id="aluno-email" class="erp-input" />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-telefone">Telefone / WhatsApp</label>
+            <input type="text" id="aluno-telefone" class="erp-input" />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-curso">Curso</label>
+            <input type="text" id="aluno-curso" class="erp-input" />
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-serie">Série / Semestre</label>
+            <select id="aluno-serie" class="erp-select">
+              <option value="">Selecione...</option>
+              <option value="INFANTIL IV">INFANTIL IV</option>
+              <option value="INFANTIL V">INFANTIL V</option>
+              <option value="1º ANO">1º ANO</option>
+              <option value="2º ANO">2º ANO</option>
+              <option value="3º ANO">3º ANO</option>
+              <option value="4º ANO">4º ANO</option>
+              <option value="5º ANO">5º ANO</option>
+            </select>
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-turma">Turma</label>
+            <select id="aluno-turma" class="erp-select">
+              <option value="">Selecione...</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-turno">Turno</label>
+            <select id="aluno-turno" class="erp-select">
+              <option value="">Selecione...</option>
+              <option value="Manhã">Manhã</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noite">Noite</option>
+              <option value="Integral">Integral</option>
+            </select>
+          </div>
+
+          <div class="erp-field">
+            <label for="aluno-status">Status</label>
+            <select id="aluno-status" class="erp-select">
+              <option value="Ativo">Ativo</option>
+              <option value="Inativo">Inativo</option>
+              <option value="Trancado">Trancado</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="erp-modal-footer">
+          <button type="button" class="erp-btn secondary" onclick="fecharModal()">Cancelar</button>
+          <button type="submit" class="erp-btn">Salvar Aluno</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    function abrirModal() {
+      document.getElementById('modal-aluno').classList.add('open');
+    }
+
+    function fecharModal() {
+      document.getElementById('modal-aluno').classList.remove('open');
+      document.getElementById('form-aluno').reset();
+    }
+
+    function limparFiltros() {
+      document.getElementById('filtro-busca').value = '';
+      document.getElementById('filtro-turno').value = '';
+      document.getElementById('filtro-status').value = '';
+    }
+
+    function atualizarLista() {
+      console.log('Atualizando lista de alunos...');
+    }
+
+    function salvarAluno(e) {
+      e.preventDefault();
+      fecharModal();
+    }
+  </script>
+</body>
+</html>

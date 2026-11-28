@@ -39,53 +39,20 @@
   }
 </style>
 
-<div class="erp-card">
-  <!-- BARRA DE FILTROS -->
-  <div class="erp-toolbar" style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
-    <div class="erp-filters">
-      <input
-        type="text"
-        id="log-filtro-busca"
-        class="erp-input"
-        placeholder="🔍 Buscar por usuário, ação ou detalhes..."
-        onkeydown="if (event.key === 'Enter') { event.preventDefault(); LogsPage.aplicarFiltros(true); }"
-      />
-
-      <select id="log-filtro-status" class="erp-select" onchange="LogsPage.aplicarFiltros(true)">
-        <option value="">Todos os status</option>
-        <option value="SUCESSO">Sucesso</option>
-        <option value="NEGADO">Negado</option>
-        <option value="ERRO">Erro</option>
-        <option value="FALHA">Falha</option>
-        <option value="INFO">Info</option>
-      </select>
-
-      <input
-        type="date"
-        id="log-filtro-data"
-        class="erp-input"
-        style="max-width: 175px;"
-        title="Filtrar por data"
-        onchange="LogsPage.aplicarFiltros(true)"
-      />
-
-      <button type="button" class="erp-btn secondary" onclick="LogsPage.limparFiltros()">
-        Limpar Filtros
-      </button>
-      
-        <select id="log-itens-pagina" class="erp-btn secondary" onchange="LogsPage.alterarTamanhoPagina()">
-          <option value="10" selected>10 / pág</option>
-          <option value="15">15 / pág</option>
-          <option value="30">30 / pág</option>
-          <option value="50">50 / pág</option>
-        </select>
-      
+  <div class="erp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+    <div>
+      <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Logs de Acesso</h2>
+      <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Acompanhe todo o histórico de acesso ao sistema</p>
     </div>
 
-    <button type="button" class="erp-btn secondary" onclick="LogsPage.carregarLista()">
-      ↻ Atualizar Logs
-    </button>
+    <div style="display:flex; align-items:center; gap:10px; margin-left:auto;">
+      <button type="button" class="erp-btn secondary" onclick="LogsPage.carregarLista()">
+        ↻ Atualizar
+      </button>
+    </div>
   </div>
+  <hr style="border: 0; border-top: 1px solid var(--erp-border); margin: 16px 0; opacity: 0.7;">
 
   <!-- TABELA DE LOGS -->
   <div class="erp-table-wrap">

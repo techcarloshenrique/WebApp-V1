@@ -589,7 +589,6 @@ display:flex;
 flex-wrap:wrap;
 gap:12px;
 align-items:center;
-justify-content:space-between;
 margin-bottom:16px
 }
 
@@ -767,3 +766,170 @@ display:none
 .erp-avatar-box img.loaded {
 display:block
 }
+
+/* Estado inicial (fechado) */
+.erp-modal {
+  display: flex !important;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity 0.25s ease, visibility 0.25s ease;
+}
+
+/* Card interno começa levemente menor e deslocado */
+.erp-modal > .erp-card {
+  transform: translateY(16px) scale(0.97);
+  opacity: 0;
+  transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+}
+
+/* Estado aberto (quando recebe a classe .show) */
+.erp-modal.show {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+}
+
+.erp-modal.show > .erp-card {
+  transform: translateY(0) scale(1);
+  opacity: 1;
+}
+
+/* Overlay com desfoque suave */
+.erp-modal-modern {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(15, 23, 42, 0.6);
+  backdrop-filter: blur(4px);
+  -webkit-backdrop-filter: blur(4px);
+  z-index: 1000;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+
+/* Card principal do Modal */
+.erp-modal-dialog {
+  width: 100%;
+  max-width: 820px;
+  max-height: 90vh;
+  margin: 0 !important;
+  padding: 0 !important;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-radius: 16px !important;
+  border: 1px solid var(--erp-border);
+  box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);
+}
+
+/* Cabeçalho */
+.erp-modal-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+  padding: 20px 24px;
+  border-bottom: 1px solid var(--erp-border);
+  background: var(--erp-surface);
+  flex-shrink: 0;
+}
+
+.erp-modal-header h3 {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: var(--erp-text);
+}
+
+.erp-modal-subtitle {
+  display: block;
+  font-size: 0.85rem;
+  color: var(--erp-muted);
+  margin-top: 4px;
+}
+
+/* Botão X circular minimalista */
+.erp-modal-close {
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  background: var(--erp-control-bg);
+  color: var(--erp-muted);
+  font-size: 1rem;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+  flex-shrink: 0;
+}
+
+.erp-modal-close:hover {
+  background: rgba(239, 68, 68, 0.12);
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.25);
+}
+
+/* Formulário e Corpo Rolável */
+.erp-modal-form {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+}
+
+.erp-modal-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 22px 24px;
+}
+
+/* Scrollbar fina e discreta */
+.erp-modal-body::-webkit-scrollbar {
+  width: 6px;
+}
+.erp-modal-body::-webkit-scrollbar-thumb {
+  background: var(--erp-border);
+  border-radius: 99px;
+}
+
+/* Títulos das seções internas */
+.erp-form-section-title {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.6px;
+  color: var(--erp-primary);
+  margin-bottom: 12px;
+  padding-bottom: 6px;
+  border-bottom: 1px dashed var(--erp-border);
+}
+
+/* Foco moderno nos inputs do modal */
+.erp-modal-dialog .erp-input,
+.erp-modal-dialog .erp-select {
+  box-sizing: border-box;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.erp-modal-dialog .erp-input:focus,
+.erp-modal-dialog .erp-select:focus {
+  border-color: var(--erp-primary);
+  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.18);
+}
+
+/* Rodapé destacado */
+.erp-modal-footer {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 10px;
+  padding: 16px 24px;
+  border-top: 1px solid var(--erp-border);
+  background: var(--erp-control-bg);
+  flex-shrink: 0;
+}
+

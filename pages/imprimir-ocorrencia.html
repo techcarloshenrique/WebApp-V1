@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Termo de Ocorrência Escolar</title>
+  <style>
+    @page { size: A4 portrait; margin: 14mm 15mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #1e293b;
+      margin: 0;
+      padding: 20px;
+      font-size: 12.5px;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .school-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 18px;
+    }
+    .school-logo {
+      width: 62px;
+      height: 62px;
+      border-radius: 10px;
+      background: #1e3a8a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .school-info { flex: 1; }
+    .school-info h2 { margin: 0; font-size: 15.5px; color: #0f172a; text-transform: uppercase; }
+    .school-info .sub { margin: 2px 0 5px 0; font-size: 11px; font-weight: 600; color: #2563eb; }
+    .school-info p { margin: 2px 0; font-size: 10.8px; color: #475569; line-height: 1.35; }
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 8px;
+      margin-bottom: 16px;
+    }
+    .doc-title h1 { margin: 0; font-size: 16px; color: #0f172a; text-transform: uppercase; }
+    .doc-meta { text-align: right; font-size: 10.5px; color: #64748b; }
+    .section-title {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #1e3a8a;
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      padding: 6px 10px;
+      margin: 16px 0 10px 0;
+    }
+    table.info-grid { width: 100%; border-collapse: collapse; }
+    table.info-grid td { border: 1px solid #cbd5e1; padding: 7px 10px; vertical-align: top; }
+    .field-label { display: block; font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; margin-bottom: 2px; }
+    .field-value { font-size: 12.5px; color: #0f172a; font-weight: 600; }
+    .relato-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 6px;
+      padding: 14px;
+      min-height: 150px;
+      line-height: 1.6;
+      font-size: 12.5px;
+      color: #0f172a;
+      white-space: pre-wrap;
+      background: #ffffff;
+    }
+    .termo-declaracao {
+      margin-top: 18px;
+      padding: 10px 12px;
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      font-size: 11.5px;
+      color: #334155;
+      line-height: 1.5;
+    }
+    .signatures {
+      margin-top: 56px;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 20px;
+      page-break-inside: avoid;
+    }
+    .sig-box {
+      text-align: center;
+      border-top: 1px solid #334155;
+      padding-top: 6px;
+      font-size: 10.8px;
+      color: #334155;
+    }
+    .doc-footer {
+      margin-top: 28px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 9.5px;
+      color: #94a3b8;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="school-header">
+    <div class="school-logo">
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+      </svg>
+    </div>
+    <div class="school-info">
+      <h2 id="esc-nome">ESCOLA DE ENSINO FUNDAMENTAL E MÉDIO EXEMPLO</h2>
+      <div id="esc-sub" class="sub">Educação Infantil • Ensino Fundamental • Ensino Médio</div>
+      <p id="esc-end">Rua Exemplo, nº 123 - Fortaleza - CE</p>
+      <p id="esc-contato"><strong>CNPJ:</strong> 00.000.000/0001-00 • <strong>INEP:</strong> 23000000</p>
+    </div>
+  </div>
+
+  <div class="doc-header">
+    <div class="doc-title"><h1>Termo de Registro de Ocorrência Escolar</h1></div>
+    <div class="doc-meta">
+      <strong>Protocolo:</strong> <span id="occ-id">-</span><br>
+      <strong>Emitido em:</strong> <span id="doc-emissao">-</span>
+    </div>
+  </div>
+
+  <div class="section-title">1. Identificação do Estudante e Classificação</div>
+  <table class="info-grid">
+    <tr>
+      <td colspan="2"><span class="field-label">Estudante Principal</span><span id="occ-aluno" class="field-value" style="font-size:13.5px;">-</span></td>
+      <td><span class="field-label">Matrícula</span><span id="occ-matricula" class="field-value">-</span></td>
+    </tr>
+    <tr>
+      <td><span class="field-label">Série / Turma</span><span id="occ-turma" class="field-value">-</span></td>
+      <td><span class="field-label">Turno</span><span id="occ-turno" class="field-value">-</span></td>
+      <td><span class="field-label">Data da Ocorrência</span><span id="occ-data" class="field-value">-</span></td>
+    </tr>
+    <tr>
+      <td><span class="field-label">Tipo de Registro</span><span id="occ-tipo" class="field-value">-</span></td>
+      <td><span class="field-label">Gravidade</span><span id="occ-gravidade" class="field-value">-</span></td>
+      <td><span class="field-label">Status / Responsável Notificado?</span><span id="occ-status" class="field-value">-</span></td>
+    </tr>
+    <tr id="row-envolvidos" style="display:none;">
+      <td colspan="3"><span class="field-label">Demais Estudantes Envolvidos</span><span id="occ-envolvidos" class="field-value">-</span></td>
+    </tr>
+  </table>
+
+  <div class="section-title">2. Relato Factual e Providências Adotadas</div>
+  <div id="occ-descricao" class="relato-box">-</div>
+
+  <div class="termo-declaracao">
+    Declaramos para os devidos fins escolares e pedagógicos que os fatos acima descritos foram devidamente registrados pela equipe gestora/pedagógica da instituição, dando ciência às partes envolvidas e aos responsáveis legais.
+  </div>
+
+  <div class="signatures">
+    <div class="sig-box">Coordenação Pedagógica / Direção<br><small id="occ-registrado-por" style="color:#64748b;"></small></div>
+    <div class="sig-box">Estudante</div>
+    <div class="sig-box">Responsável Legal<br><small style="color:#64748b;">Data: ____/____/______</small></div>
+  </div>
+
+  <div class="doc-footer">Documento gerado eletronicamente pelo NexusERP em <span id="doc-emissao-rodape">-</span>.</div>
+
+  <script>
+    (function () {
+      const raw = localStorage.getItem('erp_print_ocorrencia_payload');
+      if (!raw) return;
+
+      const payload = JSON.parse(raw);
+      const o = payload.ocorrencia || {};
+      const esc = payload.escola || JSON.parse(localStorage.getItem('erp_escola') || 'null');
+      const agora = new Date().toLocaleString('pt-BR');
+
+      if (esc && esc.nome) {
+        document.getElementById('esc-nome').textContent = esc.nome;
+        document.getElementById('esc-sub').textContent = esc.subtitulo || '';
+        document.getElementById('esc-end').textContent = esc.endereco || '';
+
+        const emailEsc = esc.email || esc['e-mail'] || '';
+        const partesContato = [
+          esc.cnpj ? `<strong>CNPJ:</strong> ${esc.cnpj}` : '',
+          esc.inep ? `<strong>INEP:</strong> ${esc.inep}` : '',
+          esc.telefone ? `Tel: ${esc.telefone}` : '',
+          emailEsc
+        ].filter(Boolean);
+        document.getElementById('esc-contato').innerHTML = partesContato.join(' &nbsp;•&nbsp; ');
+
+        if (esc.logo && (esc.logo.startsWith('http') || esc.logo.startsWith('data:image'))) {
+          const logoEl = document.querySelector('.school-logo');
+          if (logoEl) {
+            logoEl.style.background = '#ffffff';
+            logoEl.style.border = '1px solid #cbd5e1';
+            logoEl.innerHTML = `<img src="${esc.logo}" alt="Logo" style="width:100%; height:100%; object-fit:contain; padding:4px;">`;
+          }
+        }
+      }
+
+      const [ano, mes, dia] = String(o.data_ocorrencia || '').split('T').at(0).split('-');
+      const dataBR = (ano && mes && dia) ? `${dia}/${mes}/${ano}` : (o.data_ocorrencia || '-');
+
+      document.title = 'Termo de Ocorrência - ' + (o.aluno_nome || 'Estudante');
+      document.getElementById('occ-id').textContent = o.id || '-';
+      document.getElementById('doc-emissao').textContent = agora;
+      document.getElementById('doc-emissao-rodape').textContent = agora;
+
+      document.getElementById('occ-aluno').textContent = o.aluno_nome || '-';
+      document.getElementById('occ-matricula').textContent = o.matricula || '-';
+      document.getElementById('occ-turma').textContent = [o.serie, o.turma ? 'Turma ' + o.turma : ''].filter(Boolean).join(' - ') || '-';
+      document.getElementById('occ-turno').textContent = o.turno || '-';
+      document.getElementById('occ-data').textContent = dataBR;
+      document.getElementById('occ-tipo').textContent = o.tipo || '-';
+      document.getElementById('occ-gravidade').textContent = o.gravidade || '-';
+      document.getElementById('occ-status').textContent = `${o.status || '-'} (Notificado: ${o.responsavel_notificado || 'Não'})`;
+      document.getElementById('occ-descricao').textContent = o.descricao || '-';
+
+      if (o.registrado_por) {
+        document.getElementById('occ-registrado-por').textContent = `Registrado por: ${o.registrado_por}`;
+      }
+
+      if (o.envolvidos && String(o.envolvidos).trim()) {
+        document.getElementById('row-envolvidos').style.display = 'table-row';
+        document.getElementById('occ-envolvidos').textContent = o.envolvidos;
+      }
+
+      setTimeout(() => window.print(), 300);
+    })();
+  </script>
+</body>
+</html>

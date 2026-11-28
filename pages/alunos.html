@@ -1,16 +1,22 @@
 <div class="erp-card">
   <!-- Cabeçalho e Ação Principal -->
-  <div class="erp-toolbar">
+  <!-- CABEÇALHO DA PÁGINA -->
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
     <div>
-      <h2 style="margin:0;">Cadastro de Alunos</h2>
-      <p style="margin:4px 0 0; color:var(--erp-muted); font-size:0.9rem;">
-        Gerencie matrículas, séries, turmas, turnos e situação cadastral dos alunos.
-      </p>
+      <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Cadastro de Alunos</h2>
+      <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Gerencie matrículas, séries, turmas, turnos e situação cadastral dos alunos.</p>
     </div>
-    <button type="button" class="erp-btn" onclick="AlunosPage.abrirModal()">
-      + Novo Aluno
-    </button>
+
+    <div style="display:flex; align-items:center; gap:10px; margin-left:auto;">
+      <button type="button" class="erp-btn secondary" onclick="AlunosPage.carregarLista(true)">
+        ↻ Atualizar
+      </button>
+      <button type="button" class="erp-btn" onclick="AlunosPage.abrirModal()">
+        + Novo Aluno
+      </button>
+    </div>
   </div>
+  <hr style="border: 0; border-top: 1px solid var(--erp-border); margin: 16px 0; opacity: 0.7;">
 
   <!-- Barra de Filtros -->
   <div class="erp-toolbar">
@@ -20,9 +26,13 @@
         id="aluno-filtro-busca"
         class="erp-input"
         placeholder="Buscar por nome, matrícula, série, turma ou curso (Enter)..."
-        style="max-width:340px;"
+        style="max-width:200px;"
         onkeydown="if (event.key === 'Enter') { event.preventDefault(); AlunosPage.aplicarFiltros(); }"
       />
+
+      <button type="button" id="btn-buscar-aluno-ocorrencia" class="erp-btn secondary" onclick="AlunosPage.aplicarFiltros()" style="white-space:nowrap;">
+        🔍 Buscar
+      </button>
 
       <select id="aluno-filtro-turno" class="erp-select" onchange="AlunosPage.aplicarFiltros()">
         <option value="">Todos os turnos</option>
@@ -49,10 +59,6 @@
         <option value="30">30 / pág</option>
         <option value="50">50 / pág</option>
       </select>
-
-      <button type="button" class="erp-btn secondary" onclick="AlunosPage.carregarLista(true)">
-        ↻ Atualizar
-      </button>
     </div>
   </div>
 
@@ -80,7 +86,7 @@
     <span id="aluno-paginacao-info" style="color:var(--erp-muted); font-size:0.9rem;">
       Exibindo 0–0 de 0 registros
     </span>
-    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+    <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-left:auto;">
       <button type="button" id="aluno-btn-first" class="erp-btn sm secondary" onclick="AlunosPage.mudarPagina(1)">« Primeira</button>
       <button type="button" id="aluno-btn-prev" class="erp-btn sm secondary">← Anterior</button>
       <span id="aluno-pagina-atual" style="font-size:0.9rem; color:var(--erp-muted); padding:0 6px;">Página 1 de 1</span>
@@ -88,10 +94,9 @@
       <button type="button" id="aluno-btn-last" class="erp-btn sm secondary">Última »</button>
     </div>
   </div>
-</div>
 
 <!-- MODAL DE CADASTRO / EDIÇÃO DE ALUNO (LARGURA E ALTURA AMPLIADAS) -->
-<div id="modal-aluno" class="erp-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1000; align-items:center; justify-content:center; padding:16px;">
+<div id="modal-aluno" class="erp-modal erp-modal-modern" style="position:fixed; inset:0; background:rgba(15,23,42,0.65); z-index:1000; align-items:center; justify-content:center; padding:16px;">
   <div class="erp-card" style="width:95vw; max-width:1400px; height:92vh; max-height:92vh; margin:0; display:flex; flex-direction:column; overflow:hidden; box-shadow:0 20px 40px rgba(0,0,0,0.3);">
     
     <!-- Cabeçalho Fixo -->
@@ -189,5 +194,97 @@
         <button type="submit" class="erp-btn">Salvar Aluno</button>
       </div>
     </form>
+  </div>
+</div>
+
+<!-- TELA GERAL DO ESTUDANTE (SUBSTITUI O MODAL DE HISTÓRICO) -->
+<div id="aluno-ficha-view" style="display:none;">
+  <!-- Barra Superior -->
+  <div class="erp-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div style="display:flex; align-items:center; gap:12px;">
+      <button type="button" class="erp-btn secondary" onclick="AlunosPage.fecharFicha()">← Voltar</button>
+      <div>
+        <h2 style="margin:0; font-size:1.25rem; color:var(--erp-text);">Ficha Geral do Estudante</h2>
+        <span style="font-size:0.85rem; color:var(--erp-muted);">Dados cadastrais e histórico de ocorrências</span>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-left:auto;">
+      <button type="button" id="ficha-btn-whatsapp" class="erp-btn secondary" style="display:none;" onclick="AlunosPage.abrirWhatsAppFicha()">💬 WhatsApp</button>
+      <button type="button" class="erp-btn secondary" onclick="AlunosPage.imprimirFicha()">🖨️ Imprimir</button>
+      <button type="button" id="ficha-btn-editar" class="erp-btn edit">✏️ Editar</button>
+    </div>
+  </div>
+
+  <!-- Perfil e Dados Cadastrais -->
+  <div class="erp-card">
+    <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding-bottom:16px; border-bottom:1px solid var(--erp-border);">
+      <div id="ficha-avatar" style="width:60px; height:60px; border-radius:50%; background:var(--erp-primary); color:#fff; font-size:1.35rem; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0;">AL</div>
+      <div style="flex:1; min-width:200px;">
+        <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+          <h3 id="ficha-nome" style="margin:0; font-size:1.35rem; color:var(--erp-text);">-</h3>
+          <span id="ficha-status-badge" class="erp-badge ativo">ativo</span>
+        </div>
+        <p id="ficha-resumo-academico" style="margin:4px 0 0 0; color:var(--erp-muted); font-size:0.9rem;">Matrícula: -</p>
+      </div>
+    </div>
+
+    <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(190px, 1fr)); gap:14px; margin-top:16px;">
+      <div style="background:var(--erp-control-bg); padding:10px 12px; border-radius:8px; border:1px solid var(--erp-border);">
+        <small style="display:block; color:var(--erp-muted); font-size:0.75rem; font-weight:600;">MATRÍCULA</small>
+        <strong id="ficha-matricula">-</strong>
+      </div>
+      <div style="background:var(--erp-control-bg); padding:10px 12px; border-radius:8px; border:1px solid var(--erp-border);">
+        <small style="display:block; color:var(--erp-muted); font-size:0.75rem; font-weight:600;">CPF</small>
+        <strong id="ficha-cpf">-</strong>
+      </div>
+      <div style="background:var(--erp-control-bg); padding:10px 12px; border-radius:8px; border:1px solid var(--erp-border);">
+        <small style="display:block; color:var(--erp-muted); font-size:0.75rem; font-weight:600;">CURSO</small>
+        <strong id="ficha-curso">-</strong>
+      </div>
+      <div style="background:var(--erp-control-bg); padding:10px 12px; border-radius:8px; border:1px solid var(--erp-border);">
+        <small style="display:block; color:var(--erp-muted); font-size:0.75rem; font-weight:600;">SÉRIE / TURMA</small>
+        <strong id="ficha-serie-turma">-</strong>
+      </div>
+      <div style="background:var(--erp-control-bg); padding:10px 12px; border-radius:8px; border:1px solid var(--erp-border);">
+        <small style="display:block; color:var(--erp-muted); font-size:0.75rem; font-weight:600;">TURNO</small>
+        <strong id="ficha-turno">-</strong>
+      </div>
+      <div style="background:var(--erp-control-bg); padding:10px 12px; border-radius:8px; border:1px solid var(--erp-border);">
+        <small style="display:block; color:var(--erp-muted); font-size:0.75rem; font-weight:600;">TELEFONE / WHATSAPP</small>
+        <strong id="ficha-telefone">-</strong>
+      </div>
+      <div style="background:var(--erp-control-bg); padding:10px 12px; border-radius:8px; border:1px solid var(--erp-border); grid-column:span 2;">
+        <small style="display:block; color:var(--erp-muted); font-size:0.75rem; font-weight:600;">E-MAIL</small>
+        <strong id="ficha-email">-</strong>
+      </div>
+    </div>
+  </div>
+
+  <!-- Histórico de Ocorrências -->
+  <div class="erp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:14px;">
+      <h3 style="margin:0; font-size:1.1rem; color:var(--erp-text);">Histórico de Ocorrências</h3>
+      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+        <div id="ficha-resumo-ocorrencias" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+        <a href="#ocorrencias" class="erp-btn sm" style="text-decoration:none;">+ Nova Ocorrência</a>
+      </div>
+    </div>
+
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Participação</th>
+            <th>Tipo</th>
+            <th>Gravidade</th>
+            <th>Relato & Providências</th>
+            <th>Notificado?</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="ficha-ocorrencias-tbody"></tbody>
+      </table>
+    </div>
   </div>
 </div>
