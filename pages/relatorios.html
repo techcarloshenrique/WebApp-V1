@@ -1,0 +1,90 @@
+<div id="relatorios-container">
+  <!-- Cabeçalho e Ações Globais -->
+  <div class="erp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Central de Relatórios Gerenciais</h2>
+        <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Analise indicadores pedagógicos, exporte planilhas Excel (CSV) e imprima pautas oficiais em A4.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="erp-btn sm secondary" onclick="RelatoriosPage.init(true)">🔄 Atualizar Bases</button>
+        <button type="button" class="erp-btn secondary" onclick="RelatoriosPage.exportarCSV()">📥 Exportar CSV</button>
+        <button type="button" class="erp-btn" onclick="RelatoriosPage.imprimirRelatorio()">🖨️ Imprimir A4</button>
+      </div>
+    </div>
+
+    <!-- Barra de Abas dos 4 Relatórios -->
+    <div style="display:flex; gap:8px; flex-wrap:wrap; border-bottom:1px solid var(--erp-border); padding-bottom:12px; margin-bottom:16px;">
+      <button type="button" id="tab-btn-conselho" class="erp-btn sm" onclick="RelatoriosPage.selecionarAba('conselho')">📊 Conselho de Classe</button>
+      <button type="button" id="tab-btn-atendimentos" class="erp-btn sm secondary" onclick="RelatoriosPage.selecionarAba('atendimentos')">🤝 Atendimentos & Família</button>
+      <button type="button" id="tab-btn-frequencia" class="erp-btn sm secondary" onclick="RelatoriosPage.selecionarAba('frequencia')">📅 Frequência & Evasão</button>
+      <button type="button" id="tab-btn-ocorrencias" class="erp-btn sm secondary" onclick="RelatoriosPage.selecionarAba('ocorrencias')">⚠️ Ocorrências Detalhadas</button>
+    </div>
+
+    <!-- Filtros Compartilhados + Filtro Específico da Aba -->
+    <div class="erp-grid-form" style="grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); align-items:end;">
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-data-inicio">Data Inicial</label>
+        <input type="date" id="rel-data-inicio" class="erp-input" onchange="RelatoriosPage.gerarRelatorio()" />
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-data-fim">Data Final</label>
+        <input type="date" id="rel-data-fim" class="erp-input" onchange="RelatoriosPage.gerarRelatorio()" />
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-serie">Série / Ano</label>
+        <select id="rel-serie" class="erp-select" onchange="RelatoriosPage.atualizarTurmas()">
+          <option value="">Todas as séries</option>
+        </select>
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-turma">Turma</label>
+        <select id="rel-turma" class="erp-select" onchange="RelatoriosPage.gerarRelatorio()">
+          <option value="">Todas as turmas</option>
+        </select>
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-turno">Turno</label>
+        <select id="rel-turno" class="erp-select" onchange="RelatoriosPage.gerarRelatorio()">
+          <option value="">Todos os turnos</option>
+          <option value="Manhã">Manhã</option>
+          <option value="Tarde">Tarde</option>
+          <option value="Noite">Noite</option>
+          <option value="Integral">Integral</option>
+        </select>
+      </div>
+
+      <!-- Filtro Dinâmico por Aba -->
+      <div class="erp-field" style="margin:0;">
+        <label id="rel-filtro-extra-label" for="rel-filtro-extra">Nível de Risco</label>
+        <select id="rel-filtro-extra" class="erp-select" onchange="RelatoriosPage.gerarRelatorio()">
+          <option value="">Todos</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4 Cards de KPI Dinâmicos por Aba -->
+  <div id="rel-kpis-grid" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:20px;"></div>
+
+  <!-- Tabela Dinâmica do Relatório Ativo -->
+  <div class="erp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+      <h3 id="rel-titulo-tabela" style="margin:0; font-size:1.05rem; color:var(--erp-text);">Dossiê Consolidado</h3>
+      <span id="rel-contador-registros" style="font-size:0.85rem; color:var(--erp-muted);">0 registros</span>
+    </div>
+
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead id="rel-thead"></thead>
+        <tbody id="rel-tbody">
+          <tr><td style="text-align:center; color:var(--erp-muted); padding:24px;">Carregando dados...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

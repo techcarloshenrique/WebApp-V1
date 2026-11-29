@@ -200,6 +200,44 @@ const PAGINAS_ERP = {
     }
   },
 
+  relatorios: {
+    titulo: 'Relatórios',
+    arquivo: '../pages/relatorios.html',
+    init: () => {
+      if (typeof FrequenciaPage !== 'undefined') FrequenciaPage.init();
+    }
+  },
+
+    frequencia: {
+    titulo: 'Controle de Frequência',
+    arquivo: '../pages/frequencia.html',
+    init: () => {
+      if (typeof FrequenciaPage !== 'undefined') FrequenciaPage.init();
+    }
+  },
+  rel1: {
+    titulo: 'Central de Relatórios',
+    arquivo: '../pages/rel1.html',
+    init: () => {
+      if (typeof RelatoriosPage !== 'undefined') RelatoriosPage.init();
+    }
+  },
+  importacao: {
+    titulo: 'Importação em Lote & Turmas',
+    arquivo: '../pages/importacao.html',
+    init: () => {
+      if (typeof ImportacaoPage !== 'undefined') ImportacaoPage.init();
+    }
+  },
+  configuracoes: {
+    titulo: 'Configurações do Sistema',
+    arquivo: '../pages/configuracoes.html',
+    init: () => {
+      if (typeof SistemaConfigPage !== 'undefined') SistemaConfigPage.init();
+    }
+  },
+
+
 
 };
 
