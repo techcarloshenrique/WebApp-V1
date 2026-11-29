@@ -1,7 +1,7 @@
 // Conteúdo completo e limpo do authGuard.js
 const AuthGuard = (() => {
   const STORAGE_KEY = 'usuario_logado';
-  const LOGIN_PAGE = 'index.html';
+  const LOGIN_PAGE = '../index.html';
   const TEMPO_EXPIRACAO_MINUTOS = 120;
   const TEMPO_EXPIRACAO_MS = TEMPO_EXPIRACAO_MINUTOS * 60 * 1000;
 

@@ -1,0 +1,113 @@
+<div id="relatorios-container">
+  <!-- Cabeçalho e Filtros -->
+  <div class="erp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Relatórios Executivos & Conselho de Classe</h2>
+        <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Cruze indicadores de frequência, ocorrências e risco escolar por turma e período.</p>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap;">
+        <button type="button" class="erp-btn secondary" onclick="RelatoriosPage.exportarCSV()">📥 Exportar Excel (CSV)</button>
+        <button type="button" class="erp-btn" onclick="RelatoriosPage.imprimirPauta()">🖨️ Imprimir Pauta A4</button>
+      </div>
+    </div>
+
+    <div class="erp-grid-form" style="grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); align-items:end;">
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-data-inicio">Data Inicial</label>
+        <input type="date" id="rel-data-inicio" class="erp-input" onchange="RelatoriosPage.gerarRelatorio()" />
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-data-fim">Data Final</label>
+        <input type="date" id="rel-data-fim" class="erp-input" onchange="RelatoriosPage.gerarRelatorio()" />
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-serie">Série / Ano</label>
+        <select id="rel-serie" class="erp-select" onchange="RelatoriosPage.atualizarTurmas()">
+          <option value="">Todas as séries</option>
+        </select>
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-turma">Turma</label>
+        <select id="rel-turma" class="erp-select" onchange="RelatoriosPage.gerarRelatorio()">
+          <option value="">Todas as turmas</option>
+        </select>
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-turno">Turno</label>
+        <select id="rel-turno" class="erp-select" onchange="RelatoriosPage.gerarRelatorio()">
+          <option value="">Todos os turnos</option>
+          <option value="Manhã">Manhã</option>
+          <option value="Tarde">Tarde</option>
+          <option value="Noite">Noite</option>
+          <option value="Integral">Integral</option>
+        </select>
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="rel-risco">Nível de Risco</label>
+        <select id="rel-risco" class="erp-select" onchange="RelatoriosPage.gerarRelatorio()">
+          <option value="">Todos os níveis</option>
+          <option value="Crítico">Crítico</option>
+          <option value="Moderado">Moderado</option>
+          <option value="Baixo">Baixo / Regular</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <!-- KPIs Consolidados da Seleção -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(200px, 1fr)); gap:16px; margin-bottom:20px;">
+    <div class="erp-card" style="margin:0; border-left:4px solid var(--erp-primary);">
+      <span style="font-size:0.8rem; color:var(--erp-muted); font-weight:700; text-transform:uppercase;">Estudantes Analisados</span>
+      <div id="rel-kpi-alunos" style="font-size:1.85rem; font-weight:800; color:var(--erp-text); margin-top:4px;">0</div>
+    </div>
+
+    <div class="erp-card" style="margin:0; border-left:4px solid #10b981;">
+      <span style="font-size:0.8rem; color:var(--erp-muted); font-weight:700; text-transform:uppercase;">Frequência Média</span>
+      <div id="rel-kpi-freq" style="font-size:1.85rem; font-weight:800; color:#10b981; margin-top:4px;">100%</div>
+    </div>
+
+    <div class="erp-card" style="margin:0; border-left:4px solid #f59e0b;">
+      <span style="font-size:0.8rem; color:var(--erp-muted); font-weight:700; text-transform:uppercase;">Ocorrências no Período</span>
+      <div id="rel-kpi-occ" style="font-size:1.85rem; font-weight:800; color:#f59e0b; margin-top:4px;">0</div>
+    </div>
+
+    <div class="erp-card" style="margin:0; border-left:4px solid #ef4444;">
+      <span style="font-size:0.8rem; color:var(--erp-muted); font-weight:700; text-transform:uppercase;">Alunos em Risco Crítico</span>
+      <div id="rel-kpi-criticos" style="font-size:1.85rem; font-weight:800; color:#ef4444; margin-top:4px;">0</div>
+    </div>
+  </div>
+
+  <!-- Tabela Consolidada do Conselho -->
+  <div class="erp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;">
+      <h3 style="margin:0; font-size:1.05rem; color:var(--erp-text);">Dossiê Consolidado por Estudante (Ordenado por Prioridade)</h3>
+      <button type="button" class="erp-btn sm secondary" onclick="RelatoriosPage.init(true)">🔄 Atualizar Bases</button>
+    </div>
+
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Matrícula</th>
+            <th>Estudante</th>
+            <th>Turma / Turno</th>
+            <th style="text-align:center;">Frequência</th>
+            <th style="text-align:center;">Faltas</th>
+            <th style="text-align:center;">Ocorrências</th>
+            <th style="text-align:center;">Graves</th>
+            <th style="text-align:center;">Índice de Risco</th>
+          </tr>
+        </thead>
+        <tbody id="rel-tbody">
+          <tr><td colspan="8" style="text-align:center; color:var(--erp-muted); padding:24px;">Carregando indicadores...</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>

@@ -39,45 +39,20 @@
   }
 </style>
 
-<div class="erp-card">
-  <!-- BARRA DE FILTROS -->
-  <div class="erp-toolbar">
-    <div class="erp-filters">
-      <input
-        type="text"
-        id="log-filtro-busca"
-        class="erp-input"
-        placeholder="🔍 Buscar por usuário, ação ou detalhes..."
-        oninput="LogsPage.aplicarFiltros(true)"
-      />
-
-      <select id="log-filtro-status" class="erp-select" onchange="LogsPage.aplicarFiltros(true)">
-        <option value="">Todos os status</option>
-        <option value="SUCESSO">Sucesso</option>
-        <option value="NEGADO">Negado</option>
-        <option value="ERRO">Erro</option>
-        <option value="FALHA">Falha</option>
-        <option value="INFO">Info</option>
-      </select>
-
-      <input
-        type="date"
-        id="log-filtro-data"
-        class="erp-input"
-        style="max-width: 175px;"
-        title="Filtrar por data"
-        onchange="LogsPage.aplicarFiltros(true)"
-      />
-
-      <button type="button" class="erp-btn secondary" onclick="LogsPage.limparFiltros()">
-        Limpar Filtros
-      </button>
+  <div class="erp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:20px;">
+    <div>
+      <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Logs de Acesso</h2>
+      <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Acompanhe todo o histórico de acesso ao sistema</p>
     </div>
 
-    <button type="button" class="erp-btn secondary" onclick="LogsPage.carregarLista()">
-      ↻ Atualizar Logs
-    </button>
+    <div style="display:flex; align-items:center; gap:10px; margin-left:auto;">
+      <button type="button" class="erp-btn secondary" onclick="LogsPage.carregarLista()">
+        ↻ Atualizar
+      </button>
+    </div>
   </div>
+  <hr style="border: 0; border-top: 1px solid var(--erp-border); margin: 16px 0; opacity: 0.7;">
 
   <!-- TABELA DE LOGS -->
   <div class="erp-table-wrap">
@@ -99,23 +74,24 @@
   <div class="erp-pagination">
     <div style="display:flex; align-items:center; gap:10px;">
       <span id="log-paginacao-info">Exibindo 0 de 0 registros</span>
-      <select id="log-itens-pagina" class="erp-select" style="width:auto; height:34px;" onchange="LogsPage.alterarItensPorPagina()">
-        <option value="10">10 / pág</option>
-        <option value="15" selected>15 / pág</option>
-        <option value="30">30 / pág</option>
-        <option value="50">50 / pág</option>
-      </select>
+      
     </div>
 
     <div class="erp-pagination-controls">
-      <button type="button" class="erp-btn secondary sm" id="log-btn-prev" onclick="LogsPage.mudarPagina(-1)">
+      <button type="button" class="erp-btn secondary sm" id="log-btn-first">
+        « Primeira pág
+      </button>
+      <button type="button" class="erp-btn secondary sm" id="log-btn-prev">
         ← Anterior
       </button>
       <span id="log-pagina-atual" style="padding: 0 8px; font-weight:600; color:var(--erp-text);">
         Página 1 de 1
       </span>
-      <button type="button" class="erp-btn secondary sm" id="log-btn-next" onclick="LogsPage.mudarPagina(1)">
+      <button type="button" class="erp-btn secondary sm" id="log-btn-next">
         Próxima →
+      </button>
+      <button type="button" class="erp-btn secondary sm" id="log-btn-last">
+        Última página »
       </button>
     </div>
   </div>

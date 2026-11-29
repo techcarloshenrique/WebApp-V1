@@ -1,0 +1,17 @@
+{
+  "name": "NexusERP - Gestão Escolar",
+  "short_name": "NexusERP",
+  "description": "Sistema de Gestão Pedagógica, Frequência e Ocorrências",
+  "start_url": "./pages/painel.html",
+  "display": "standalone",
+  "background_color": "#0f172a",
+  "theme_color": "#2563eb",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "https://flaticon.com",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

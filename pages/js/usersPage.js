@@ -162,6 +162,19 @@ const UsuariosPage = (() => {
                   </div>
 
                   <div class="erp-field">
+                    <label for="usr-cargo">Cargo / Função</label>
+                    <select id="usr-cargo" class="erp-select">
+                      <option value="">Selecione um cargo...</option>
+                      <option value="Diretor">Diretor</option>
+                      <option value="Coordenador">Coordenador</option>
+                      <option value="Secretário">Secretário</option>
+                      <option value="Professor">Professor</option>
+                      <option value="Apoio Adm/Fin">Apoio Adm/Fin</option>
+                      <option value="Outro">Outro</option>
+                    </select>
+                  </div>
+
+                  <div class="erp-field">
                     <label for="usr-senha" id="usr-senha-label">Senha *</label>
                     <input type="password" id="usr-senha" class="erp-input" placeholder="Digite a senha" required />
                   </div>
@@ -207,9 +220,19 @@ const UsuariosPage = (() => {
               type="text"
               id="usr-filtro-busca"
               class="erp-input"
-              placeholder="🔍 Buscar por nome ou login..."
+              placeholder="🔍 Buscar por nome, login ou cargo..."
               oninput="UsuariosPage.aplicarFiltros()"
             />
+
+            <select id="usr-filtro-cargo" class="erp-select" onchange="UsuariosPage.aplicarFiltros()">
+              <option value="">Todos os cargos</option>
+              <option value="Diretor">Diretor</option>
+              <option value="Coordenador">Coordenador</option>
+              <option value="Secretário">Secretário</option>
+              <option value="Professor">Professor</option>
+              <option value="Apoio Adm/Fin">Apoio Adm/Fin</option>
+              <option value="Outro">Outro</option>
+            </select>
 
             <select id="usr-filtro-nivel" class="erp-select" onchange="UsuariosPage.aplicarFiltros()">
               <option value="">Todos os níveis</option>
@@ -237,13 +260,14 @@ const UsuariosPage = (() => {
                 <th>Foto</th>
                 <th>Login</th>
                 <th>Nome</th>
+                <th>Cargo / Função</th>
                 <th>Nível</th>
                 <th>Status</th>
                 <th style="text-align:right;">Ações</th>
               </tr>
             </thead>
             <tbody id="usr-tbody">
-              <tr><td colspan="6" style="text-align:center; color:var(--erp-muted);">Carregando usuários...</td></tr>
+              <tr><td colspan="7" style="text-align:center; color:var(--erp-muted);">Carregando usuários...</td></tr>
             </tbody>
           </table>
         </div>
@@ -251,72 +275,80 @@ const UsuariosPage = (() => {
     `;
   }
 
+
   function init() {
+    injetarEstilosLayoutFixo();
     modoEdicao = false;
     cardExpandido = false;
-    document.getElementById('usr-form').addEventListener('submit', salvarUsuario);
+
+    const form = document.getElementById('usr-form');
+    if (form) form.onsubmit = salvarUsuario;
 
     const header = document.getElementById('usr-accordion-header');
     if (header) {
-      header.addEventListener('keydown', (e) => {
+      header.onkeydown = (e) => {
         if (e.key === 'Enter' || e.key === ' ') {
           e.preventDefault();
           alternarCard();
         }
-      });
+      };
     }
 
     carregarLista();
   }
 
+
   async function carregarLista() {
     const tbody = document.getElementById('usr-tbody');
     if (tbody) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--erp-muted);">Buscando dados na planilha...</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--erp-muted);">Buscando dados na planilha...</td></tr>';
     }
 
     try {
-      const res = await apiGet({ recurso: 'usuarios' });
+      const res = await erpApiGet({ recurso: 'usuarios' });
       if (!res.success) {
-        await ModalAlert.erro('Erro ao Listar', res.error || 'Falha ao carregar usuários.');
+        if (typeof Toast !== 'undefined') Toast.erro('Erro ao Listar', res.error || 'Falha ao carregar usuários.');
         return;
       }
       listaCache = res.data || [];
       aplicarFiltros();
     } catch (err) {
-      await ModalAlert.erro('Erro de Conexão', 'Não foi possível buscar a lista de usuários.');
+      if (typeof Toast !== 'undefined') Toast.erro('Erro de Conexão', 'Não foi possível buscar a lista de usuários.');
     }
   }
 
   function aplicarFiltros() {
     const busca = (document.getElementById('usr-filtro-busca')?.value || '').toLowerCase().trim();
+    const cargo = (document.getElementById('usr-filtro-cargo')?.value || '').toLowerCase().trim();
     const nivel = (document.getElementById('usr-filtro-nivel')?.value || '').toLowerCase();
     const status = (document.getElementById('usr-filtro-status')?.value || '').toLowerCase();
 
     const filtrados = listaCache.filter((u) => {
       const matchTexto =
-        String(u.nome).toLowerCase().includes(busca) ||
-        String(u.login).toLowerCase().includes(busca);
-      const matchNivel = !nivel || String(u.nivel_acesso).toLowerCase() === nivel;
-      const matchStatus = !status || String(u.status).toLowerCase() === status;
+        String(u.nome || '').toLowerCase().includes(busca) ||
+        String(u.login || '').toLowerCase().includes(busca) ||
+        String(u.cargo || '').toLowerCase().includes(busca);
+      const matchCargo = !cargo || String(u.cargo || '').toLowerCase().trim() === cargo;
+      const matchNivel = !nivel || String(u.nivel_acesso || '').toLowerCase() === nivel;
+      const matchStatus = !status || String(u.status || '').toLowerCase() === status;
 
-      return matchTexto && matchNivel && matchStatus;
+      return matchTexto && matchCargo && matchNivel && matchStatus;
     });
 
     renderizarTabela(filtrados);
   }
 
-  function renderizarTabela(usuarios) {
+function renderizarTabela(usuarios) {
     const tbody = document.getElementById('usr-tbody');
     if (!tbody) return;
 
     if (!usuarios.length) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--erp-muted);">Nenhum usuário encontrado com os filtros atuais.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--erp-muted);">Nenhum usuário encontrado com os filtros atuais.</td></tr>';
       return;
     }
 
     tbody.innerHTML = usuarios.map((u) => {
-      const avatar = u.foto || `https://ui-avatars.com/api/?name=${encodeURIComponent(u.nome)}&background=2563eb&color=fff`;
+      const avatar = u.foto || `https://ui-avatars.com{encodeURIComponent(u.nome)}&background=2563eb&color=fff`;
       const isProprioUsuario = String(u.login).toLowerCase() === String(USUARIO_ATUAL.login).toLowerCase();
 
       return `
@@ -324,6 +356,7 @@ const UsuariosPage = (() => {
           <td><img class="erp-avatar-sm" src="${avatar}" alt="${u.nome}"></td>
           <td><strong>${u.login}</strong></td>
           <td>${u.nome}</td>
+          <td>${u.cargo || '-'}</td>
           <td style="text-transform:capitalize;">${u.nivel_acesso}</td>
           <td><span class="erp-badge ${String(u.status).toLowerCase()}">${u.status}</span></td>
           <td style="text-align:right; white-space:nowrap;">
@@ -340,10 +373,12 @@ const UsuariosPage = (() => {
   async function salvarUsuario(e) {
     e.preventDefault();
 
+    const cargoEl = document.getElementById('usr-cargo') || document.getElementById('usuario-cargo');
     const payload = {
       acao: modoEdicao ? 'editar_usuario' : 'criar_usuario',
       login: document.getElementById('usr-login').value.trim(),
       nome: document.getElementById('usr-nome').value.trim(),
+      cargo: cargoEl ? cargoEl.value.trim() : '',
       senha: document.getElementById('usr-senha').value,
       nivel_acesso: document.getElementById('usr-nivel').value,
       status: document.getElementById('usr-status').value,
@@ -355,23 +390,34 @@ const UsuariosPage = (() => {
     }
 
     try {
-      const res = await apiPost(payload);
+      const res = await erpApiPost(payload);
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
       if (res.success) {
-        await ModalAlert.sucesso('Sucesso!', res.message || 'Operação realizada com sucesso.', 1800);
+        if (typeof Toast !== 'undefined') {
+          Toast.sucesso('Sucesso!', res.message || (modoEdicao ? 'Usuário atualizado com sucesso!' : 'Usuário cadastrado com sucesso!'));
+        }
         resetarFormulario(true);
         await carregarLista();
       } else {
-        await ModalAlert.erro('Atenção', res.error || 'Não foi possível salvar o usuário.');
+        if (typeof Toast !== 'undefined') {
+          Toast.erro('Atenção', res.error || 'Não foi possível salvar o usuário.');
+        }
       }
     } catch (err) {
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
-      await ModalAlert.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+      if (typeof Toast !== 'undefined') {
+        Toast.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+      }
     }
   }
 
   function prepararEdicao(login) {
+
+    // Dentro de prepararEdicao(login):
+    const cargoEl = document.getElementById('usr-cargo') || document.getElementById('usuario-cargo');
+    if (cargoEl) cargoEl.value = usuario.cargo || '';
+
     const usuario = listaCache.find((u) => String(u.login).toLowerCase() === String(login).toLowerCase());
     if (!usuario) return;
 
@@ -380,11 +426,15 @@ const UsuariosPage = (() => {
 
     const inputLogin = document.getElementById('usr-login');
     inputLogin.value = usuario.login;
-    inputLogin.disabled = true;
+    inputLogin.readOnly = true;
 
-    document.getElementById('usr-nome').value = usuario.nome;
-    document.getElementById('usr-nivel').value = usuario.nivel_acesso;
-    document.getElementById('usr-status').value = usuario.status;
+    document.getElementById('usr-nome').value = usuario.nome || '';
+
+    const selectCargo = document.getElementById('usr-cargo');
+    if (selectCargo) selectCargo.value = usuario.cargo || '';
+
+    document.getElementById('usr-nivel').value = usuario.nivel_acesso || 'usuario';
+    document.getElementById('usr-status').value = usuario.status || 'ativo';
     document.getElementById('usr-foto').value = usuario.foto || '';
 
     const inputSenha = document.getElementById('usr-senha');
@@ -399,13 +449,13 @@ const UsuariosPage = (() => {
     if (contentArea) contentArea.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
-  function resetarFormulario(recolher = false) {
+function resetarFormulario(recolher = false) {
     modoEdicao = false;
     document.getElementById('usr-form-title').textContent = 'Cadastrar Novo Usuário';
     document.getElementById('usr-form').reset();
 
     const inputLogin = document.getElementById('usr-login');
-    inputLogin.disabled = false;
+    inputLogin.readOnly = false;
 
     const inputSenha = document.getElementById('usr-senha');
     inputSenha.required = true;
@@ -418,7 +468,7 @@ const UsuariosPage = (() => {
     }
   }
 
-  async function excluir(login) {
+async function excluir(login) {
     const confirmou = await ModalAlert.confirmar(
       'Excluir Usuário',
       `Deseja realmente remover o usuário "${login}"? Esta ação não pode ser desfeita.`,
@@ -431,18 +481,18 @@ const UsuariosPage = (() => {
     if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Excluindo usuário...');
 
     try {
-      const res = await apiPost({ acao: 'excluir_usuario', login });
+      const res = await erpApiPost({ acao: 'excluir_usuario', login });
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
       if (res.success) {
-        await ModalAlert.sucesso('Excluído!', res.message || 'Usuário removido.', 1800);
+        if (typeof Toast !== 'undefined') Toast.sucesso('Excluído!', res.message || 'Usuário removido.');
         await carregarLista();
       } else {
-        await ModalAlert.erro('Erro', res.error || 'Não foi possível excluir.');
+        if (typeof Toast !== 'undefined') Toast.erro('Erro', res.error || 'Não foi possível excluir.');
       }
     } catch (err) {
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
-      await ModalAlert.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+      if (typeof Toast !== 'undefined') Toast.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
     }
   }
 

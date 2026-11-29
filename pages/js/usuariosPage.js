@@ -49,6 +49,8 @@ const UsuariosPage = (() => {
       LoadingOverlay.mostrar('Carregando usuários...');
     }
 
+    TableSkeleton.render('usr-tbody', 5, ['avatar', 'short', 'text', 'short', 'badge', 'actions']);
+
     try {
       const res = await erpApiGet({ recurso: 'usuarios' });
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
@@ -224,10 +226,13 @@ const UsuariosPage = (() => {
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
       if (res.success) {
-        await ModalAlert.sucesso('Excluído!', res.message || 'Usuário removido.', 1800);
+       
+        //await ModalAlert.sucesso('Excluído!', res.message || 'Usuário removido.', 1800);
+        Toast.sucesso('Excluído!', res.message || 'Usuário removido.');
         await carregarLista();
+        
       } else if (!res.authError) {
-        await ModalAlert.erro('Erro', res.error || 'Não foi possível excluir.');
+        Toast.erro('Erro', res.error || 'Não foi possível excluir.');
       }
     } catch (err) {
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();

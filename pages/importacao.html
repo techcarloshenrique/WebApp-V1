@@ -1,0 +1,101 @@
+<div id="importacao-container">
+  <div class="erp-card">
+    <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Importação em Lote & Virada de Ano Letivo</h2>
+    <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Cadastre dezenas de estudantes colando direto do Excel/CSV ou promova turmas inteiras em massa.</p>
+  </div>
+
+  <!-- Seção 1: Importação em Lote -->
+  <div class="erp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <h3 style="margin:0; font-size:1.05rem; color:var(--erp-primary);">1. Importar Estudantes via Excel / CSV</h3>
+      <button type="button" class="erp-btn sm secondary" onclick="ImportacaoPage.baixarModeloCSV()">📥 Baixar Planilha Modelo (.csv)</button>
+    </div>
+
+    <p style="font-size:0.86rem; color:var(--erp-muted); margin-bottom:12px;">
+      Cole as linhas copiadas do Excel (com ou sem cabeçalho) ou selecione um arquivo <strong>.csv</strong>. Ordem esperada das colunas:
+      <br><code>Matrícula | Nome Completo | CPF | Curso | Série | Turma | Turno | Telefone | E-mail</code>
+    </p>
+
+    <div style="margin-bottom:12px;">
+      <input type="file" id="imp-arquivo-csv" accept=".csv,.txt" class="erp-input" style="max-width:360px;" onchange="ImportacaoPage.lerArquivoCSV(event)" />
+    </div>
+
+    <div class="erp-field" style="margin-bottom:12px;">
+      <textarea id="imp-texto-bruto" class="erp-input" rows="6" placeholder="Exemplo:&#10;2026001;Ana Beatriz Silva;000.111.222-33;Ensino Médio;1º Ano;A;Manhã;(85) 99999-0000;ana@email.com&#10;2026002;Carlos Eduardo Souza;;Ensino Médio;1º Ano;A;Manhã;(85) 98888-1111;"></textarea>
+    </div>
+
+    <div style="display:flex; gap:10px; flex-wrap:wrap; margin-bottom:16px;">
+      <button type="button" class="erp-btn secondary" onclick="ImportacaoPage.processarPrevia()">🔍 Validar e Pré-visualizar</button>
+      <button type="button" id="imp-btn-confirmar" class="erp-btn" style="display:none;" onclick="ImportacaoPage.enviarImportacao()">✅ Confirmar Importação (<span id="imp-qtd-validos">0</span>)</button>
+    </div>
+
+    <!-- Tabela de Prévia -->
+    <div id="imp-previa-wrap" class="erp-table-wrap" style="display:none;">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Matrícula</th>
+            <th>Nome Completo</th>
+            <th>Série / Turma</th>
+            <th>Turno</th>
+            <th>Telefone</th>
+          </tr>
+        </thead>
+        <tbody id="imp-previa-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- Seção 2: Remanejamento Anual em Massa -->
+  <div class="erp-card">
+    <h3 style="margin:0 0 6px 0; font-size:1.05rem; color:var(--erp-primary);">2. Remanejamento / Virada de Ano Letivo em Massa</h3>
+    <p style="margin:0 0 16px 0; font-size:0.86rem; color:var(--erp-muted);">Promova estudantes ativos de uma série/turma para a próxima etapa ou marque como concluintes.</p>
+
+    <form onsubmit="ImportacaoPage.executarRemanejamento(event)">
+      <div class="erp-grid-form" style="grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));">
+        <div class="erp-field">
+          <label for="rem-serie-origem">Série de Origem *</label>
+          <input type="text" id="rem-serie-origem" class="erp-input" placeholder="Ex: 1º Ano" required />
+        </div>
+
+        <div class="erp-field">
+          <label for="rem-turma-origem">Turma de Origem (Opcional)</label>
+          <input type="text" id="rem-turma-origem" class="erp-input" placeholder="Ex: A (vazio = todas)" />
+        </div>
+
+        <div class="erp-field">
+          <label for="rem-turno-origem">Turno de Origem (Opcional)</label>
+          <select id="rem-turno-origem" class="erp-select">
+            <option value="">Todos os turnos</option>
+            <option value="Manhã">Manhã</option>
+            <option value="Tarde">Tarde</option>
+            <option value="Noite">Noite</option>
+            <option value="Integral">Integral</option>
+          </select>
+        </div>
+
+        <div class="erp-field">
+          <label for="rem-nova-serie">Nova Série (Destino)</label>
+          <input type="text" id="rem-nova-serie" class="erp-input" placeholder="Ex: 2º Ano" />
+        </div>
+
+        <div class="erp-field">
+          <label for="rem-nova-turma">Nova Turma (Opcional)</label>
+          <input type="text" id="rem-nova-turma" class="erp-input" placeholder="Manter ou alterar" />
+        </div>
+
+        <div class="erp-field">
+          <label for="rem-novo-status">Novo Status</label>
+          <select id="rem-novo-status" class="erp-select">
+            <option value="ativo">Manter Ativo</option>
+            <option value="inativo">Inativo / Concluinte</option>
+          </select>
+        </div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; margin-top:14px;">
+        <button type="submit" class="erp-btn">🔄 Aplicar Remanejamento em Massa</button>
+      </div>
+    </form>
+  </div>
+</div>

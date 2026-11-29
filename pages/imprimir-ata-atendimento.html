@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <title>Ata de Atendimento ao Responsável</title>
+  <style>
+    @page { size: A4 portrait; margin: 16mm 18mm; }
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', Arial, sans-serif; color: #1e293b; margin: 0; padding: 18px; font-size: 13px; background: #fff; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+    .school-header { display: flex; align-items: center; gap: 16px; border: 1.5px solid #cbd5e1; background: #f8fafc; border-radius: 8px; padding: 12px 16px; margin-bottom: 24px; }
+    .school-logo { width: 60px; height: 60px; border-radius: 10px; background: #1e3a8a; color: #fff; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .school-info h2 { margin: 0; font-size: 15px; color: #0f172a; text-transform: uppercase; }
+    .school-info p { margin: 2px 0; font-size: 11px; color: #475569; }
+    .doc-title { text-align: center; border-bottom: 2px solid #1e3a8a; padding-bottom: 8px; margin-bottom: 20px; }
+    .doc-title h1 { margin: 0; font-size: 17px; color: #0f172a; text-transform: uppercase; letter-spacing: 0.6px; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px 18px; background: #f8fafc; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px 16px; margin-bottom: 20px; }
+    .info-item label { display: block; font-size: 10px; font-weight: 700; color: #64748b; text-transform: uppercase; }
+    .info-item span { font-size: 12.5px; font-weight: 600; color: #0f172a; }
+    .relato-box { border: 1px solid #cbd5e1; border-radius: 8px; padding: 16px; min-height: 220px; margin-bottom: 28px; line-height: 1.7; text-align: justify; white-space: pre-wrap; }
+    .signatures { margin-top: 64px; display: grid; grid-template-columns: 1fr 1fr; gap: 36px; text-align: center; }
+    .sig-line { border-top: 1px solid #334155; padding-top: 6px; font-size: 12px; color: #1e293b; }
+  </style>
+</head>
+<body>
+  <div class="school-header">
+    <div class="school-logo"><svg viewBox="0 0 24 24" width="32" height="32" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg></div>
+    <div class="school-info">
+      <h2 id="esc-nome">INSTITUIÇÃO DE ENSINO</h2>
+      <p id="esc-end">-</p>
+      <p id="esc-contato">-</p>
+    </div>
+  </div>
+
+  <div class="doc-title">
+    <h1>Ata de Comparecimento e Atendimento à Família</h1>
+  </div>
+
+  <div class="info-grid">
+    <div class="info-item"><label>Estudante</label><span id="ata-aluno">-</span></div>
+    <div class="info-item"><label>Matrícula / Turma</label><span id="ata-turma">-</span></div>
+    <div class="info-item"><label>Data do Atendimento</label><span id="ata-data">-</span></div>
+    <div class="info-item"><label>Canal / Modalidade</label><span id="ata-canal">-</span></div>
+    <div class="info-item"><label>Responsável Atendido</label><span id="ata-resp">-</span></div>
+    <div class="info-item"><label>Encaminhamento</label><span id="ata-enc">-</span></div>
+  </div>
+
+  <div style="font-weight:700; font-size:11.5px; color:#1e3a8a; text-transform:uppercase; margin-bottom:6px;">
+    Assunto: <span id="ata-assunto" style="color:#0f172a;">-</span>
+  </div>
+  <div id="ata-resumo" class="relato-box"></div>
+
+  <div class="signatures">
+    <div class="sig-line"><strong>Responsável Legal / Familiar</strong><br><span id="ata-sig-resp" style="font-size:10.5px; color:#64748b;">Assinatura</span></div>
+    <div class="sig-line"><strong>Coordenação Pedagógica / Direção</strong><br><span id="ata-sig-prof" style="font-size:10.5px; color:#64748b;">Carimbo e Assinatura</span></div>
+  </div>
+
+  <script>
+    (function () {
+      const raw = localStorage.getItem('erp_print_ata_payload');
+      if (!raw) return;
+      const payload = JSON.parse(raw);
+      const atd = payload.atendimento || {};
+      const esc = payload.escola || JSON.parse(localStorage.getItem('erp_escola') || 'null');
+
+      if (esc && esc.nome) {
+        document.getElementById('esc-nome').textContent = esc.nome;
+        document.getElementById('esc-end').textContent = esc.endereco || '';
+        document.getElementById('esc-contato').textContent = [esc.cnpj ? `CNPJ: ${esc.cnpj}` : '', esc.inep ? `INEP: ${esc.inep}` : '', esc.telefone ? `Tel: ${esc.telefone}` : ''].filter(Boolean).join(' • ');
+        if (esc.logo && (esc.logo.startsWith('http') || esc.logo.startsWith('data:image'))) {
+          const logoEl = document.querySelector('.school-logo');
+          if (logoEl) { logoEl.style.background = '#fff'; logoEl.style.border = '1px solid #cbd5e1'; logoEl.innerHTML = `<img src="${esc.logo}" alt="Logo" style="width:100%; height:100%; object-fit:contain; padding:4px;">`; }
+        }
+      }
+
+      const [ano, mes, dia] = String(atd.data || '').split('T').at(0).split('-');
+      document.getElementById('ata-aluno').textContent = atd.aluno_nome || '-';
+      document.getElementById('ata-turma').textContent = `${atd.matricula || '-'} • ${[atd.serie, atd.turma, atd.turno].filter(Boolean).join(' • ')}`;
+      document.getElementById('ata-data').textContent = (ano && mes && dia) ? `${dia}/${mes}/${ano}` : (atd.data || '-');
+      document.getElementById('ata-canal').textContent = atd.canal || 'Presencial';
+      document.getElementById('ata-resp').textContent = atd.responsavel_atendido || 'Não informado';
+      document.getElementById('ata-enc').textContent = atd.encaminhamento || 'Nenhum';
+      document.getElementById('ata-assunto').textContent = atd.assunto || '-';
+      document.getElementById('ata-resumo').textContent = atd.resumo || '-';
+      if (atd.responsavel_atendido) document.getElementById('ata-sig-resp').textContent = atd.responsavel_atendido;
+      if (atd.registrado_por) document.getElementById('ata-sig-prof').textContent = `Atendido por: ${atd.registrado_por}`;
+
+      setTimeout(() => window.print(), 300);
+    })();
+  </script>
+</body>
+</html>

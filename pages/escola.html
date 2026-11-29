@@ -1,0 +1,87 @@
+<div class="erp-card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:16px; margin-bottom:16px;">
+    <div>
+      <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Configurações da Escola</h2>
+      <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Personalize os dados institucionais e o logotipo exibidos nas fichas e relatórios impressos.</p>
+    </div>
+  </div>
+
+  <hr style="border: 0; border-top: 1px solid var(--erp-border); margin: 16px 0; opacity: 0.7;">
+
+  <!-- Pré-visualização em Tempo Real do Cabeçalho -->
+  <div style="margin-bottom:24px;">
+    <small style="display:block; color:var(--erp-muted); font-weight:600; text-transform:uppercase; margin-bottom:8px;">
+      Pré-visualização do Cabeçalho de Impressão
+    </small>
+    <div style="display:flex; align-items:center; gap:16px; border:1.5px solid var(--erp-border); background:var(--erp-control-bg); border-radius:10px; padding:14px 18px;">
+      <div id="escola-preview-logo-box" style="width:64px; height:64px; border-radius:10px; background:#1e3a8a; color:#fff; display:flex; align-items:center; justify-content:center; overflow:hidden; flex-shrink:0;">
+        <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+          <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+        </svg>
+      </div>
+      <div style="flex:1;">
+        <h3 id="escola-preview-nome" style="margin:0; font-size:1.05rem; color:var(--erp-text); text-transform:uppercase;">ESCOLA DE ENSINO FUNDAMENTAL E MÉDIO EXEMPLO</h3>
+        <div id="escola-preview-sub" style="margin:2px 0 4px 0; font-size:0.82rem; font-weight:600; color:var(--erp-primary);">Educação Infantil • Ensino Fundamental • Ensino Médio</div>
+        <p id="escola-preview-end" style="margin:2px 0; font-size:0.82rem; color:var(--erp-muted);">Rua Exemplo, nº 123 - Fortaleza - CE</p>
+        <p id="escola-preview-contato" style="margin:2px 0; font-size:0.82rem; color:var(--erp-muted);">CNPJ: 00.000.000/0001-00 • INEP: 23000000 • secretaria@escola.com.br</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Formulário de Edição -->
+  <form id="form-escola" onsubmit="EscolaPage.salvar(event)">
+    <div class="erp-grid-form" style="grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));">
+      <div class="erp-field" style="grid-column: 1 / -1;">
+        <label for="escola-nome">Nome Oficial da Instituição *</label>
+        <input type="text" id="escola-nome" class="erp-input" required oninput="EscolaPage.atualizarPreview()" />
+      </div>
+
+      <div class="erp-field" style="grid-column: 1 / -1;">
+        <label for="escola-subtitulo">Subtítulo / Etapas de Ensino</label>
+        <input type="text" id="escola-subtitulo" class="erp-input" placeholder="Ex: Educação Infantil • Ensino Fundamental • Ensino Médio" oninput="EscolaPage.atualizarPreview()" />
+      </div>
+
+      <div class="erp-field">
+        <label for="escola-cnpj">CNPJ</label>
+        <input type="text" id="escola-cnpj" class="erp-input" placeholder="00.000.000/0001-00" oninput="EscolaPage.atualizarPreview()" />
+      </div>
+
+      <div class="erp-field">
+        <label for="escola-inep">Código INEP</label>
+        <input type="text" id="escola-inep" class="erp-input" placeholder="23000000" oninput="EscolaPage.atualizarPreview()" />
+      </div>
+
+      <div class="erp-field">
+        <label for="escola-telefone">Telefone / WhatsApp da Secretaria</label>
+        <input type="text" id="escola-telefone" class="erp-input" placeholder="(85) 3000-0000" oninput="EscolaPage.atualizarPreview()" />
+      </div>
+
+      <div class="erp-field">
+        <label for="escola-email">E-mail Institucional</label>
+        <input type="email" id="escola-email" class="erp-input" placeholder="secretaria@escola.com.br" oninput="EscolaPage.atualizarPreview()" />
+      </div>
+
+      <div class="erp-field" style="grid-column: 1 / -1;">
+        <label for="escola-endereco">Endereço Completo (Rua, Número, Bairro, Cidade - UF, CEP)</label>
+        <input type="text" id="escola-endereco" class="erp-input" oninput="EscolaPage.atualizarPreview()" />
+      </div>
+
+      <div class="erp-field" style="grid-column: 1 / -1;">
+        <label for="escola-logo">Logotipo / Brasão da Escola (Envie uma imagem ou cole a URL)</label>
+        <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+          <input type="text" id="escola-logo" class="erp-input" style="flex:1; min-width:220px;" placeholder="https://... ou selecione um arquivo ao lado" oninput="EscolaPage.atualizarPreview()" />
+          <label class="erp-btn secondary" style="cursor:pointer; margin:0; white-space:nowrap;">
+            📁 Escolher Imagem
+            <input type="file" id="escola-logo-file" accept="image/*" style="display:none;" onchange="EscolaPage.lerArquivoLogo(event)" />
+          </label>
+          <button type="button" class="erp-btn secondary" onclick="EscolaPage.limparLogo()">Remover Logo</button>
+        </div>
+      </div>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:20px; padding-top:16px; border-top:1px solid var(--erp-border);">
+      <button type="submit" id="escola-btn-salvar" class="erp-btn">Salvar Configurações</button>
+    </div>
+  </form>
+</div>
