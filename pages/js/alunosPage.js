@@ -137,8 +137,7 @@ const AlunosPage = (() => {
           <tr onclick="AlunosPage.irParaFicha(${idx})" style="cursor:pointer;" title="Clique para abrir a ficha completa">
             <td><strong>${escapeHTML(a.matricula)}</strong></td>
             <td>${escapeHTML(a.nome)}</td>
-            <td>${escapeHTML(a.curso || '-')}</td>
-            <td>${escapeHTML(serieTurma)}</td>
+            <td style="min-width: 100px;">${escapeHTML(serieTurma)}</td>
             <td>${escapeHTML(a.turno || '-')}</td>
             <td>${escapeHTML(a.telefone || a.email || '-')}</td>
             <td><span class="erp-badge ${badgeClass}">${escapeHTML(a.status)}</span></td>

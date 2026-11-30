@@ -1,0 +1,85 @@
+<div class="erp-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+  <div>
+    <h2 style="margin:0; font-size:1.35rem; color:var(--erp-text);">Atendimentos à Família</h2>
+    <p style="margin:2px 0 0 0; font-size:0.88rem; color:var(--erp-muted);">Histórico geral de reuniões, contatos e encaminhamentos externos</p>
+  </div>
+  <button type="button" class="erp-btn" onclick="AtendimentosPage.abrirModal()">+ Novo Atendimento</button>
+</div>
+
+<!-- Barra de Filtros -->
+<div class="erp-card" style="margin-bottom:20px;">
+  <div class="erp-grid-form" style="grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); align-items:end;">
+    <div class="erp-field">
+      <label for="atd-filtro-busca">Buscar Estudante / Assunto</label>
+      <input type="text" id="atd-filtro-busca" class="erp-input" placeholder="Nome, matrícula ou assunto..." onkeyup="if(event.key==='Enter') AtendimentosPage.aplicarFiltros()" />
+    </div>
+    <div class="erp-field">
+      <label for="atd-filtro-canal">Canal</label>
+      <select id="atd-filtro-canal" class="erp-select" onchange="AtendimentosPage.aplicarFiltros()">
+        <option value="">Todos os canais</option>
+        <option value="Presencial">Presencial na Escola</option>
+        <option value="WhatsApp">WhatsApp</option>
+        <option value="Ligação Telefônica">Ligação Telefônica</option>
+        <option value="Visita Domiciliar">Visita Domiciliar</option>
+      </select>
+    </div>
+    <div class="erp-field">
+      <label for="atd-filtro-enc">Encaminhamento</label>
+      <select id="atd-filtro-enc" class="erp-select" onchange="AtendimentosPage.aplicarFiltros()">
+        <option value="">Todos</option>
+        <option value="Nenhum">Nenhum</option>
+        <option value="Psicólogo Escolar">Psicólogo Escolar</option>
+        <option value="Conselho Tutelar">Conselho Tutelar</option>
+        <option value="CRAS / Assistência Social">CRAS / Assistência Social</option>
+        <option value="Direção Escolar">Direção Escolar</option>
+      </select>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button type="button" class="erp-btn" onclick="AtendimentosPage.aplicarFiltros()">Filtrar</button>
+      <button type="button" class="erp-btn secondary" onclick="AtendimentosPage.limparFiltros()">Limpar</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tabela de Resultados -->
+<div class="erp-card">
+  <div class="erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Estudante</th>
+          <th>Turma / Turno</th>
+          <th>Canal</th>
+          <th>Responsável</th>
+          <th>Assunto / Encaminhamento</th>
+          <th>Resumo</th>
+          <th style="text-align:right;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="atendimentos-tbody">
+        <tr><td colspan="8" style="text-align:center; color:var(--erp-muted); padding:20px;">Carregando atendimentos...</td></tr>
+      </tbody>
+    </table>
+  </div>
+    <!-- Barra de Paginação -->
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-top:16px; padding-top:14px; border-top:1px solid var(--erp-border);">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <span id="atd-paginacao-info" style="font-size:0.86rem; color:var(--erp-muted);">Exibindo 0–0 de 0 registros</span>
+      <select id="atd-itens-pagina" class="erp-select" style="width:auto; padding:4px 8px; font-size:0.85rem;" onchange="AtendimentosPage.alterarTamanhoPagina()">
+        <option value="10">10 por página</option>
+        <option value="25">25 por página</option>
+        <option value="50">50 por página</option>
+      </select>
+    </div>
+
+    <div style="display:flex; align-items:center; gap:6px;">
+      <button type="button" id="atd-btn-first" class="erp-btn sm secondary" onclick="AtendimentosPage.mudarPagina(1)" title="Primeira página">«</button>
+      <button type="button" id="atd-btn-prev" class="erp-btn sm secondary" onclick="AtendimentosPage.mudarPagina('prev')">Anterior</button>
+      <span id="atd-pagina-atual" style="font-size:0.86rem; font-weight:600; padding:0 8px; color:var(--erp-text);">Página 1 de 1</span>
+      <button type="button" id="atd-btn-next" class="erp-btn sm secondary" onclick="AtendimentosPage.mudarPagina('next')">Próxima</button>
+      <button type="button" id="atd-btn-last" class="erp-btn sm secondary" onclick="AtendimentosPage.mudarPagina('last')" title="Última página">»</button>
+    </div>
+  </div>
+
+</div>

@@ -2,7 +2,7 @@ const CACHE_NAME = 'nexuserp-v1';
 const ASSETS = [
   './pages/painel.html',
   './css/erp.css',
-  './js/erp.js'
+  './js/erp.js?v=3'
 ];
 
 self.addEventListener('install', (event) => {

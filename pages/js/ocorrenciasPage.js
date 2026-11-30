@@ -18,7 +18,7 @@ const OcorrenciasPage = (() => {
       .replace(/'/g, '&#39;');
   }
 
-  function init() {
+  async function init() {
     paginaAtual = 1;
     cachePaginas = {};
     const select = document.getElementById('ocorrencia-itens-pagina');
@@ -39,7 +39,7 @@ const OcorrenciasPage = (() => {
       sessionStorage.removeItem('erp_nova_ocorrencia_aluno');
       try {
         const aluno = JSON.parse(alunoPreSelecionadoRaw);
-        abrirModal();
+        await abrirModal();
         if (aluno && aluno.nome) {
           alunosSelecionados = [{
             matricula: aluno.matricula || '',
@@ -125,7 +125,6 @@ const OcorrenciasPage = (() => {
       await executarPesquisa();
     }
   }
-
   function selecionarAluno(indice) {
     const aluno = resultadosBuscaAlunos.at(indice);
     if (!aluno) return;
@@ -158,6 +157,7 @@ const OcorrenciasPage = (() => {
       containerResultados.innerHTML = '';
     }
   }
+
   function removerAlunoChip(indice) {
     const veioDaFicha = sessionStorage.getItem('erp_ocorrencia_origem_ficha') === '1';
     if (veioDaFicha && indice === 0) {
@@ -285,7 +285,6 @@ const OcorrenciasPage = (() => {
       else await ModalAlert.erro('Erro de Conexão', err.message || 'Não foi possível buscar as ocorrências.');
     }
   }
-
   function formatarDataBR(dataISO) {
     if (!dataISO) return '-';
     const partes = String(dataISO).split('T').at(0).split('-');
@@ -325,6 +324,7 @@ const OcorrenciasPage = (() => {
     const classe = s === 'resolvida' ? 'ativo' : 'inativo';
     return `<span class="erp-badge ${classe}">${escapeHTML(labels[s] || status || '-')}</span>`;
   }
+
   function renderizarTabela() {
     const tbody = document.getElementById('ocorrencia-tbody');
     if (!tbody) return;
@@ -332,7 +332,7 @@ const OcorrenciasPage = (() => {
     if (!ocorrenciasPagina.length) {
       tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--erp-muted);">Nenhuma ocorrência encontrada.</td></tr>';
     } else {
-        tbody.innerHTML = ocorrenciasPagina.map((o, idx) => {
+      tbody.innerHTML = ocorrenciasPagina.map((o, idx) => {
         const nomeSeguro = String(o.aluno_nome || '').replace(/'/g, "\\'");
         const envolvidosTexto = String(o.envolvidos || '').trim();
 
@@ -369,7 +369,6 @@ const OcorrenciasPage = (() => {
           </tr>
         `;
       }).join('');
-
     }
 
     const inicio = (paginaAtual - 1) * itensPorPagina;
@@ -419,8 +418,29 @@ const OcorrenciasPage = (() => {
     carregarLista(false);
   }
 
-  function abrirModal(ocorrencia = null) {
-    const modal = document.getElementById('modal-ocorrencia');
+  async function abrirModal(ocorrencia = null) {
+    let modal = document.getElementById('modal-ocorrencia');
+    if (!modal) {
+      try {
+        const resp = await fetch('../pages/modals/modal-ocorrencia.html');
+        if (!resp.ok) throw new Error('Falha ao carregar o modal de ocorrências.');
+        const htmlTexto = await resp.text();
+
+        const parser = new DOMParser();
+        const doc = parser.parseFromString(htmlTexto, 'text/html');
+        modal = doc.getElementById('modal-ocorrencia');
+
+        if (modal) {
+          document.body.appendChild(modal);
+        }
+      } catch (err) {
+        if (typeof Toast !== 'undefined') {
+          Toast.erro('Erro', 'Não foi possível abrir o formulário de ocorrência.');
+        }
+        return;
+      }
+    }
+
     if (!modal) return;
 
     if (!document.getElementById('erp-modal-anim-style')) {
@@ -513,17 +533,19 @@ const OcorrenciasPage = (() => {
       modal.classList.add('show');
     });
   }
-
-  function fecharModal() {
+  function fecharModal(limparOrigem = true) {
     const modal = document.getElementById('modal-ocorrencia');
     if (!modal) return;
 
-    sessionStorage.removeItem('erp_ocorrencia_origem_ficha');
+    if (limparOrigem) {
+      sessionStorage.removeItem('erp_ocorrencia_origem_ficha');
+    }
     modal.classList.remove('show');
     setTimeout(() => {
       modal.style.display = 'none';
     }, 250);
   }
+
   function editar(id) {
     const ocorrencia = ocorrenciasPagina.find(o => String(o.id) === String(id));
     if (ocorrencia) abrirModal(ocorrencia);
@@ -566,6 +588,12 @@ const OcorrenciasPage = (() => {
       descricao: document.getElementById('ocorrencia-descricao').value.trim()
     };
 
+    const naTelaDaFicha =
+      sessionStorage.getItem('erp_ocorrencia_origem_ficha') === '1' ||
+      Boolean(document.getElementById('ficha-ocorrencias-tbody'));
+
+    fecharModal(false);
+
     const btnSalvar = document.getElementById('ocorrencia-btn-salvar');
     const executarSalvamento = async () => {
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Salvando ocorrência...');
@@ -576,14 +604,15 @@ const OcorrenciasPage = (() => {
         if (!res.success) {
           if (typeof Toast !== 'undefined') Toast.erro('Erro ao Salvar', res.error || 'Não foi possível salvar a ocorrência.');
           else await ModalAlert.erro('Erro ao Salvar', res.error || 'Não foi possível salvar a ocorrência.');
+          const modal = document.getElementById('modal-ocorrencia');
+          if (modal) {
+            modal.style.display = 'flex';
+            requestAnimationFrame(() => modal.classList.add('show'));
+          }
           return;
         }
 
-        const naTelaDaFicha =
-          sessionStorage.getItem('erp_ocorrencia_origem_ficha') === '1' ||
-          Boolean(document.getElementById('ficha-ocorrencias-tbody'));
-
-        fecharModal();
+        sessionStorage.removeItem('erp_ocorrencia_origem_ficha');
 
         if (naTelaDaFicha) {
           if (typeof FichaAlunoPage !== 'undefined' && typeof FichaAlunoPage.recarregarHistorico === 'function') {

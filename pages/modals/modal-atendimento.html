@@ -1,0 +1,72 @@
+<div id="modal-atendimento-familia" class="erp-modal" style="display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;">
+  <div class="erp-card" style="width:100%; max-width:740px; margin:0; max-height:92vh; overflow-y:auto;">
+
+    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+      <h3 style="margin:0; font-size:1.15rem;">Registrar Atendimento à Família</h3>
+      <button type="button" id="btn-fechar-modal-atd" onclick="FichaAlunoPage.fecharModalAtendimento()" style="background:none; border:none; font-size:1.25rem; cursor:pointer; color:var(--erp-muted);">✕</button>
+    </div>
+
+    <form id="form-atendimento-familia" onsubmit="FichaAlunoPage.salvarAtendimento(event)">
+      <input type="hidden" id="atd-id" />
+      <!-- Bloco de Busca de Aluno (visível apenas na página geral de Atendimentos) -->
+      <div id="atd-box-busca-aluno" class="erp-field" style="display:none; position:relative; z-index:50; height:auto; box-sizing:border-box; margin-bottom:14px; padding:12px; background:var(--erp-control-bg); border-radius:8px; border:1px solid var(--erp-border); flex-direction:column;">
+        <label for="atd-input-busca-aluno" style="margin-bottom:4px;">Estudante *</label>
+  
+        <div style="position:relative; width:100%;">
+          <div style="display:flex; gap:8px;">
+            <input type="text" id="atd-input-busca-aluno" class="erp-input" placeholder="Digite nome ou matrícula..." onkeydown="if(event.key==='Enter'){ event.preventDefault(); AtendimentosPage.buscarAlunos(); }" />
+            <button type="button" id="btn-buscar-aluno-atd" class="erp-btn sm" onclick="AtendimentosPage.buscarAlunos()">Buscar</button>
+          </div>
+
+          <div id="atd-resultados-alunos" style="display:none; position:absolute; top:100%; left:0; right:0; z-index:999; margin-top:4px; height:170px; overflow-y:auto; background:var(--erp-surface); border:1px solid var(--erp-border); border-radius:6px; align-items:center; justify-content:center; box-shadow:0 10px 25px rgba(0,0,0,0.2);"></div>
+        </div>
+
+        <div id="atd-aluno-chip" style="margin-top:8px; min-height:28px; display:flex; align-items:center;"></div>
+      </div>
+
+
+
+
+
+      <div class="erp-grid-form" style="grid-template-columns:1fr 1fr;">
+        <div class="erp-field"><label>Data *</label><input type="date" id="atd-data" class="erp-input" required /></div>
+        <div class="erp-field"><label>Canal *</label>
+          <select id="atd-canal" class="erp-select">
+            <option value="Presencial">Presencial na Escola</option>
+            <option value="WhatsApp">WhatsApp</option>
+            <option value="Ligação Telefônica">Ligação Telefônica</option>
+            <option value="Visita Domiciliar">Visita Domiciliar</option>
+          </select>
+        </div>
+        <div class="erp-field"><label>Responsável Atendido *</label>
+          <select id="atd-resp" class="erp-select" required>
+            <option value="MÃE">MÃE</option>
+            <option value="PAI">PAI</option>
+            <option value="TIA">TIA</option>
+            <option value="TIO">TIO</option>
+            <option value="AVÔ">AVÔ</option>
+            <option value="AVÓ">AVÓ</option>
+            <option value="RESPONSÁVEL LEGAL">RESPONSÁVEL LEGAL</option>
+            <option value="OUTRO">OUTRO</option>
+          </select>
+        </div>
+        <div class="erp-field"><label>Encaminhamento</label>
+          <select id="atd-enc" class="erp-select">
+            <option value="Nenhum">Nenhum (Resolvido na escola)</option>
+            <option value="Psicólogo Escolar">Psicólogo Escolar</option>
+            <option value="Conselho Tutelar">Conselho Tutelar</option>
+            <option value="CRAS / Assistência Social">CRAS / Assistência Social</option>
+            <option value="Direção Escolar">Direção Escolar</option>
+          </select>
+        </div>
+        <div class="erp-field" style="grid-column:1 / -1;"><label>Assunto *</label><input type="text" id="atd-assunto" class="erp-input" placeholder="Ex: Acompanhamento de frequência / Rendimento / Disciplina" required /></div>
+        <div class="erp-field" style="grid-column:1 / -1;"><label>Resumo e Combinados *</label><textarea id="atd-resumo" class="erp-input" rows="4" required placeholder="Descreva o que foi conversado e os compromissos firmados..."></textarea></div>
+      </div>
+
+      <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
+        <button type="button" id="btn-cancelar-modal-atd" class="erp-btn secondary" onclick="FichaAlunoPage.fecharModalAtendimento()">Cancelar</button>
+        <button type="submit" class="erp-btn">💾 Salvar Atendimento</button>
+      </div>
+    </form>
+  </div>
+</div>

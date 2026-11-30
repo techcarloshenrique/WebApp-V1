@@ -97,7 +97,6 @@ const FichaAlunoPage = (() => {
 
     document.getElementById('ficha-matricula').textContent = a.matricula || '-';
     document.getElementById('ficha-cpf').textContent = a.cpf || 'Não informado';
-    document.getElementById('ficha-curso').textContent = a.curso || 'Não informado';
     document.getElementById('ficha-serie-turma').textContent = serieTurma;
     document.getElementById('ficha-turno').textContent = a.turno || 'Não informado';
     document.getElementById('ficha-telefone').textContent = a.telefone || 'Não informado';
@@ -151,8 +150,14 @@ const FichaAlunoPage = (() => {
           <p style="margin:3px 0 0 0; font-size:0.86rem; color:var(--erp-muted);">Este estudante atingiu o limite de ausências seguidas sem justificativa.</p>
         </div>
         ${fone.length >= 12
-          ? `<a href="https://wa.me{fone}?text=${msg}" target="_blank" class="erp-btn sm" style="background:#10b981; border-color:#10b981; text-decoration:none;">💬 Acionar Família no WhatsApp</a>`
+          ? `<a href="https://wa.me{fone}?text=${msg}" target="_blank" class="erp-btn sm" style="display:inline-flex; align-items:center; gap:6px; background:#10b981; border-color:#10b981; color:#fff; text-decoration:none;">
+              <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
+              </svg>
+              Acionar Família no WhatsApp
+            </a>`
           : ''}
+
       `;
 
       headerCard.insertAdjacentElement('afterend', banner);
@@ -245,27 +250,37 @@ const FichaAlunoPage = (() => {
     }
   }
 
+  async function carregarModalExterno(idModal, caminhoArquivo) {
+    let modal = document.getElementById(idModal);
+    if (modal) return modal;
+
+    try {
+      const resp = await fetch(caminhoArquivo);
+      if (!resp.ok) throw new Error(`Falha ao carregar ${caminhoArquivo}`);
+      const htmlTexto = await resp.text();
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlTexto, 'text/html');
+      modal = doc.getElementById(idModal);
+
+      if (modal) {
+        document.body.appendChild(modal);
+      }
+      return modal;
+        } catch (err) {
+      if (typeof Toast !== 'undefined') {
+        Toast.erro('Erro', `Não foi possível carregar o formulário solicitado. (${err.message || err})`);
+      }
+      return null;
+    }
+
+  }
+
   async function novaOcorrencia() {
     if (!alunoAtual) return;
 
-    if (!document.getElementById('modal-ocorrencia')) {
-      try {
-        const resp = await fetch('../pages/ocorrencias.html');
-        if (!resp.ok) throw new Error('Falha ao carregar modal de ocorrências.');
-        const htmlTexto = await resp.text();
-
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(htmlTexto, 'text/html');
-        const modalEl = doc.getElementById('modal-ocorrencia');
-
-        if (modalEl) {
-          document.body.appendChild(modalEl);
-        }
-      } catch (err) {
-        if (typeof Toast !== 'undefined') Toast.erro('Erro', 'Não foi possível abrir o formulário de ocorrência.');
-        return;
-      }
-    }
+    const modal = await carregarModalExterno('modal-ocorrencia', '../pages/modals/modal-ocorrencia.html');
+    if (!modal) return;
 
     sessionStorage.setItem('erp_ocorrencia_origem_ficha', '1');
 
@@ -285,24 +300,8 @@ const FichaAlunoPage = (() => {
     const ocorrencia = ocorrenciasAluno.at(Number(indice));
     if (!ocorrencia) return;
 
-    if (!document.getElementById('modal-ocorrencia')) {
-      try {
-        const resp = await fetch('../pages/ocorrencias.html');
-        if (!resp.ok) throw new Error('Falha ao carregar modal de ocorrências.');
-        const htmlTexto = await resp.text();
-
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(htmlTexto, 'text/html');
-        const modalEl = doc.getElementById('modal-ocorrencia');
-
-        if (modalEl) {
-          document.body.appendChild(modalEl);
-        }
-      } catch (err) {
-        if (typeof Toast !== 'undefined') Toast.erro('Erro', 'Não foi possível abrir o formulário de ocorrência.');
-        return;
-      }
-    }
+    const modal = await carregarModalExterno('modal-ocorrencia', '../pages/modals/modal-ocorrencia.html');
+    if (!modal) return;
 
     sessionStorage.setItem('erp_ocorrencia_origem_ficha', '1');
 
@@ -332,24 +331,8 @@ const FichaAlunoPage = (() => {
   async function editarCadastro() {
     if (!alunoAtual) return;
 
-    if (!document.getElementById('modal-aluno')) {
-      try {
-        const resp = await fetch('../pages/alunos.html');
-        if (!resp.ok) throw new Error('Falha ao carregar formulário de aluno.');
-        const htmlTexto = await resp.text();
-
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(htmlTexto, 'text/html');
-        const modalEl = doc.getElementById('modal-aluno');
-
-        if (modalEl) {
-          document.body.appendChild(modalEl);
-        }
-      } catch (err) {
-        if (typeof Toast !== 'undefined') Toast.erro('Erro', 'Não foi possível abrir o formulário de edição.');
-        return;
-      }
-    }
+    const modal = await carregarModalExterno('modal-aluno', '../pages/alunos.html');
+    if (!modal) return;
 
     if (typeof AlunosPage !== 'undefined') {
       AlunosPage.abrirModal(alunoAtual);
@@ -362,7 +345,6 @@ const FichaAlunoPage = (() => {
     sessionStorage.setItem('erp_ficha_aluno_dados', JSON.stringify(alunoAtual));
     preencherDadosCadastrais(alunoAtual);
   }
-
   async function imprimir() {
     if (!alunoAtual) return;
 
@@ -401,6 +383,7 @@ const FichaAlunoPage = (() => {
       janela.resizeTo(largura, altura);
     }
   }
+
   async function carregarAtendimentosDoAluno(aluno) {
     if (!aluno || !aluno.matricula) return;
 
@@ -431,10 +414,16 @@ const FichaAlunoPage = (() => {
                 <th>Responsável</th>
                 <th>Assunto / Encaminhamento</th>
                 <th>Resumo</th>
+                <th>Ações</th>
               </tr>
             </thead>
             <tbody id="ficha-atendimentos-tbody">
-              <tr><td colspan="5" style="text-align:center; color:var(--erp-muted);">Carregando atendimentos...</td></tr>
+              <tr>
+                <td style="text-align:right; white-space:nowrap;">
+                  <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); FichaAlunoPage.editarAtendimento(${idx})">Editar</button>
+                </td>
+                <td colspan="5" style="text-align:center; color:var(--erp-muted);">Carregando atendimentos...</td>
+              </tr>
             </tbody>
           </table>
         </div>
@@ -442,11 +431,16 @@ const FichaAlunoPage = (() => {
       containerPrincipal.insertAdjacentElement('afterend', secao);
     }
 
+    const tbody = document.getElementById('ficha-atendimentos-tbody');
+    if (!tbody) return;
+
+    if (typeof TableSkeleton !== 'undefined') {
+      TableSkeleton.render('ficha-atendimentos-tbody', 3, ['short', 'badge', 'short', 'text', 'text']);
+    }
+
     try {
       const res = await erpApiGet({ recurso: 'atendimentos', matricula: aluno.matricula });
       atendimentosAluno = (res && res.success && Array.isArray(res.data)) ? res.data : [];
-      const tbody = document.getElementById('ficha-atendimentos-tbody');
-      if (!tbody) return;
 
       if (!atendimentosAluno.length) {
         tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--erp-muted); padding:16px;">Nenhum atendimento registrado para este estudante.</td></tr>';
@@ -473,64 +467,121 @@ const FichaAlunoPage = (() => {
         `;
       }).join('');
     } catch (e) {
-      // Silencioso caso a aba Atendimentos ainda não exista
+      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#ef4444; padding:16px;">Falha ao carregar atendimentos.</td></tr>';
     }
   }
 
-  function abrirModalAtendimento() {
+  async function abrirModalAtendimento(atd = null) {
     if (!alunoAtual) return;
-    let modal = document.getElementById('modal-atendimento-familia');
-    if (!modal) {
-      modal = document.createElement('div');
-      modal.id = 'modal-atendimento-familia';
-      modal.className = 'erp-modal';
-      modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;';
-      modal.innerHTML = `
-        <div class="erp-card" style="width:100%; max-width:560px; margin:0;">
-          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
-            <h3 style="margin:0; font-size:1.15rem;">Registrar Atendimento à Família</h3>
-            <button type="button" onclick="FichaAlunoPage.fecharModalAtendimento()" style="background:none; border:none; font-size:1.25rem; cursor:pointer; color:var(--erp-muted);">✕</button>
-          </div>
-          <form onsubmit="FichaAlunoPage.salvarAtendimento(event)">
-            <div class="erp-grid-form" style="grid-template-columns:1fr 1fr;">
-              <div class="erp-field"><label>Data *</label><input type="date" id="atd-data" class="erp-input" required /></div>
-              <div class="erp-field"><label>Canal *</label>
-                <select id="atd-canal" class="erp-select">
-                  <option value="Presencial">Presencial na Escola</option>
-                  <option value="WhatsApp">WhatsApp</option>
-                  <option value="Ligação Telefônica">Ligação Telefônica</option>
-                  <option value="Visita Domiciliar">Visita Domiciliar</option>
-                </select>
-              </div>
-              <div class="erp-field"><label>Nome do Responsável Atendido</label><input type="text" id="atd-resp" class="erp-input" placeholder="Ex: Mãe / Pai / Avó..." /></div>
-              <div class="erp-field"><label>Encaminhamento</label>
-                <select id="atd-enc" class="erp-select">
-                  <option value="Nenhum">Nenhum (Resolvido na escola)</option>
-                  <option value="Psicólogo Escolar">Psicólogo Escolar</option>
-                  <option value="Conselho Tutelar">Conselho Tutelar</option>
-                  <option value="CRAS / Assistência Social">CRAS / Assistência Social</option>
-                  <option value="Direção Escolar">Direção Escolar</option>
-                </select>
-              </div>
-              <div class="erp-field" style="grid-column:1 / -1;"><label>Assunto *</label><input type="text" id="atd-assunto" class="erp-input" placeholder="Ex: Acompanhamento de frequência / Rendimento / Disciplina" required /></div>
-              <div class="erp-field" style="grid-column:1 / -1;"><label>Resumo e Combinados *</label><textarea id="atd-resumo" class="erp-input" rows="4" required placeholder="Descreva o que foi conversado e os compromissos firmados..."></textarea></div>
-            </div>
-            <div style="display:flex; justify-content:flex-end; gap:10px; margin-top:14px;">
-              <button type="button" class="erp-btn secondary" onclick="FichaAlunoPage.fecharModalAtendimento()">Cancelar</button>
-              <button type="submit" class="erp-btn">💾 Salvar Atendimento</button>
-            </div>
-          </form>
-        </div>
-      `;
-      document.body.appendChild(modal);
+
+    const modal = await carregarModalExterno('modal-atendimento-familia', '../pages/modals/modal-atendimento.html');
+    if (!modal) return;
+
+    // 1. Mantém a caixa compacta apenas com o chip do estudante da ficha
+    const boxBusca = document.getElementById('atd-box-busca-aluno');
+    const inputBusca = document.getElementById('atd-input-busca-aluno');
+    const wrapperInput = inputBusca?.closest('div[style*="position:relative"]');
+    const listaResultados = document.getElementById('atd-resultados-alunos');
+    const chipEl = document.getElementById('atd-aluno-chip');
+
+    if (boxBusca) {
+      boxBusca.style.display = 'flex';
+      boxBusca.style.height = 'auto';
     }
-    document.getElementById('atd-data').value = new Date().toISOString().split('T').at(0);
-    document.getElementById('atd-resp').value = '';
-    document.getElementById('atd-assunto').value = '';
-    document.getElementById('atd-resumo').value = '';
+    if (wrapperInput) wrapperInput.style.display = 'none';
+    if (listaResultados) {
+      listaResultados.style.display = 'none';
+      listaResultados.innerHTML = '';
+    }
+    if (chipEl) {
+      chipEl.style.marginTop = '2px';
+      chipEl.innerHTML = `
+        <span style="display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:99px; background:rgba(37,99,235,0.14); color:var(--erp-primary); font-size:0.84rem; font-weight:600;">
+          🔒 ${escapeHTML(alunoAtual.nome)} (Mat: ${escapeHTML(alunoAtual.matricula || '-')})
+        </span>
+      `;
+    }
+
+    // 2. Direciona o formulário e os botões para FichaAlunoPage
+    const form = document.getElementById('form-atendimento-familia');
+    if (form) form.onsubmit = (e) => FichaAlunoPage.salvarAtendimento(e);
+
+    ['btn-fechar-modal-atd', 'btn-cancelar-modal-atd'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.onclick = () => FichaAlunoPage.fecharModalAtendimento();
+    });
+
+    if (!document.getElementById('erp-modal-anim-style')) {
+      const style = document.createElement('style');
+      style.id = 'erp-modal-anim-style';
+      style.textContent = `
+        .erp-modal {
+          opacity: 0;
+          visibility: hidden;
+          transition: opacity 0.25s ease, visibility 0.25s ease;
+        }
+        .erp-modal > .erp-card {
+          transform: translateY(16px) scale(0.97);
+          opacity: 0;
+          transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
+        }
+        .erp-modal.show {
+          opacity: 1 !important;
+          visibility: visible !important;
+        }
+        .erp-modal.show > .erp-card {
+          transform: translateY(0) scale(1) !important;
+          opacity: 1 !important;
+        }
+      `;
+      document.head.appendChild(style);
+    }
+
+    // 3. Preenche os dados (Novo vs Edição)
+    const idInput = document.getElementById('atd-id');
+    if (idInput) idInput.value = atd?.id || '';
+
+    const tituloEl = document.getElementById('modal-atd-titulo');
+    if (tituloEl) {
+      tituloEl.textContent = atd ? 'Editar Atendimento à Família' : 'Registrar Atendimento à Família';
+    }
+
+    if (atd) {
+      document.getElementById('atd-data').value = String(atd.data || '').split('T').at(0);
+      document.getElementById('atd-canal').value = atd.canal || 'Presencial';
+      document.getElementById('atd-resp').value = atd.responsavel_atendido || 'MÃE';
+      document.getElementById('atd-enc').value = atd.encaminhamento || 'Nenhum';
+      document.getElementById('atd-assunto').value = atd.assunto || '';
+      document.getElementById('atd-resumo').value = atd.resumo || '';
+    } else {
+      document.getElementById('atd-data').value = new Date().toISOString().split('T').at(0);
+      document.getElementById('atd-canal').value = 'Presencial';
+      document.getElementById('atd-resp').value = 'MÃE';
+      document.getElementById('atd-assunto').value = '';
+      document.getElementById('atd-resumo').value = '';
+    }
+
+    // 4. Exibe o modal suavemente
     modal.style.display = 'flex';
-    modal.classList.add('show');
+    requestAnimationFrame(() => {
+      modal.classList.add('show');
+    });
   }
+
+
+
+
+
+  function fecharModalAtendimento() {
+    const modal = document.getElementById('modal-atendimento-familia');
+    if (!modal) return;
+
+    modal.classList.remove('show');
+    setTimeout(() => {
+      modal.style.display = 'none';
+    }, 250);
+  }
+
 
   function fecharModalAtendimento() {
     const modal = document.getElementById('modal-atendimento-familia');
@@ -559,21 +610,30 @@ const FichaAlunoPage = (() => {
       resumo: document.getElementById('atd-resumo').value.trim()
     };
 
+    fecharModalAtendimento();
     if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Salvando atendimento...');
+
     try {
       const res = await erpApiPost(payload);
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
+      
       if (res && res.success) {
         if (typeof Toast !== 'undefined') Toast.sucesso('Registrado', res.message);
-        fecharModalAtendimento();
         await carregarAtendimentosDoAluno(alunoAtual);
       } else {
         if (typeof Toast !== 'undefined') Toast.erro('Erro', res?.error || 'Falha ao salvar atendimento.');
+        abrirModalAtendimento();
       }
     } catch (e) {
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
       if (typeof Toast !== 'undefined') Toast.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+      abrirModalAtendimento();
     }
+  }
+
+  function editarAtendimento(indice) {
+    const atd = atendimentosAluno.at(Number(indice));
+    if (atd) abrirModalAtendimento(atd);
   }
 
   function imprimirAtaAtendimento(indice) {
@@ -595,7 +655,7 @@ const FichaAlunoPage = (() => {
       janela.resizeTo(largura, altura);
     }
   }
-  function abrirModalDeclaracao() {
+    function abrirModalDeclaracao() {
     if (!alunoAtual) return;
 
     let modal = document.getElementById('modal-declaracao');
@@ -732,9 +792,11 @@ const FichaAlunoPage = (() => {
     abrirModalAtendimento,
     fecharModalAtendimento,
     salvarAtendimento,
+    editarAtendimento,
     imprimirAtaAtendimento,
     abrirModalDeclaracao,
     fecharModalDeclaracao,
     emitirDeclaracao
   };
 })();
+

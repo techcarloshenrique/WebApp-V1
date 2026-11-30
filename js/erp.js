@@ -8,6 +8,7 @@ const REGRAS_FRONT = {
     'usuarios', 
     'escola', 
     'alunos',
+    'atendimentos',
     'frequencias',
     'ficha-aluno', 
     'usuarios',
@@ -15,8 +16,9 @@ const REGRAS_FRONT = {
     'rel1', 
     'logs', 
     'perfil', 
-    'configuracoes'],
-  editor: ['dashboard', 'alunos', 'perfil'],
+    'configuracoes'
+  ],
+  editor: ['dashboard', 'ocorrencias', 'alunos', 'escola', 'atendimentos', 'ficha-aluno', 'perfil'],
   usuario: ['dashboard', 'perfil']
 };
 
@@ -129,7 +131,7 @@ const PAGINAS_ERP = {
   },
 
   escola: {
-    titulo: 'Acadêmico / Escola',
+    titulo: 'Escola / Dados da Escola',
     arquivo: '../pages/escola.html',
     init: () => {
       if (typeof EscolaPage !== 'undefined') EscolaPage.init();
@@ -151,6 +153,15 @@ const PAGINAS_ERP = {
       if (typeof AlunosPage !== 'undefined') AlunosPage.init();
     }
   },
+
+  atendimentos: {
+    titulo: 'Acadêmico / Atendimentos à Família',
+    arquivo: '../pages/atendimentos.html',
+    init: () => {
+      if (typeof AtendimentosPage !== 'undefined') AtendimentosPage.init();
+    }
+  },
+
 
   'ficha-aluno': {
     titulo: 'Cadastros / Alunos / Ficha do Estudante',
@@ -186,7 +197,7 @@ const PAGINAS_ERP = {
 
   configuracoes: {
     titulo: 'Sistema / Configurações',
-    arquivo: '../pages/configuracoes.html',
+    arquivo: '../pages/sistema-config.html',
     init: () => {
       if (typeof SistemaConfigPage !== 'undefined') SistemaConfigPage.init();
     }
@@ -231,7 +242,7 @@ const PAGINAS_ERP = {
   },
   configuracoes: {
     titulo: 'Configurações do Sistema',
-    arquivo: '../pages/configuracoes.html',
+    arquivo: '../pages/sistema-config.html',
     init: () => {
       if (typeof SistemaConfigPage !== 'undefined') SistemaConfigPage.init();
     }
@@ -407,19 +418,21 @@ function inicializarDropdownUsuario() {
 window.addEventListener('hashchange', carregarRotaAtual);
 
 async function carregarRotaAtual() {
-
   const hashLimpo = window.location.hash.replace('#', '').trim();
   const rota = hashLimpo.split('?').at(0) || 'dashboard';
 
+  const usuarioSessao = (typeof AuthGuard !== 'undefined' && AuthGuard.obterUsuario)
+    ? (AuthGuard.obterUsuario() || USUARIO_ATUAL)
+    : USUARIO_ATUAL;
 
-
-  if (!usuarioTemAcessoRota(rota, USUARIO_ATUAL)) {
+  if (!usuarioTemAcessoRota(rota, usuarioSessao)) {
     if (typeof ModalAlert !== 'undefined') {
       ModalAlert.erro('Acesso Negado', 'Seu perfil não possui permissão para acessar esta tela.');
     }
     window.location.hash = '#dashboard';
     return;
   }
+
 
   const pagina = PAGINAS_ERP[rota] || PAGINAS_ERP.dashboard;
   const container = document.getElementById('app-content');
