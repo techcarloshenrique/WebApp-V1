@@ -3,19 +3,46 @@
   <div class="erp-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
     <div>
       <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Dashboard Gerencial</h2>
-      <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Visão geral dos estudantes cadastrados e indicadores disciplinares/pedagógicos.</p>
+      <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Visão geral dos dados inseridos no sistema</p>
     </div>
 
-    <div style="display:flex; gap:10px; align-items:center; flex-wrap:wrap;">
-      <select id="dash-filtro-turno" class="erp-select" style="max-width:80px;" onchange="dashboardPage.atualizarVisao()">
-        <option value="">Tudo</option>
-        <option value="Manhã">Manhã</option>
-        <option value="Tarde">Tarde</option>
-        <option value="Noite">Noite</option>
-        <option value="Integral">Integral</option>
-      </select>
-      <button type="button" class="erp-btn secondary" onclick="dashboardPage.init(true)">🔄 Atualizar</button>
-    </div>
+
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+  
+        <!-- 1. Filtro de Data -->
+        <select id="dash-filtro-periodo" class="erp-select" style="width: auto; min-width: 165px;" onchange="dashboardPage.aoMudarPeriodo()" title="Filtrar por período">
+          <option value="hoje">Hoje</option>
+          <option value="semana">Semana atual</option>
+          <option value="mes" selected>Mês atual</option>
+          <option value="ano">Ano atual</option>
+          <option value="personalizado">Período específico...</option>
+        </select>
+
+        <!-- Campos nativos de Range -->
+        <div id="dash-filtro-range-box" style="display: none; align-items: center; gap: 6px;">
+          <input type="date" id="dash-data-inicio" class="erp-input" style="width: auto;" onchange="dashboardPage.aoMudarRange()" title="Data inicial" />
+          <span style="color: var(--erp-muted); font-size: 0.85rem;">até</span>
+          <input type="date" id="dash-data-fim" class="erp-input" style="width: auto;" onchange="dashboardPage.aoMudarRange()" title="Data final" />
+        </div>
+
+        <!-- 2. Filtro de Turno Existente ("Tudo") -->
+        <select id="dash-filtro-turno" class="erp-select" style="width: auto; min-width: 130px;" onchange="dashboardPage.atualizarVisao()" title="Filtrar por turno">
+          <option value="">Tudo</option>
+          <option value="manhã">Manhã</option>
+          <option value="tarde">Tarde</option>
+          <option value="noite">Noite</option>
+          <option value="integral">Integral</option>
+        </select>
+
+        <!-- 3. Botão Atualizar -->
+       <button type="button" id="btn-dash-atualizar" class="erp-btn secondary" onclick="dashboardPage.init(true)">
+        ↻ Atualizar
+      </button>
+
+
+      </div>
+
+
   </div>
 
   <!-- Cards de Indicadores (KPIs) -->

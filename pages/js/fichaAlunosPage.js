@@ -84,7 +84,7 @@ const FichaAlunoPage = (() => {
     await Promise.all([
       carregarOcorrenciasDoAluno(alunoAtual),
       verificarBuscaAtivaDoAluno(alunoAtual),
-      carregarAtendimentosDoAluno(alunoAtual)
+      //carregarAtendimentosDoAluno(alunoAtual)
     ]);
   }
 
@@ -106,13 +106,30 @@ const FichaAlunoPage = (() => {
     document.getElementById('ficha-cpf').textContent = a.cpf || 'Não informado';
     document.getElementById('ficha-serie-turma').textContent = serieTurma;
     document.getElementById('ficha-turno').textContent = a.turno || 'Não informado';
-    document.getElementById('ficha-telefone').textContent = a.telefone || 'Não informado';
+
+    const telEl = document.getElementById('ficha-telefone');
+    const whatsEl = document.getElementById('ficha-whatsapp');
+    if (telEl) telEl.textContent = a.telefone || 'Não informado';
+    if (whatsEl) whatsEl.textContent = a.whatsapp || 'Não informado';
+
     document.getElementById('ficha-email').textContent = a.email || 'Não informado';
 
-    const btnWhats = document.getElementById('ficha-btn-whatsapp');
-    const foneLimpo = String(a.telefone || '').replace(/\D/g, '');
-    if (btnWhats) btnWhats.style.display = foneLimpo.length >= 10 ? 'inline-flex' : 'none';
+       const btnWhats = document.getElementById('ficha-btn-whatsapp');
+    let whatsLimpo = String(a.whatsapp || '').replace(/\D/g, '');
+    if (whatsLimpo.length === 10 || whatsLimpo.length === 11) {
+      whatsLimpo = '55' + whatsLimpo;
+    }
+
+    if (btnWhats) {
+      if (whatsLimpo.length >= 12) {
+        btnWhats.href = `https://wa.me/${whatsLimpo}`;
+        btnWhats.style.display = 'inline-flex';
+      } else {
+        btnWhats.style.display = 'none';
+      }
+    }
   }
+
 
   async function verificarBuscaAtivaDoAluno(aluno) {
     const avisoAnterior = document.getElementById('ficha-alerta-evasao');
@@ -140,12 +157,15 @@ const FichaAlunoPage = (() => {
       const headerCard = document.getElementById('ficha-nome')?.closest('.erp-card');
       if (!headerCard) return;
 
-      let fone = String(aluno.telefone || '').replace(/\D/g, '');
+      let fone = String(aluno.whatsapp || aluno.telefone || '').replace(/\D/g, '')
+      
       if (fone.length === 10 || fone.length === 11) fone = '55' + fone;
 
       const msg = encodeURIComponent(
         `Olá! Somos da coordenação da escola. Notamos que o(a) estudante ${aluno.nome} acumulou ${faltasSeguidas} faltas consecutivas. Está tudo bem?`
       );
+
+
 
       const banner = document.createElement('div');
       banner.id = 'ficha-alerta-evasao';
@@ -156,14 +176,15 @@ const FichaAlunoPage = (() => {
           <strong style="color:#ef4444; font-size:0.98rem;">🚨 Alerta de Busca Ativa: ${faltasSeguidas} faltas consecutivas</strong>
           <p style="margin:3px 0 0 0; font-size:0.86rem; color:var(--erp-muted);">Este estudante atingiu o limite de ausências seguidas sem justificativa.</p>
         </div>
-        ${fone.length >= 12
-          ? `<a href="https://wa.me{fone}?text=${msg}" target="_blank" class="erp-btn sm" style="display:inline-flex; align-items:center; gap:6px; background:#10b981; border-color:#10b981; color:#fff; text-decoration:none;">
+                ${fone.length >= 12
+          ? `<a href="https://wa.me/${fone}?text=${msg}" target="_blank" class="erp-btn sm" style="display:inline-flex; align-items:center; gap:6px; background:#10b981; border-color:#10b981; color:#fff; text-decoration:none;">
               <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                 <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
               </svg>
               Acionar Família no WhatsApp
             </a>`
           : ''}
+
 
       `;
 
@@ -340,22 +361,29 @@ const FichaAlunoPage = (() => {
   }
 
   function abrirWhatsApp() {
-if (!alunoAtualFicha?.telefone) return;
-    let fone = String(alunoAtualFicha.telefone).replace(/\D/g, '');
-    if (fone.length === 10 || fone.length === 11) fone = '55' + fone;
-    window.open(`https://wa.me{fone}`, '_blank');
+    const numeroBase = alunoAtual?.whatsapp || alunoAtual?.telefone;
+    if (!numeroBase) return;
+
+    let fone = String(numeroBase).replace(/\D/g, '');
+    if (fone.length === 10 || fone.length === 11) {
+      fone = '55' + fone;
+    }
+
+    window.open(`https://wa.me/${fone}`, '_blank');
   }
+
 
   async function editarCadastro() {
     if (!alunoAtual) return;
 
-    const modal = await carregarModalExterno('modal-aluno', '../pages/alunos.html');
+    const modal = await carregarModalExterno('modal-aluno', '../pages/modals/cadastro-aluno.html');
     if (!modal) return;
 
     if (typeof AlunosPage !== 'undefined') {
-      AlunosPage.abrirModal(alunoAtual);
+      await AlunosPage.abrirModal(alunoAtual);
     }
   }
+
 
   function atualizarDadosNaTela(dadosAtualizados) {
     if (!dadosAtualizados) return;
@@ -432,15 +460,12 @@ if (!alunoAtualFicha?.telefone) return;
                 <th>Responsável</th>
                 <th>Assunto / Encaminhamento</th>
                 <th>Resumo</th>
-                <th>Ações</th>
+                <th style="text-align:right;">Ações</th>
               </tr>
             </thead>
             <tbody id="ficha-atendimentos-tbody">
               <tr>
-                <td style="text-align:right; white-space:nowrap;">
-                  <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); FichaAlunoPage.editarAtendimento(${idx})">Editar</button>
-                </td>
-                <td colspan="5" style="text-align:center; color:var(--erp-muted);">Carregando atendimentos...</td>
+                <td colspan="6" style="text-align:center; color:var(--erp-muted);">Carregando atendimentos...</td>
               </tr>
             </tbody>
           </table>
@@ -453,7 +478,7 @@ if (!alunoAtualFicha?.telefone) return;
     if (!tbody) return;
 
     if (typeof TableSkeleton !== 'undefined') {
-      TableSkeleton.render('ficha-atendimentos-tbody', 3, ['short', 'badge', 'short', 'text', 'text']);
+      TableSkeleton.render('ficha-atendimentos-tbody', 3, ['short', 'badge', 'short', 'text', 'text', 'actions']);
     }
 
     try {
@@ -461,7 +486,7 @@ if (!alunoAtualFicha?.telefone) return;
       atendimentosAluno = (res && res.success && Array.isArray(res.data)) ? res.data : [];
 
       if (!atendimentosAluno.length) {
-        tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--erp-muted); padding:16px;">Nenhum atendimento registrado para este estudante.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--erp-muted); padding:16px;">Nenhum atendimento registrado para este estudante.</td></tr>';
         return;
       }
 
@@ -481,13 +506,17 @@ if (!alunoAtualFicha?.telefone) return;
             <td>${escapeHTML(atd.responsavel_atendido || '-')}</td>
             <td><strong>${escapeHTML(atd.assunto || '-')}</strong><br><small style="color:var(--erp-muted);">Enc: ${escapeHTML(atd.encaminhamento || 'Nenhum')}</small></td>
             <td style="max-width:320px; white-space:normal;">${escapeHTML(atd.resumo || '-')}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); FichaAlunoPage.editarAtendimento(${idx})">Editar</button>
+            </td>
           </tr>
         `;
       }).join('');
     } catch (e) {
-      tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:#ef4444; padding:16px;">Falha ao carregar atendimentos.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#ef4444; padding:16px;">Falha ao carregar atendimentos.</td></tr>';
     }
   }
+
 
   async function abrirModalAtendimento(atd = null) {
     if (!alunoAtual) return;

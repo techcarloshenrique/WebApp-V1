@@ -7,9 +7,10 @@
     </div>
 
     <div style="display:flex; align-items:center; gap:10px; margin-left:auto;">
-      <button type="button" class="erp-btn secondary" onclick="OcorrenciasPage.carregarLista(true)">
-        ↻ Atualizar
+      <button type="button" id="btn-occ-atualizar" class="erp-btn secondary" onclick="OcorrenciasPage.carregarLista(true, true)">
+       ↻ Atualizar
       </button>
+
       <button type="button" class="erp-btn" onclick="OcorrenciasPage.abrirModal()">
         + Nova Ocorrência
       </button>
@@ -66,12 +67,6 @@
         Limpar Filtros
       </button>
 
-      <select id="ocorrencia-itens-pagina" class="erp-select" style="max-width:120px;" onchange="OcorrenciasPage.alterarTamanhoPagina()" title="Registros por página">
-        <option value="10" selected>10 / pág</option>
-        <option value="15">15 / pág</option>
-        <option value="30">30 / pág</option>
-        <option value="50">50 / pág</option>
-      </select>
     </div>
   </div>
 
@@ -102,6 +97,14 @@
       Exibindo 0–0 de 0 registros
     </span>
     <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap; margin-left:auto;">
+      <!-- Seletor movido para o rodapé (mantenha exatamente o mesmo ID e onchange que você já usa) -->
+     <select id="ocorrencia-itens-pagina" class="erp-select" style="width: auto; height: 34px; font-size: 0.85rem; padding: 0 10px;" onchange="OcorrenciasPage.alterarTamanhoPagina()">
+       <option value="10" selected>10 / pág</option>
+       <option value="15">15 / pág</option>
+       <option value="30">30 / pág</option>
+       <option value="50">50 / pág</option>
+      </select>
+
       <button type="button" id="ocorrencia-btn-first" class="erp-btn sm secondary" onclick="OcorrenciasPage.mudarPagina(1)">« Primeira</button>
       <button type="button" id="ocorrencia-btn-prev" class="erp-btn sm secondary">← Anterior</button>
       <span id="ocorrencia-pagina-atual" style="font-size:0.9rem; color:var(--erp-muted); padding:0 6px;">Página 1 de 1</span>

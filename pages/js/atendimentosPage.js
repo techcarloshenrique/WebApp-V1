@@ -7,6 +7,8 @@ const AtendimentosPage = (() => {
   let cachePaginas = {};
   let alunoSelecionadoModal = null;
   let resultadosBuscaModal = [];
+  let carregamentoInicialFeito = false;
+
 
   function escapeHTML(str) {
     return String(str ?? '')
@@ -26,17 +28,17 @@ const AtendimentosPage = (() => {
   async function init() {
     paginaAtual = 1;
     cachePaginas = {};
-    const select = document.getElementById('atd-itens-pagina');
+    carregamentoInicialFeito = false;
+    const select = document.getElementById('sec-itens-pagina');
     if (select) itensPorPagina = Number(select.value || 10);
-    await carregarLista(true);
+    await carregarLista(true, false);
   }
 
-  async function carregarLista(forcar = false) {
+  async function carregarLista(forcar = false, isManual = false) {
     if (forcar) cachePaginas = {};
-    const tbody = document.getElementById('atendimentos-tbody');
+    const tbody = document.getElementById('sec-atendimentos-tbody');
     if (!tbody) return;
 
-    // 1. Verifica se a página atual já está no cache
     if (!forcar && cachePaginas[paginaAtual]) {
       const emCache = cachePaginas[paginaAtual];
       atendimentosPagina = emCache.data;
@@ -46,32 +48,42 @@ const AtendimentosPage = (() => {
       return;
     }
 
-    if (typeof LoadingOverlay !== 'undefined') {
-      LoadingOverlay.mostrar('Carregando atendimentos...');
+    const isPrimeiroAcesso = !carregamentoInicialFeito;
+
+    // 1. LoadingOverlay bloqueia a tela APENAS no primeiro carregamento (F5)
+    if (isPrimeiroAcesso && typeof LoadingOverlay !== 'undefined') {
+      LoadingOverlay.mostrar('Carregando protocolos da secretaria...');
     }
 
+    // 2. ButtonManager trava e anima o botão APENAS no clique manual em "Atualizar"
+    if (isManual && typeof ButtonManager !== 'undefined') {
+      ButtonManager.loading('btn-sec-atualizar', 'Atualizando...');
+    }
+
+    // 3. Skeleton sempre aparece na tabela
     if (typeof TableSkeleton !== 'undefined') {
-      TableSkeleton.render('atendimentos-tbody', itensPorPagina || 10, ['short', 'text', 'short', 'badge', 'short', 'text', 'text', 'actions']);
+      TableSkeleton.render('sec-atendimentos-tbody', itensPorPagina || 10, ['short', 'text', 'short', 'text', 'short', 'badge', 'text', 'actions']);
     }
 
-    const busca = (document.getElementById('atd-filtro-busca')?.value || '').trim();
-    const canal = (document.getElementById('atd-filtro-canal')?.value || '').trim();
-    const encaminhamento = (document.getElementById('atd-filtro-enc')?.value || '').trim();
+    const busca = (document.getElementById('sec-filtro-busca')?.value || '').trim();
+    const tipo_solicitacao = (document.getElementById('sec-filtro-tipo')?.value || '').trim();
+    const status = (document.getElementById('sec-filtro-status')?.value || '').trim();
 
     try {
       const res = await erpApiGet({
-        recurso: 'atendimentos',
+        recurso: 'atendimentos_secretaria',
         pagina: paginaAtual,
         itensPorPagina,
         busca,
-        canal,
-        encaminhamento
+        tipo_solicitacao,
+        status
       });
 
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
-
       if (!res || !res.success) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#ef4444;">Erro ao carregar atendimentos.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#ef4444;">Erro ao carregar atendimentos da secretaria.</td></tr>';
+        if (isManual && typeof ButtonManager !== 'undefined') {
+          ButtonManager.feedback('btn-sec-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
+        }
         return;
       }
 
@@ -80,7 +92,6 @@ const AtendimentosPage = (() => {
       paginaAtual = res.paginaAtual || paginaAtual;
       totalPaginas = res.totalPaginas || Math.max(1, Math.ceil(totalRegistros / itensPorPagina));
 
-      // 2. Salva a página processada no cache
       cachePaginas[paginaAtual] = {
         data: atendimentosPagina,
         total: totalRegistros,
@@ -88,11 +99,29 @@ const AtendimentosPage = (() => {
       };
 
       renderizarTabela();
+
+      if (isManual && typeof ButtonManager !== 'undefined') {
+        ButtonManager.feedback('btn-sec-atualizar', {
+          tipo: 'success',
+          texto: 'Atualizado!',
+          duracao: 1200
+        });
+      }
     } catch (err) {
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
       tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#ef4444;">Falha de conexão com o servidor.</td></tr>';
+      if (isManual && typeof ButtonManager !== 'undefined') {
+        ButtonManager.feedback('btn-sec-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
+      }
+    } finally {
+      if (isPrimeiroAcesso) {
+        carregamentoInicialFeito = true;
+        if (typeof LoadingOverlay !== 'undefined') {
+          LoadingOverlay.ocultar();
+        }
+      }
     }
   }
+
 
   function aplicarFiltros() {
     paginaAtual = 1;

@@ -16,55 +16,94 @@
   </div>
 </div>
 
-<!-- Card de Dados Cadastrais -->
-<div class="erp-card" style="margin-bottom:20px;">
-  <div style="display:flex; align-items:center; gap:16px; flex-wrap:wrap; padding-bottom:16px; border-bottom:1px solid var(--erp-border);">
-    <div id="ficha-avatar" style="width:56px; height:56px; border-radius:50%; background:var(--erp-primary); color:#fff; display:flex; align-items:center; justify-content:center; font-size:1.25rem; font-weight:700; flex-shrink:0;">
-      AL
-    </div>
-    <div style="flex:1; min-width:220px;">
-      <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
-        <h3 id="ficha-nome" style="margin:0; font-size:1.2rem; color:var(--erp-text);">Carregando...</h3>
-        <span id="ficha-status-badge" class="erp-badge">-</span>
+<!-- Card Superior: Dados Cadastrais do Estudante (Separado da tabela abaixo) -->
+<div class="erp-card" style="margin-bottom: 20px;">
+  
+  <!-- Linha do Avatar, Nome, Status e Botão WhatsApp -->
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px;">
+    
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <!-- Círculo Azul com Iniciais -->
+      <div id="ficha-avatar" style="width: 48px; height: 48px; border-radius: 50%; background: var(--erp-primary); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.05rem; flex-shrink: 0;">
+        AC
       </div>
-      <p id="ficha-resumo-academico" style="margin:4px 0 0 0; font-size:0.86rem; color:var(--erp-muted);">Matrícula: -</p>
+
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <h3 id="ficha-nome" style="margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--erp-text); text-transform: uppercase;">
+            -
+          </h3>
+          <span id="ficha-status-badge" class="erp-badge ativo">ativo</span>
+        </div>
+        <p id="ficha-resumo-academico" style="margin: 3px 0 0 0; font-size: 0.84rem; color: var(--erp-muted);">
+          Matrícula: -
+        </p>
+      </div>
     </div>
-    <button type="button" id="ficha-btn-whatsapp" class="erp-btn sm" onclick="FichaAlunoPage.abrirWhatsApp()" style="display:none; align-items:center; gap:6px; background:#10b981; border-color:#10b981; color:#fff;">
-      <svg xmlns="http://w3.org" width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-        <path d="M12.031 6.172c-3.181 0-5.767 2.586-5.768 5.766-.001 1.298.38 2.27 1.019 3.287l-.582 2.128 2.182-.573c.978.58 1.911.928 3.145.929 3.178 0 5.767-2.587 5.768-5.766.001-3.187-2.575-5.77-5.764-5.771zm3.392 8.244c-.144.405-.837.774-1.17.824-.299.045-.677.063-1.092-.069-.252-.08-.575-.187-.988-.365-1.739-.751-2.874-2.502-2.961-2.617-.087-.116-.708-.94-.708-1.793s.448-1.273.607-1.446c.159-.173.346-.217.462-.217l.332.006c.106.005.249-.04.39.298.144.347.491 1.2.534 1.287.043.087.072.188.014.304-.058.116-.087.188-.173.289l-.26.304c-.087.086-.177.18-.076.354.101.174.449.741.964 1.201.662.591 1.221.774 1.394.86s.274.072.376-.043c.101-.116.433-.506.549-.68.116-.173.231-.145.39-.087s1.011.477 1.184.564.289.13.332.202c.045.072.045.419-.1.824zm-3.423-14.416c-6.627 0-12 5.373-12 12s5.373 12 12 12 12-5.373 12-12-5.373-12-12-12zm.029 18.88c-1.161 0-2.305-.292-3.318-.844l-3.677.964.984-3.595c-.607-1.052-.927-2.246-.926-3.468.001-3.825 3.113-6.937 6.937-6.937 1.856.001 3.598.723 4.907 2.034 1.31 1.311 2.031 3.054 2.03 4.908-.001 3.825-3.113 6.938-6.937 6.938z"/>
-      </svg>
+
+    <!-- Botão Verde WhatsApp à direita -->
+    <a id="ficha-btn-whatsapp" href="#" target="_blank" onclick="event.preventDefault(); FichaAlunoPage.abrirWhatsApp();" class="erp-btn sm" style="display: none; align-items: center; gap: 6px; background: #10b981; border-color: #10b981; color: #ffffff; text-decoration: none;">
       WhatsApp
-    </button>
+    </a>
 
   </div>
 
-  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:16px; padding-top:16px;">
+  <!-- Linha Única com as 7 Informações Lado a Lado (estilo idêntico à imagem) -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+    
     <div>
-      <small style="display:block; font-size:0.75rem; color:var(--erp-muted); text-transform:uppercase; font-weight:600;">Matrícula</small>
-      <strong id="ficha-matricula" style="font-size:0.95rem; color:var(--erp-text);">-</strong>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        MATRÍCULA
+      </span>
+      <strong id="ficha-matricula" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
     </div>
+
     <div>
-      <small style="display:block; font-size:0.75rem; color:var(--erp-muted); text-transform:uppercase; font-weight:600;">CPF</small>
-      <strong id="ficha-cpf" style="font-size:0.95rem; color:var(--erp-text);">-</strong>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        CPF
+      </span>
+      <strong id="ficha-cpf" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
     </div>
+
     <div>
-      <small style="display:block; font-size:0.75rem; color:var(--erp-muted); text-transform:uppercase; font-weight:600;">Série / Turma</small>
-      <strong id="ficha-serie-turma" style="font-size:0.95rem; color:var(--erp-text);">-</strong>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        SÉRIE / TURMA
+      </span>
+      <strong id="ficha-serie-turma" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
     </div>
+
     <div>
-      <small style="display:block; font-size:0.75rem; color:var(--erp-muted); text-transform:uppercase; font-weight:600;">Turno</small>
-      <strong id="ficha-turno" style="font-size:0.95rem; color:var(--erp-text);">-</strong>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        TURNO
+      </span>
+      <strong id="ficha-turno" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
     </div>
+
+    <div style="max-width: 175px;">
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        TELEFONE
+      </span>
+      <strong id="ficha-telefone" style="display: block; font-size: 0.85rem; color: var(--erp-text); line-height: 1.25; overflow-wrap: break-word;">-</strong>
+    </div>
+
     <div>
-      <small style="display:block; font-size:0.75rem; color:var(--erp-muted); text-transform:uppercase; font-weight:600;">Telefone / WhatsApp</small>
-      <strong id="ficha-telefone" style="font-size:0.95rem; color:var(--erp-text);">-</strong>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        WHATSAPP
+      </span>
+      <strong id="ficha-whatsapp" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
     </div>
-    <div>
-      <small style="display:block; font-size:0.75rem; color:var(--erp-muted); text-transform:uppercase; font-weight:600;">E-mail</small>
-      <strong id="ficha-email" style="font-size:0.95rem; color:var(--erp-text);">-</strong>
+
+    <div style="max-width: 185px;">
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        E-MAIL
+      </span>
+      <strong id="ficha-email" style="display: block; font-size: 0.85rem; color: var(--erp-text); line-height: 1.25; overflow-wrap: break-word;">-</strong>
     </div>
+
   </div>
+
 </div>
+
 
 <!-- Card de Histórico de Ocorrências -->
 <div class="erp-card">

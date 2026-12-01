@@ -89,5 +89,5 @@ const TableSkeleton = (() => {
     tbody.innerHTML = htmlLinhas;
   }
 
-  return { render };
+  return { render, initStyles };
 })();

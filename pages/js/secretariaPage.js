@@ -47,9 +47,17 @@ const SecretariaPage = (() => {
     const container = document.getElementById('container-tela-alunos');
     if (!container) return;
 
+    if (typeof TableSkeleton !== 'undefined' && TableSkeleton.initStyles) {
+      TableSkeleton.initStyles();
+    }
+
     container.innerHTML = `
-      <div class="erp-card" style="padding:24px; text-align:center; color:var(--erp-muted);">
-        Carregando cadastro de alunos...
+      <div class="erp-card" style="padding:20px;">
+        <div style="display:flex; justify-content:space-between; margin-bottom:16px;">
+          <span class="erp-skeleton-box" style="width: 220px; height: 24px;"></span>
+          <span class="erp-skeleton-box" style="width: 140px; height: 36px; border-radius:8px;"></span>
+        </div>
+        ${Array(5).fill('<span class="erp-skeleton-box" style="width: 100%; height: 38px; display:block; margin-bottom:10px;"></span>').join('')}
       </div>
     `;
 
@@ -70,6 +78,7 @@ const SecretariaPage = (() => {
       `;
     }
   }
+
 
   return { init, alternarAba, carregarTelaAlunos };
 })();
@@ -133,10 +142,7 @@ const SecretariaAtendimentosPage = (() => {
       return;
     }
 
-    if (typeof LoadingOverlay !== 'undefined') {
-      LoadingOverlay.mostrar('Carregando protocolos da secretaria...');
-    }
-
+    // Exibe apenas o Skeleton na tabela (sem bloquear a tela com LoadingOverlay)
     if (typeof TableSkeleton !== 'undefined') {
       TableSkeleton.render('sec-atendimentos-tbody', itensPorPagina || 10, ['short', 'text', 'short', 'text', 'short', 'badge', 'text', 'actions']);
     }
@@ -154,8 +160,6 @@ const SecretariaAtendimentosPage = (() => {
         tipo_solicitacao,
         status
       });
-
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
       if (!res || !res.success) {
         tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#ef4444;">Erro ao carregar atendimentos da secretaria.</td></tr>';
@@ -175,10 +179,12 @@ const SecretariaAtendimentosPage = (() => {
 
       renderizarTabela();
     } catch (err) {
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
       tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#ef4444;">Falha de conexão com o servidor.</td></tr>';
     }
   }
+
+
+
   function aplicarFiltros() {
     paginaAtual = 1;
     carregarLista(true);

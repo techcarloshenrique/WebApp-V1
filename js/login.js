@@ -28,15 +28,61 @@ async function apiPost(payload = {}) {
   return res.json();
 }
 
-/*function mostrarSessao(usuario) {
-  document.getElementById('box-login').style.display = 'none';
-  document.getElementById('box-perfil').style.display = 'block';
+async function coletarDadosDispositivo() {
+  const ua = navigator.userAgent || '';
 
-  document.getElementById('user-nome').textContent = usuario.nome;
-  document.getElementById('user-nivel').textContent = `Nível: ${usuario.nivel_acesso}`;
-  document.getElementById('user-foto').src =
-    usuario.foto || `https://ui-avatars.com{encodeURIComponent(usuario.nome)}&background=2563eb&color=fff`;
-}*/
+  // Identificação de Navegador
+  let navegador = 'Desconhecido';
+  if (ua.includes('Edg/')) navegador = 'Microsoft Edge';
+  else if (ua.includes('OPR/') || ua.includes('Opera')) navegador = 'Opera';
+  else if (ua.includes('Chrome/') && !ua.includes('Edg/')) navegador = 'Google Chrome';
+  else if (ua.includes('Firefox/')) navegador = 'Mozilla Firefox';
+  else if (ua.includes('Safari/') && !ua.includes('Chrome/')) navegador = 'Apple Safari';
+
+  // Identificação de Sistema Operacional
+  let os = 'Desconhecido';
+  if (ua.includes('Windows')) os = 'Windows';
+  else if (ua.includes('Android')) os = 'Android';
+  else if (ua.includes('iPhone') || ua.includes('iPad')) os = 'iOS';
+  else if (ua.includes('Mac OS')) os = 'macOS';
+  else if (ua.includes('Linux')) os = 'Linux';
+
+  const dispositivo = /Mobi|Android|iPhone|iPad/i.test(ua) ? 'Mobile/Tablet' : 'Desktop';
+
+  // Busca o IP público, cidade/estado e provedor com timeout de 1.5s
+  let ipInfo = { ip: 'Não identificado', cidade: '', regiao: '', isp: '' };
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 1500);
+    const resp = await fetch('https://ipapi.co', { signal: controller.signal });
+    clearTimeout(timer);
+
+    if (resp.ok) {
+      const dados = await resp.json();
+      ipInfo = {
+        ip: dados.ip || 'Não identificado',
+        cidade: dados.city || '',
+        regiao: dados.region_code || '',
+        isp: dados.org || ''
+      };
+    }
+  } catch (e) {
+    // Fallback silencioso caso bloqueador de anúncios ou rede bloqueie a consulta de IP
+  }
+
+  return {
+    ip: ipInfo.ip,
+    localizacao: [ipInfo.cidade, ipInfo.regiao].filter(Boolean).join('/') || 'N/D',
+    provedor: ipInfo.isp || 'N/D',
+    navegador,
+    os,
+    dispositivo,
+    resolucao: `${window.screen.width}x${window.screen.height}`,
+    idioma: navigator.language || 'pt-BR',
+    fuso: Intl.DateTimeFormat().resolvedOptions().timeZone || 'N/D',
+    user_agent: ua
+  };
+}
 
 async function fazerLogout() {
   const confirmou = await ModalAlert.confirmar(
@@ -81,10 +127,14 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
   LoadingOverlay.mostrar('Validando usuário e senha...');
 
   try {
+    // Coleta os metadados apenas no momento do login
+    const metaLogin = await coletarDadosDispositivo();
+
     const res = await apiPost({
       acao: 'login',
       login,
-      senha
+      senha,
+      meta_login: metaLogin
     });
 
     LoadingOverlay.ocultar();
@@ -95,16 +145,6 @@ document.getElementById('form-login').addEventListener('submit', async (e) => {
         ultimoAcesso: Date.now()
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(sessao));
-
-      /*LoadingOverlay.mostrar('Carregando conteúdo...');
-      setTimeout(() => {
-        LoadingOverlay.ocultar(); 
-      }, 1000);
-      await ModalAlert.sucesso(
-        'Login Autorizado',
-        res.message || `Bem-vindo, ${res.data.nome}!`,
-        1800
-      );*/
 
       if (REDIRECT_URL) {
         window.location.href = REDIRECT_URL;

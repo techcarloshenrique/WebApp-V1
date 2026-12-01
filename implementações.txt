@@ -1,0 +1,22 @@
+
+1. Gestão Pedagógica & Acompanhamento
+
+• Conselho de Classe Digital: Uma tela por turma para registrar pareceres pedagógicos trimestrais/bimestrais, metas de aprendizagem e recomendações por estudante, vinculando automaticamente o histórico de ocorrências e faltas daquele período.
+• Plano de Ação / Acompanhamento Individual (PEI): Módulo para acompanhar estudantes com necessidades específicas ou em risco de evasão, permitindo definir responsáveis, prazos de reavaliação e evolução periódica.
+• Agendamento de Reuniões com Responsáveis: Controle de convocação e agendamento de atendimento presencial/online integrado à agenda da coordenação, gerando protocolo e comprovante de comparecimento.
+
+2. Comunicação & Automação
+
+• Disparo de Avisos e Comunicados em Lote: Envio de mensagens padronizadas via WhatsApp (usando a integração que você já possui no backend) para turmas específicas, turnos ou lista de Busca Ativa, com registro automático no histórico de atendimentos.
+• Notificação Automática de Ocorrências Graves: Ao registrar uma ocorrência de gravidade alta, oferecer um botão rápido de "Notificar Responsável Agora" que já preenche a mensagem com os dados da ocorrência e marca o status responsavel_notificado como Sim.
+
+3. Secretaria & Documentação
+
+• Validação de Documentos por QR Code / Código Autenticador: Gerar um código único (hash curto) no rodapé das declarações e atas impressas, gravando-o na planilha para que qualquer pessoa possa validar a autenticidade do documento em uma página pública simples.
+• Controle de Entrega de Documentos (Checklist de Matrícula): Na ficha do estudante, um checklist rápido (RG, CPF, Certidão, Comprovante de Residência, Histórico Anterior, Foto) indicando visualmente quais documentos estão pendentes.
+• Exportação de Relatórios (CSV / Impressão Filtrada): Botão para exportar a lista filtrada de alunos, ocorrências ou protocolos da secretaria em planilha/CSV ou gerar um relatório consolidado em A4 para a direção.
+
+4. Experiência do Usuário & Segurança
+
+• Atalhos de Teclado Globais (Command Palette): Um menu rápido acionado por Ctrl + K para buscar qualquer aluno pelo nome ou matrícula de qualquer tela do sistema e abrir direto a Ficha Geral sem precisar navegar pelos menus.
+• Dashboard de Auditoria de Logs: Transformar a visualização de logs em uma tela com filtros por usuário, evento (LOGIN, EXCLUIR_ALUNO, etc.) e destaque visual para tentativas de login negadas ou acessos de IPs diferentes.

@@ -2,6 +2,7 @@ const UsuariosPage = (() => {
   let listaCache = [];
   let modoEdicao = false;
   let cardExpandido = false;
+  let carregamentoInicialFeito = false;
 
   function calcularIniciais(nome) {
     const palavras = String(nome || 'US').trim().split(/\s+/);
@@ -15,11 +16,12 @@ const UsuariosPage = (() => {
   function init() {
     modoEdicao = false;
     cardExpandido = false;
+    carregamentoInicialFeito = false;
 
     const form = document.getElementById('usr-form');
     if (form) form.addEventListener('submit', salvarUsuario);
 
-    carregarLista();
+    carregarLista(false);
   }
 
   function alternarCard(forcarEstado = null) {
@@ -43,33 +45,65 @@ const UsuariosPage = (() => {
       if (icon) icon.textContent = '+';
     }
   }
+  async function carregarLista(isManual = false) {
+    const isPrimeiroAcesso = !carregamentoInicialFeito;
 
-  async function carregarLista() {
-    if (typeof LoadingOverlay !== 'undefined') {
+    if (isPrimeiroAcesso && typeof LoadingOverlay !== 'undefined') {
       LoadingOverlay.mostrar('Carregando usuários...');
     }
 
-    TableSkeleton.render('usr-tbody', 5, ['avatar', 'short', 'text', 'short', 'badge', 'actions']);
+    if (isManual && typeof ButtonManager !== 'undefined') {
+      ButtonManager.loading('btn-usr-atualizar', 'Atualizando...');
+    }
+
+    if (typeof TableSkeleton !== 'undefined') {
+      TableSkeleton.render('usr-tbody', 5, ['avatar', 'short', 'text', 'text', 'short', 'badge', 'actions']);
+    }
 
     try {
       const res = await erpApiGet({ recurso: 'usuarios' });
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
       if (!res.success) {
-        if (!res.authError) {
-          await ModalAlert.erro('Erro ao Listar', res.error || 'Falha ao carregar usuários.');
+        if (!res.authError && typeof Toast !== 'undefined') {
+          Toast.erro('Erro ao Listar', res.error || 'Falha ao carregar usuários.');
+        }
+        if (isManual && typeof ButtonManager !== 'undefined') {
+          ButtonManager.feedback('btn-usr-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
         }
         return;
       }
 
       listaCache = res.data || [];
       aplicarFiltros();
+
+      if (isManual && typeof ButtonManager !== 'undefined') {
+        ButtonManager.feedback('btn-usr-atualizar', {
+          tipo: 'success',
+          texto: 'Atualizado!',
+          duracao: 1200
+        });
+      }
     } catch (err) {
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
-      await ModalAlert.erro('Erro de Conexão', 'Não foi possível buscar a lista de usuários.');
+      if (typeof Toast !== 'undefined') {
+        Toast.erro('Erro de Conexão', 'Não foi possível buscar a lista de usuários.');
+      }
+
+      if (isManual && typeof ButtonManager !== 'undefined') {
+        ButtonManager.feedback('btn-usr-atualizar', {
+          tipo: 'error',
+          texto: 'Falhou',
+          duracao: 1600
+        });
+      }
+    } finally {
+      if (isPrimeiroAcesso) {
+        carregamentoInicialFeito = true;
+        if (typeof LoadingOverlay !== 'undefined') {
+          LoadingOverlay.ocultar();
+        }
+      }
     }
   }
-
   function aplicarFiltros() {
     const busca = (document.getElementById('usr-filtro-busca')?.value || '').toLowerCase().trim();
     const nivel = (document.getElementById('usr-filtro-nivel')?.value || '').toLowerCase();
@@ -77,10 +111,11 @@ const UsuariosPage = (() => {
 
     const filtrados = listaCache.filter((u) => {
       const matchTexto =
-        String(u.nome).toLowerCase().includes(busca) ||
-        String(u.login).toLowerCase().includes(busca);
-      const matchNivel = !nivel || String(u.nivel_acesso).toLowerCase() === nivel;
-      const matchStatus = !status || String(u.status).toLowerCase() === status;
+        String(u.nome || '').toLowerCase().includes(busca) ||
+        String(u.login || '').toLowerCase().includes(busca) ||
+        String(u.cargo || u.funcao || '').toLowerCase().includes(busca);
+      const matchNivel = !nivel || String(u.nivel_acesso || '').toLowerCase() === nivel;
+      const matchStatus = !status || String(u.status || '').toLowerCase() === status;
 
       return matchTexto && matchNivel && matchStatus;
     });
@@ -93,7 +128,7 @@ const UsuariosPage = (() => {
     if (!tbody) return;
 
     if (!usuarios.length) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--erp-muted);">Nenhum usuário encontrado.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--erp-muted);">Nenhum usuário encontrado.</td></tr>';
       return;
     }
 
@@ -107,6 +142,7 @@ const UsuariosPage = (() => {
         : '';
 
       const isProprioUsuario = String(u.login).toLowerCase() === String(USUARIO_ATUAL.login).toLowerCase();
+      const cargoTexto = String(u.cargo || u.funcao || '').trim() || '-';
 
       return `
         <tr>
@@ -118,6 +154,7 @@ const UsuariosPage = (() => {
           </td>
           <td><strong>${u.login}</strong></td>
           <td>${u.nome}</td>
+          <td>${cargoTexto}</td>
           <td style="text-transform:capitalize;">${u.nivel_acesso}</td>
           <td><span class="erp-badge ${String(u.status).toLowerCase()}">${u.status}</span></td>
           <td style="text-align:right; white-space:nowrap;">
@@ -134,36 +171,70 @@ const UsuariosPage = (() => {
   async function salvarUsuario(e) {
     e.preventDefault();
 
+    const campoCargo = document.getElementById('usr-cargo') || document.getElementById('usr-funcao');
+
     const payload = {
       acao: modoEdicao ? 'editar_usuario' : 'criar_usuario',
       login: document.getElementById('usr-login').value.trim(),
       nome: document.getElementById('usr-nome').value.trim(),
+      cargo: campoCargo ? campoCargo.value.trim() : '',
       senha: document.getElementById('usr-senha').value,
       nivel_acesso: document.getElementById('usr-nivel').value,
       status: document.getElementById('usr-status').value,
       foto: document.getElementById('usr-foto').value.trim()
     };
 
-    if (typeof LoadingOverlay !== 'undefined') {
-      LoadingOverlay.mostrar(modoEdicao ? 'Atualizando usuário...' : 'Cadastrando usuário...');
+    const textoCarregando = modoEdicao ? 'Atualizando...' : 'Salvando...';
+    const textoSucesso = modoEdicao ? 'Atualizado!' : 'Salvo!';
+
+    // 1. Trava e anima o botão Salvar via ButtonManager (sem LoadingOverlay)
+    if (typeof ButtonManager !== 'undefined') {
+      ButtonManager.loading('usr-btn-salvar', textoCarregando);
     }
 
     try {
       const res = await erpApiPost(payload);
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
       if (res.success) {
-        await ModalAlert.sucesso('Sucesso!', res.message || 'Operação realizada com sucesso.', 1800);
-        resetarFormulario();
-        await carregarLista();
-      } else if (!res.authError) {
-        await ModalAlert.erro('Atenção', res.error || 'Não foi possível salvar o usuário.');
+        if (typeof Toast !== 'undefined') {
+          Toast.sucesso('Sucesso!', res.message || 'Operação realizada com sucesso.');
+        }
+
+       ButtonManager.reset('usr-btn-salvar');
+
+        // 3. Dispara o TableSkeleton imediatamente na tabela enquanto busca a lista atualizada
+        if (typeof TableSkeleton !== 'undefined') {
+          TableSkeleton.render('usr-tbody', 5, ['avatar', 'short', 'text', 'text', 'short', 'badge', 'actions']);
+        }
+
+        setTimeout(() => resetarFormulario(), 950);
+        await carregarLista(false);
+      } else {
+        if (typeof ButtonManager !== 'undefined') {
+          ButtonManager.feedback('usr-btn-salvar', {
+            tipo: 'error',
+            texto: 'Erro ao salvar',
+            duracao: 1500
+          });
+        }
+        if (!res.authError && typeof Toast !== 'undefined') {
+          Toast.erro('Atenção', res.error || 'Não foi possível salvar o usuário.');
+        }
       }
     } catch (err) {
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
-      await ModalAlert.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+      if (typeof ButtonManager !== 'undefined') {
+        ButtonManager.feedback('usr-btn-salvar', {
+          tipo: 'error',
+          texto: 'Falha de rede',
+          duracao: 1500
+        });
+      }
+      if (typeof Toast !== 'undefined') {
+        Toast.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+      }
     }
   }
+
 
   function prepararEdicao(login) {
     const usuario = listaCache.find((u) => String(u.login).toLowerCase() === String(login).toLowerCase());
@@ -177,6 +248,12 @@ const UsuariosPage = (() => {
     inputLogin.disabled = true;
 
     document.getElementById('usr-nome').value = usuario.nome;
+
+    const campoCargo = document.getElementById('usr-cargo') || document.getElementById('usr-funcao');
+    if (campoCargo) {
+      campoCargo.value = usuario.cargo || usuario.funcao || '';
+    }
+
     document.getElementById('usr-nivel').value = usuario.nivel_acesso;
     document.getElementById('usr-status').value = usuario.status;
     document.getElementById('usr-foto').value = usuario.foto || '';
@@ -226,17 +303,18 @@ const UsuariosPage = (() => {
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
       if (res.success) {
-       
-        //await ModalAlert.sucesso('Excluído!', res.message || 'Usuário removido.', 1800);
-        Toast.sucesso('Excluído!', res.message || 'Usuário removido.');
-        await carregarLista();
-        
-      } else if (!res.authError) {
+        if (typeof Toast !== 'undefined') {
+          Toast.sucesso('Excluído!', res.message || 'Usuário removido.');
+        }
+        await carregarLista(false);
+      } else if (!res.authError && typeof Toast !== 'undefined') {
         Toast.erro('Erro', res.error || 'Não foi possível excluir.');
       }
     } catch (err) {
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
-      await ModalAlert.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+      if (typeof Toast !== 'undefined') {
+        Toast.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+      }
     }
   }
 

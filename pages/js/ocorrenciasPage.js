@@ -8,6 +8,7 @@ const OcorrenciasPage = (() => {
   let totalPaginas = 1;
   let cachePaginas = {};
   let salvandoEmAndamento = false;
+  let carregamentoInicialFeito = false;
 
   function escapeHTML(str) {
     return String(str ?? '')
@@ -70,8 +71,20 @@ const OcorrenciasPage = (() => {
     }
 
     const executarPesquisa = async () => {
+      if (typeof TableSkeleton !== 'undefined' && TableSkeleton.initStyles) {
+        TableSkeleton.initStyles();
+      }
+
       containerResultados.style.display = 'block';
-      containerResultados.innerHTML = '<div style="padding:12px; color:var(--erp-muted); font-size:0.9rem;">Buscando alunos...</div>';
+      containerResultados.innerHTML = Array(3).fill(`
+        <div style="padding:10px 14px; border-bottom:1px solid var(--erp-border); display:flex; justify-content:space-between; align-items:center; gap:10px;">
+          <div style="flex:1;">
+            <span class="erp-skeleton-box" style="width: 62%; height: 14px; display:block; margin-bottom:6px;"></span>
+            <span class="erp-skeleton-box" style="width: 44%; height: 11px; display:block;"></span>
+          </div>
+          <span class="erp-skeleton-box" style="width: 84px; height: 28px; border-radius: 6px; flex-shrink:0;"></span>
+        </div>
+      `).join('');
 
       try {
         const res = await erpApiGet({
@@ -125,6 +138,10 @@ const OcorrenciasPage = (() => {
       await executarPesquisa();
     }
   }
+
+
+
+
   function selecionarAluno(indice) {
     const aluno = resultadosBuscaAlunos.at(indice);
     if (!aluno) return;
@@ -225,8 +242,7 @@ const OcorrenciasPage = (() => {
     }];
     renderizarChipsAlunos();
   }
-
-  async function carregarLista(forcar = false) {
+  async function carregarLista(forcar = false, isManual = false) {
     if (forcar) cachePaginas = {};
     if (!document.getElementById('ocorrencia-tbody')) return;
 
@@ -239,7 +255,19 @@ const OcorrenciasPage = (() => {
       return;
     }
 
-    if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Carregando ocorrências...');
+    const isPrimeiroAcesso = !carregamentoInicialFeito;
+
+    // 1. Overlay bloqueia a tela APENAS no primeiro acesso (F5)
+    if (isPrimeiroAcesso && typeof LoadingOverlay !== 'undefined') {
+      LoadingOverlay.mostrar('Carregando ocorrências...');
+    }
+
+    // 2. ButtonManager trava e anima o botão APENAS no clique manual em "Atualizar"
+    if (isManual && typeof ButtonManager !== 'undefined') {
+      ButtonManager.loading('btn-occ-atualizar', 'Atualizando...');
+    }
+
+    // 3. Skeleton sempre aparece na tabela enquanto busca os dados
     if (typeof TableSkeleton !== 'undefined') {
       TableSkeleton.render('ocorrencia-tbody', itensPorPagina || 10, ['short', 'text', 'text', 'short', 'short', 'short', 'short', 'badge', 'badge', 'actions']);
     }
@@ -262,12 +290,13 @@ const OcorrenciasPage = (() => {
         status
       });
 
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
-
       if (!res.success) {
         if (!res.authError && !res.accessDenied) {
           if (typeof Toast !== 'undefined') Toast.erro('Erro ao Listar', res.error || 'Falha ao carregar ocorrências.');
           else await ModalAlert.erro('Erro ao Listar', res.error || 'Falha ao carregar ocorrências.');
+        }
+        if (isManual && typeof ButtonManager !== 'undefined') {
+          ButtonManager.feedback('btn-occ-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
         }
         return;
       }
@@ -279,12 +308,34 @@ const OcorrenciasPage = (() => {
 
       cachePaginas[paginaAtual] = { data: ocorrenciasPagina, total: totalRegistros, totalPaginas };
       renderizarTabela();
+
+      ButtonManager.reset('btn-occ-atualizar');
+
     } catch (err) {
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
       if (typeof Toast !== 'undefined') Toast.erro('Erro de Conexão', err.message || 'Não foi possível buscar as ocorrências.');
       else await ModalAlert.erro('Erro de Conexão', err.message || 'Não foi possível buscar as ocorrências.');
+
+      if (isManual && typeof ButtonManager !== 'undefined') {
+        ButtonManager.feedback('btn-occ-atualizar', {
+          tipo: 'error',
+          texto: 'Falhou',
+          duracao: 1600
+        });
+      }
+    } finally {
+      if (isPrimeiroAcesso) {
+        carregamentoInicialFeito = true;
+        if (typeof LoadingOverlay !== 'undefined') {
+          LoadingOverlay.ocultar();
+        }
+      }
     }
   }
+
+
+
+
+
   function formatarDataBR(dataISO) {
     if (!dataISO) return '-';
     const partes = String(dataISO).split('T').at(0).split('-');
