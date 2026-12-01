@@ -338,7 +338,7 @@ const UsuariosPage = (() => {
     renderizarTabela(filtrados);
   }
 
-function renderizarTabela(usuarios) {
+  function renderizarTabela(usuarios) {
     const tbody = document.getElementById('usr-tbody');
     if (!tbody) return;
 
@@ -348,15 +348,24 @@ function renderizarTabela(usuarios) {
     }
 
     tbody.innerHTML = usuarios.map((u) => {
-      const avatar = u.foto || `https://ui-avatars.com{encodeURIComponent(u.nome)}&background=2563eb&color=fff`;
+      const avatarFallback = `https://ui-avatars.com{encodeURIComponent(u.nome || u.login)}&background=2563eb&color=fff&rounded=true`;
+      const avatar = u.foto || avatarFallback;
+      const cargoTexto = u.cargo || u.Cargo || u.funcao || u.Funcao || '-';
       const isProprioUsuario = String(u.login).toLowerCase() === String(USUARIO_ATUAL.login).toLowerCase();
 
       return `
         <tr>
-          <td><img class="erp-avatar-sm" src="${avatar}" alt="${u.nome}"></td>
+          <td>
+            <img
+              class="erp-avatar-sm"
+              src="${avatar}"
+              alt="${u.nome}"
+              onerror="this.onerror=null; this.src='${avatarFallback}';"
+            >
+          </td>
           <td><strong>${u.login}</strong></td>
           <td>${u.nome}</td>
-          <td>${u.cargo || '-'}</td>
+          <td>${cargoTexto}</td>
           <td style="text-transform:capitalize;">${u.nivel_acesso}</td>
           <td><span class="erp-badge ${String(u.status).toLowerCase()}">${u.status}</span></td>
           <td style="text-align:right; white-space:nowrap;">
@@ -370,15 +379,26 @@ function renderizarTabela(usuarios) {
     }).join('');
   }
 
-  async function salvarUsuario(e) {
+
+   async function salvarUsuario(e) {
     e.preventDefault();
 
-    const cargoEl = document.getElementById('usr-cargo') || document.getElementById('usuario-cargo');
+    let cargoEl = document.getElementById('usr-cargo') || document.getElementById('usuario-cargo');
+    if (!cargoEl) {
+      const form = document.getElementById('usr-form');
+      const labels = Array.from(form?.querySelectorAll('label') || []);
+      const labelCargo = labels.find(l => l.textContent.toLowerCase().includes('cargo'));
+      cargoEl = labelCargo?.parentElement?.querySelector('select') || null;
+    }
+    const valorCargo = cargoEl ? cargoEl.value.trim() : '';
+
+
     const payload = {
       acao: modoEdicao ? 'editar_usuario' : 'criar_usuario',
       login: document.getElementById('usr-login').value.trim(),
       nome: document.getElementById('usr-nome').value.trim(),
-      cargo: cargoEl ? cargoEl.value.trim() : '',
+      cargo: valorCargo,
+      funcao: valorCargo,
       senha: document.getElementById('usr-senha').value,
       nivel_acesso: document.getElementById('usr-nivel').value,
       status: document.getElementById('usr-status').value,
@@ -412,12 +432,7 @@ function renderizarTabela(usuarios) {
     }
   }
 
-  function prepararEdicao(login) {
-
-    // Dentro de prepararEdicao(login):
-    const cargoEl = document.getElementById('usr-cargo') || document.getElementById('usuario-cargo');
-    if (cargoEl) cargoEl.value = usuario.cargo || '';
-
+function prepararEdicao(login) {
     const usuario = listaCache.find((u) => String(u.login).toLowerCase() === String(login).toLowerCase());
     if (!usuario) return;
 
@@ -430,8 +445,15 @@ function renderizarTabela(usuarios) {
 
     document.getElementById('usr-nome').value = usuario.nome || '';
 
-    const selectCargo = document.getElementById('usr-cargo');
-    if (selectCargo) selectCargo.value = usuario.cargo || '';
+    let cargoEl = document.getElementById('usr-cargo') || document.getElementById('usuario-cargo');
+    if (!cargoEl) {
+      const form = document.getElementById('usr-form');
+      const labels = Array.from(form?.querySelectorAll('label') || []);
+      const labelCargo = labels.find(l => l.textContent.toLowerCase().includes('cargo'));
+      cargoEl = labelCargo?.parentElement?.querySelector('select') || null;
+    }
+    if (cargoEl) cargoEl.value = usuario.cargo || usuario.Cargo || usuario.funcao || '';
+
 
     document.getElementById('usr-nivel').value = usuario.nivel_acesso || 'usuario';
     document.getElementById('usr-status').value = usuario.status || 'ativo';
@@ -448,6 +470,7 @@ function renderizarTabela(usuarios) {
     const contentArea = document.querySelector('.content-area');
     if (contentArea) contentArea.scrollTo({ top: 0, behavior: 'smooth' });
   }
+
 
 function resetarFormulario(recolher = false) {
     modoEdicao = false;

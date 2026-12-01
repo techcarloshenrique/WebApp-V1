@@ -237,7 +237,10 @@ const AlunosPage = (() => {
     const aluno = alunosPagina.at(indice);
     if (!aluno) return;
 
+    const rotaAtual = window.location.hash.replace('#', '').split('?').at(0) || 'alunos';
+
     const estadoLista = {
+      origemRota: rotaAtual,
       paginaAtual,
       itensPorPagina,
       totalRegistros,
@@ -251,8 +254,12 @@ const AlunosPage = (() => {
     sessionStorage.setItem('erp_alunos_estado_lista', JSON.stringify(estadoLista));
     sessionStorage.setItem('erp_ficha_aluno_dados', JSON.stringify(aluno));
     sessionStorage.setItem('erp_ficha_aluno_id', String(aluno.id || aluno.matricula || ''));
+    sessionStorage.setItem('erp_ficha_origem_rota', rotaAtual);
+
     window.location.hash = `#ficha-aluno?mat=${encodeURIComponent(aluno.matricula || '')}`;
   }
+
+
 
 
 

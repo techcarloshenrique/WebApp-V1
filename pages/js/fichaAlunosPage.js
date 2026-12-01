@@ -38,6 +38,13 @@ const FichaAlunoPage = (() => {
     ocorrenciasAluno = [];
     atendimentosAluno = [];
 
+    const btnVoltar = document.getElementById('btn-voltar-ficha');
+    const origem = sessionStorage.getItem('erp_ficha_origem_rota') || 'alunos';
+    if (btnVoltar) {
+      btnVoltar.textContent = origem === 'secretaria' ? '← Voltar para Secretaria' : '← Voltar para Alunos';
+    }
+
+
     const salvoRaw = sessionStorage.getItem('erp_ficha_aluno_dados');
     if (salvoRaw) {
       try {
@@ -250,6 +257,22 @@ const FichaAlunoPage = (() => {
     }
   }
 
+    function voltarParaLista() {
+    let rotaDestino = sessionStorage.getItem('erp_ficha_origem_rota') || 'alunos';
+    try {
+      const estadoRaw = sessionStorage.getItem('erp_alunos_estado_lista');
+      if (estadoRaw) {
+        const estado = JSON.parse(estadoRaw);
+        if (estado.origemRota) rotaDestino = estado.origemRota;
+      }
+    } catch (e) {}
+
+    sessionStorage.removeItem('erp_ficha_origem_rota');
+    window.location.hash = `#${rotaDestino}`;
+  }
+
+
+
   async function carregarModalExterno(idModal, caminhoArquivo) {
     let modal = document.getElementById(idModal);
     if (modal) return modal;
@@ -317,13 +340,8 @@ const FichaAlunoPage = (() => {
   }
 
   function abrirWhatsApp() {
-    if (!alunoAtual?.telefone) return;
-    if (typeof WhatsAppHelper !== 'undefined') {
-      WhatsAppHelper.enviar({ aluno: alunoAtual, tipo: 'geral', registrarAtendimento: true });
-      setTimeout(() => carregarAtendimentosDoAluno(alunoAtual), 1200);
-      return;
-    }
-    let fone = String(alunoAtual.telefone).replace(/\D/g, '');
+if (!alunoAtualFicha?.telefone) return;
+    let fone = String(alunoAtualFicha.telefone).replace(/\D/g, '');
     if (fone.length === 10 || fone.length === 11) fone = '55' + fone;
     window.open(`https://wa.me{fone}`, '_blank');
   }
@@ -796,7 +814,8 @@ const FichaAlunoPage = (() => {
     imprimirAtaAtendimento,
     abrirModalDeclaracao,
     fecharModalDeclaracao,
-    emitirDeclaracao
+    emitirDeclaracao,
+    voltarParaLista
   };
 })();
 

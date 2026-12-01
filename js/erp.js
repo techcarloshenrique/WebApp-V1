@@ -8,6 +8,7 @@ const REGRAS_FRONT = {
     'usuarios', 
     'escola', 
     'alunos',
+    'secretaria',
     'atendimentos',
     'frequencias',
     'ficha-aluno', 
@@ -151,6 +152,15 @@ const PAGINAS_ERP = {
     arquivo: '../pages/alunos.html',
     init: () => {
       if (typeof AlunosPage !== 'undefined') AlunosPage.init();
+    }
+  },
+
+  
+  secretaria: {
+    titulo: 'Secretaria',
+    arquivo: '../pages/secretaria.html',
+    init: () => {
+      if (typeof SecretariaPage !== 'undefined') SecretariaPage.init();
     }
   },
 
