@@ -207,7 +207,7 @@ const PAGINAS_ERP = {
 
   configuracoes: {
     titulo: 'Sistema / Configurações',
-    arquivo: '../pages/sistema-config.html',
+    arquivo: '../pages/configuracoes.html',
     init: () => {
       if (typeof SistemaConfigPage !== 'undefined') SistemaConfigPage.init();
     }

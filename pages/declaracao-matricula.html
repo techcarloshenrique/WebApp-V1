@@ -33,7 +33,14 @@
   <div id="decl-obs-wrap" class="obs-box" style="display:none;"><strong>Observações:</strong> <span id="decl-obs"></span></div>
   <div id="decl-local-data" class="local-data">-</div>
   <div class="signature-area"><div class="sig-box"><strong>Secretaria Escolar / Direção</strong><br><span id="decl-emissor" style="font-size:11px; color:#64748b;">Carimbo e Assinatura</span></div></div>
-  <div class="doc-footer">Documento emitido eletronicamente pelo NexusERP em <span id="doc-emissao-rodape">-</span> • Código: <span id="doc-codigo">-</span></div>
+  
+    <!-- Rodapé fixo na parte inferior da folha A4 -->
+  <div class="doc-footer" id="doc-footer-container" style="text-align: left;">
+    <div id="doc-footer-fallback" style="text-align: center;">
+      Documento emitido eletronicamente pelo NexusERP em <span id="doc-emissao-rodape">-</span> • Código de Controle: <span id="doc-codigo">-</span>
+    </div>
+  </div>
+
   <script>
     (function () {
       const raw = localStorage.getItem('erp_print_declaracao_payload');

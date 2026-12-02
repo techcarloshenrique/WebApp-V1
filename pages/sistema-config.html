@@ -1,108 +1,32 @@
-<div id="sistema-config-container">
-  <div class="erp-card">
-    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
-      <div>
-        <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Configurações de Processos do Sistema</h2>
-        <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Gerencie parâmetros de segurança, sincronização automática, listas padrão e rotinas de manutenção.</p>
-      </div>
-    </div>
-  </div>
-
-  <form id="form-sistema-config" onsubmit="SistemaConfigPage.salvar(event)">
-    <!-- Seção 1: Sessão, Segurança e Desempenho -->
-    <div class="erp-card">
-      <h3 style="margin:0 0 14px 0; font-size:1.05rem; color:var(--erp-primary);">1. Sessão, Sincronização e Desempenho</h3>
-      <div class="erp-grid-form" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));">
-        <div class="erp-field">
-          <label for="sys-tempo-sessao">Expiração do Token de Login (horas)</label>
-          <input type="number" id="sys-tempo-sessao" class="erp-input" min="1" max="72" value="8" required />
-        </div>
-
-        <div class="erp-field">
-          <label for="sys-sync-dash">Sincronização Silenciosa do Dashboard (seg)</label>
-          <select id="sys-sync-dash" class="erp-select">
-            <option value="0">Desativada (apenas manual)</option>
-            <option value="30">A cada 30 segundos</option>
-            <option value="60">A cada 60 segundos (Recomendado)</option>
-            <option value="120">A cada 2 minutos</option>
-          </select>
-        </div>
-
-        <div class="erp-field">
-          <label for="sys-itens-pagina">Registros por Página (Padrão)</label>
-          <select id="sys-itens-pagina" class="erp-select">
-            <option value="10">10 registros</option>
-            <option value="20">20 registros</option>
-            <option value="50">50 registros</option>
-          </select>
-        </div>
-
-        <div class="erp-field">
-          <label for="sys-modo-manutencao">Modo Manutenção (Bloquear não-admins)</label>
-          <select id="sys-modo-manutencao" class="erp-select">
-            <option value="Não">Não (Sistema Operacional)</option>
-            <option value="Sim">Sim (Acesso restrito a Admins)</option>
-          </select>
-        </div>
-      </div>
-    </div>
-
-    <!-- Seção 2: Regras Pedagógicas e Listas do Sistema -->
-    <div class="erp-card">
-      <h3 style="margin:0 0 14px 0; font-size:1.05rem; color:var(--erp-primary);">2. Regras de Ocorrências e Listas Padrão</h3>
-      <div class="erp-grid-form" style="grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));">
-        <div class="erp-field" style="grid-column: 1 / -1;">
-          <label for="sys-tipos-ocorrencia">Tipos de Ocorrência (separados por vírgula)</label>
-          <input type="text" id="sys-tipos-ocorrencia" class="erp-input" placeholder="Disciplinar, Pedagógica, Atraso, Uniforme..." />
-        </div>
-
-        <div class="erp-field">
-          <label for="sys-series">Séries / Anos Disponíveis (separados por vírgula)</label>
-          <input type="text" id="sys-series" class="erp-input" placeholder="1º Ano, 2º Ano, 3º Ano" />
-        </div>
-
-        <div class="erp-field">
-          <label for="sys-turnos">Turnos Ativos (separados por vírgula)</label>
-          <input type="text" id="sys-turnos" class="erp-input" placeholder="Manhã, Tarde, Noite, Integral" />
-        </div>
-
-        <div class="erp-field">
-          <label for="sys-notificar-grave">Exigir alerta ao registrar ocorrência Grave?</label>
-          <select id="sys-notificar-grave" class="erp-select">
-            <option value="Sim">Sim (Destacar pendência de contato)</option>
-            <option value="Não">Não</option>
-          </select>
-        </div>
-      </div>
-
-      <div style="display:flex; justify-content:flex-end; margin-top:18px; padding-top:14px; border-top:1px solid var(--erp-border);">
-        <button type="submit" class="erp-btn">Salvar Parâmetros do Sistema</button>
-      </div>
-    </div>
-  </form>
-
-  <!-- Seção 3: Ferramentas de Manutenção e Cache -->
-  <div class="erp-card">
-    <h3 style="margin:0 0 6px 0; font-size:1.05rem; color:#ef4444;">3. Manutenção de Dados e Cache</h3>
-    <p style="margin:0 0 16px 0; font-size:0.88rem; color:var(--erp-muted);">Execute limpezas periódicas para manter a planilha leve e rápida.</p>
-
-    <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:center;">
-      <button type="button" class="erp-btn secondary" onclick="SistemaConfigPage.limparCacheLocal()">
-        🧹 Limpar Cache Local do Navegador
-      </button>
-
-      <div style="display:flex; gap:8px; align-items:center;">
-        <select id="sys-dias-logs" class="erp-select" style="width:auto;">
-          <option value="30">Logs com +30 dias</option>
-          <option value="60">Logs com +60 dias</option>
-          <option value="90">Logs com +90 dias</option>
-          <option value="todos">Limpar TODOS os logs</option>
-        </select>
-
-        <button type="button" class="erp-btn danger" onclick="SistemaConfigPage.limparLogsServidor()">
-          🗑️ Limpar Logs Antigos
-        </button>
-      </div>
-    </div>
-  </div>
+<div class="erp-page-header" style="margin-bottom: 16px;">
+  <h2 style="margin: 0; font-size: 1.35rem; color: var(--erp-text);">Configurações do Sistema</h2>
+  <p style="margin: 4px 0 0 0; font-size: 0.88rem; color: var(--erp-muted);">
+    Gerencie os processos gerais do ERP e os parâmetros de emissão e impressão de relatórios.
+  </p>
 </div>
+
+<!-- Barra de Navegação entre Abas -->
+<div class="erp-tabs-nav" style="display: flex; gap: 8px; border-bottom: 1px solid var(--erp-border); margin-bottom: 20px;">
+  <button
+    type="button"
+    class="erp-tab-btn active"
+    data-tab="processos"
+    onclick="SistemaConfigPage.abrirAba('processos')"
+    style="padding: 10px 18px; border: none; border-bottom: 2.5px solid var(--erp-primary); background: transparent; color: var(--erp-primary); font-weight: 600; font-size: 0.92rem; cursor: pointer; transition: all 0.15s;"
+  >
+    ⚙️ Processos
+  </button>
+
+  <button
+    type="button"
+    class="erp-tab-btn"
+    data-tab="relatorios"
+    onclick="SistemaConfigPage.abrirAba('relatorios')"
+    style="padding: 10px 18px; border: none; border-bottom: 2.5px solid transparent; background: transparent; color: var(--erp-muted); font-weight: 600; font-size: 0.92rem; cursor: pointer; transition: all 0.15s;"
+  >
+    🖨️ Relatórios
+  </button>
+</div>
+
+<!-- Área onde a página externa da aba ativa será injetada -->
+<div id="cfg-tab-conteudo"></div>

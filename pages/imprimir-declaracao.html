@@ -149,8 +149,11 @@
     </div>
   </div>
 
-  <div class="doc-footer">
-    Documento emitido eletronicamente pelo NexusERP em <span id="doc-emissao-rodape">-</span> • Código de Controle: <span id="doc-codigo">-</span>
+  <!-- Rodapé fixo na parte inferior da folha A4 -->
+  <div class="doc-footer" id="doc-footer-container" style="text-align: left;">
+    <div id="doc-footer-fallback" style="text-align: center;">
+      Documento emitido eletronicamente pelo NexusERP em <span id="doc-emissao-rodape">-</span> • Código de Controle: <span id="doc-codigo">-</span>
+    </div>
   </div>
 
   <script>
@@ -163,6 +166,7 @@
       const tipo = payload.tipo || 'matricula';
       const obs = String(payload.observacao || '').trim();
       const emissor = payload.emissor || '';
+      const autenticacao = payload.autenticacao || null;
       const esc = payload.escola || JSON.parse(localStorage.getItem('erp_escola') || 'null');
 
       const agora = new Date();
@@ -189,7 +193,6 @@
         ].filter(Boolean);
         document.getElementById('esc-contato').innerHTML = partesContato.join(' &nbsp;•&nbsp; ');
 
-        // Tenta extrair Cidade - UF do endereço da escola
         const matchCidade = String(esc.endereco || '').match(/([A-Za-zÀ-ÿ\s]+-\s*[A-Z]{2})/);
         if (matchCidade) cidadeUf = matchCidade.at(1).trim();
 
@@ -235,8 +238,6 @@
       document.getElementById('decl-titulo').textContent = escolhido.titulo;
       document.getElementById('decl-corpo').innerHTML = escolhido.texto;
       document.getElementById('decl-local-data').textContent = `${cidadeUf}, ${dataExtenso}.`;
-      document.getElementById('doc-emissao-rodape').textContent = agora.toLocaleString('pt-BR');
-      document.getElementById('doc-codigo').textContent = 'DECL-' + agora.getTime().toString().slice(-6);
 
       if (emissor) {
         document.getElementById('decl-emissor').textContent = `Emitido por: ${emissor}`;
@@ -245,6 +246,24 @@
       if (obs) {
         document.getElementById('decl-obs-wrap').style.display = 'block';
         document.getElementById('decl-obs').textContent = obs;
+      }
+
+      // 3. Renderiza o Selo Oficial com QR Code no rodapé ou usa o fallback
+      const footerContainer = document.getElementById('doc-footer-container');
+      if (autenticacao && autenticacao.htmlRodape && footerContainer) {
+        footerContainer.style.borderTop = 'none';
+        footerContainer.style.paddingTop = '0';
+        footerContainer.innerHTML = autenticacao.htmlRodape;
+
+        const imgQr = footerContainer.querySelector('img');
+        if (imgQr && !imgQr.complete) {
+          imgQr.onload = () => setTimeout(() => window.print(), 200);
+          imgQr.onerror = () => setTimeout(() => window.print(), 200);
+          return;
+        }
+      } else {
+        document.getElementById('doc-emissao-rodape').textContent = agora.toLocaleString('pt-BR');
+        document.getElementById('doc-codigo').textContent = 'DECL-' + agora.getTime().toString().slice(-6);
       }
 
       setTimeout(() => window.print(), 300);

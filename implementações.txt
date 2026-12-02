@@ -20,3 +20,25 @@
 
 • Atalhos de Teclado Globais (Command Palette): Um menu rápido acionado por Ctrl + K para buscar qualquer aluno pelo nome ou matrícula de qualquer tela do sistema e abrir direto a Ficha Geral sem precisar navegar pelos menus.
 • Dashboard de Auditoria de Logs: Transformar a visualização de logs em uma tela com filtros por usuário, evento (LOGIN, EXCLUIR_ALUNO, etc.) e destaque visual para tentativas de login negadas ou acessos de IPs diferentes.
+
+
+
+5. Gestão e Revogação de Documentos Emitidos
+
+Agora que o sistema grava cada declaração e ficha na aba validacao_documentos, você pode criar uma aba ou sub-tela na Secretaria para gerenciar esse histórico.
+• Histórico de emissões: Tabela listando todos os códigos gerados, o aluno, o tipo de documento, a data e o usuário emissor.
+• Revogação rápida: Botão para alterar o status de VÁLIDO para REVOGADO caso uma declaração tenha sido emitida com erro, invalidando-a na hora na página pública.
+
+
+5. Painel de Indicadores Pedagógicos (Dashboard Avançado)
+
+Evoluir o dashboard.html com gráficos e alertas preventivos cruzando os dados que você já coleta nas abas.
+• Radar de evasão: Ranking automático dos alunos com maior índice de faltas no mês e status de quantos já receberam atendimento à família.
+• Mapa de ocorrências: Contagem de ocorrências por turma, turno e tipo (disciplinar, pedagógica, atraso) para orientar reuniões de conselho de classe.
+
+
+
+6. Dossiê Completo do Aluno (PDF Único)
+
+Um botão na Ficha do Estudante que reúne em um único documento A4 todas as informações consolidadas do aluno.
+• Visão 360º: Inclui dados cadastrais, resumo percentual de frequência, histórico de ocorrências e todas as atas de atendimento à família em ordem cronológica, ideal para encaminhamento ao Conselho Tutelar ou transferência.

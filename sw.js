@@ -1,4 +1,4 @@
-const CACHE_NAME = 'nexuserp-v1';
+const CACHE_NAME = 'nexuserp-v2';
 const ASSETS = [
   './pages/painel.html',
   './css/erp.css',
@@ -26,12 +26,22 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('fetch', (event) => {
   const url = new URL(event.request.url);
 
-  // Ignora métodos diferentes de GET, chamadas à API do Google Apps Script e domínios externos
+  // 1. Ignora métodos diferentes de GET, APIs do Google e qualquer domínio externo
   if (
     event.request.method !== 'GET' ||
-    url.hostname.includes('://google.com') ||
-    url.hostname.includes('://googleusercontent.com') ||
+    url.hostname.includes('google.com') ||
+    url.hostname.includes('googleusercontent.com') ||
     url.origin !== self.location.origin
+  ) {
+    return;
+  }
+
+  // 2. Nunca bloqueia páginas de impressão, validação pública ou telas de configuração
+  if (
+    url.pathname.includes('validacao.html') ||
+    url.pathname.includes('imprimir-') ||
+    url.pathname.includes('declaracao-') ||
+    url.pathname.includes('config-')
   ) {
     return;
   }
@@ -39,14 +49,15 @@ self.addEventListener('fetch', (event) => {
   event.respondWith(
     fetch(event.request)
       .then((response) => {
-        if (response && response.status === 200) {
+        if (response && response.status === 200 && response.type === 'basic') {
           const clone = response.clone();
           caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
         }
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(event.request);
+        // Ignora parâmetros de query (?v=123) ao buscar no cache offline
+        const cached = await caches.match(event.request, { ignoreSearch: true });
         if (cached) return cached;
 
         return new Response('Recurso indisponível offline.', {

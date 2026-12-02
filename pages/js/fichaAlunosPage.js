@@ -391,44 +391,28 @@ const FichaAlunoPage = (() => {
     sessionStorage.setItem('erp_ficha_aluno_dados', JSON.stringify(alunoAtual));
     preencherDadosCadastrais(alunoAtual);
   }
+
   async function imprimir() {
     if (!alunoAtual) return;
 
-    let dadosEscola = null;
-    try {
-      const cacheCfg = localStorage.getItem('erp_escola');
-      if (cacheCfg) {
-        dadosEscola = JSON.parse(cacheCfg);
-      } else {
-        const resCfg = await erpApiGet({ recurso: 'escola' });
-        if (resCfg && resCfg.success && resCfg.data) {
-          dadosEscola = resCfg.data;
-          localStorage.setItem('erp_escola', JSON.stringify(dadosEscola));
-        }
+    const serieTurma = [alunoAtual.serie, alunoAtual.turma ? `Turma ${alunoAtual.turma}` : '']
+      .filter(Boolean)
+      .join(' - ');
+
+    await ImpressaoManager.abrir('ficha_aluno', {
+      storageKey: 'erp_print_ficha_payload',
+      fallbackArquivo: 'imprimir-ficha-aluno.html',
+      nomeDocumento: 'Ficha Individual do Estudante',
+      titular: alunoAtual.nome,
+      matricula: alunoAtual.matricula || '',
+      detalhes: `${serieTurma || 'Sem turma'} | Total de ocorrências: ${ocorrenciasAluno.length}`,
+      payload: {
+        aluno: alunoAtual,
+        ocorrencias: ocorrenciasAluno
       }
-    } catch (e) {
-      dadosEscola = null;
-    }
-
-    localStorage.setItem('erp_print_ficha_payload', JSON.stringify({
-      aluno: alunoAtual,
-      ocorrencias: ocorrenciasAluno,
-      escola: dadosEscola
-    }));
-
-    const largura = window.screen.availWidth || 1280;
-    const altura = window.screen.availHeight || 800;
-    const janela = window.open(
-      '../pages/imprimir-ficha-aluno.html',
-      '_blank',
-      `width=${largura},height=${altura},top=0,left=0,scrollbars=yes,resizable=yes`
-    );
-
-    if (janela) {
-      janela.moveTo(0, 0);
-      janela.resizeTo(largura, altura);
-    }
+    });
   }
+
 
   async function carregarAtendimentosDoAluno(aluno) {
     if (!aluno || !aluno.matricula) return;
@@ -629,15 +613,6 @@ const FichaAlunoPage = (() => {
     }, 250);
   }
 
-
-  function fecharModalAtendimento() {
-    const modal = document.getElementById('modal-atendimento-familia');
-    if (modal) {
-      modal.classList.remove('show');
-      modal.style.display = 'none';
-    }
-  }
-
   async function salvarAtendimento(event) {
     event.preventDefault();
     if (!alunoAtual) return;
@@ -683,25 +658,24 @@ const FichaAlunoPage = (() => {
     if (atd) abrirModalAtendimento(atd);
   }
 
-  function imprimirAtaAtendimento(indice) {
+  async function imprimirAtaAtendimento(indice) {
     const atd = atendimentosAluno.at(Number(indice));
     if (!atd) return;
-    localStorage.setItem('erp_print_ata_payload', JSON.stringify({
-      atendimento: atd,
-      escola: JSON.parse(localStorage.getItem('erp_escola') || 'null')
-    }));
-    const largura = window.screen.availWidth || 1280;
-    const altura = window.screen.availHeight || 800;
-    const janela = window.open(
-      `../pages/imprimir-ata-atendimento.html?t=${Date.now()}`,
-      '_blank',
-      `width=${largura},height=${altura},top=0,left=0,scrollbars=yes,resizable=yes`
-    );
-    if (janela) {
-      janela.moveTo(0, 0);
-      janela.resizeTo(largura, altura);
-    }
+
+    await ImpressaoManager.abrir('ata_atendimento', {
+      storageKey: 'erp_print_ata_payload',
+      fallbackArquivo: 'imprimir-ata-atendimento.html',
+      nomeDocumento: 'Ata de Atendimento à Família',
+      titular: atd.aluno_nome || alunoAtual?.nome || 'Estudante',
+      matricula: atd.matricula || alunoAtual?.matricula || '',
+      detalhes: `Assunto: ${atd.assunto || '-'} | Responsável: ${atd.responsavel_atendido || '-'}`,
+      payload: {
+        atendimento: atd
+      }
+    });
   }
+
+
     function abrirModalDeclaracao() {
     if (!alunoAtual) return;
 
@@ -763,69 +737,68 @@ const FichaAlunoPage = (() => {
     const tipo = document.getElementById('decl-tipo-select')?.value || 'matricula';
     const observacao = document.getElementById('decl-obs-input')?.value.trim() || '';
 
-    let dadosEscola = null;
-    try {
-      const cacheCfg = localStorage.getItem('erp_escola');
-      if (cacheCfg) {
-        dadosEscola = JSON.parse(cacheCfg);
-      } else {
-        const resCfg = await erpApiGet({ recurso: 'escola' });
-        if (resCfg && resCfg.success && resCfg.data) {
-          dadosEscola = resCfg.data;
-          localStorage.setItem('erp_escola', JSON.stringify(dadosEscola));
-        }
-      }
-    } catch (e) {
-      dadosEscola = null;
-    }
+    // Fecha o modal imediatamente antes de iniciar o processo
+    fecharModalDeclaracao();
 
+    const mapaConfig = {
+      matricula: {
+        chave: 'decl_matricula',
+        nome: 'Declaração de Matrícula',
+        arquivo: 'declaracao-matricula.html'
+      },
+      frequencia: {
+        chave: 'decl_frequencia',
+        nome: 'Declaração de Frequência Escolar',
+        arquivo: 'declaracao-frequencia.html'
+      },
+      transferencia: {
+        chave: 'decl_transferencia',
+        nome: 'Declaração Provisória de Transferência',
+        arquivo: 'declaracao-transferencia.html'
+      },
+      conclusao: {
+        chave: 'decl_conclusao',
+        nome: 'Declaração de Conclusão',
+        arquivo: 'declaracao-conclusao.html'
+      }
+    };
+
+    const docCfg = mapaConfig[tipo] || mapaConfig.matricula;
     const emissorNome = (typeof USUARIO_ATUAL !== 'undefined' && USUARIO_ATUAL?.nome)
       ? `${USUARIO_ATUAL.nome}${USUARIO_ATUAL.cargo ? ' (' + USUARIO_ATUAL.cargo + ')' : ''}`
       : '';
 
-    localStorage.setItem('erp_print_declaracao_payload', JSON.stringify({
-      aluno: alunoAtual,
-      tipo,
-      observacao,
-      emissor: emissorNome,
-      escola: dadosEscola
-    }));
+    const detalhesDoc = observacao || `${alunoAtual.serie || ''} ${alunoAtual.turma ? 'Turma ' + alunoAtual.turma : ''}`.trim();
+
+    await ImpressaoManager.abrir(docCfg.chave, {
+      storageKey: 'erp_print_declaracao_payload',
+      fallbackArquivo: docCfg.arquivo,
+      nomeDocumento: docCfg.nome,
+      titular: alunoAtual.nome,
+      matricula: alunoAtual.matricula || '',
+      detalhes: detalhesDoc,
+      payload: {
+        aluno: alunoAtual,
+        tipo,
+        observacao,
+        emissor: emissorNome
+      }
+    });
 
     try {
       erpApiPost({
         acao: 'registrar_log',
         evento: 'EMITIR_DECLARACAO',
         status: 'SUCESSO',
-        detalhes: `Declaração (${tipo}) emitida para ${alunoAtual.nome} (Mat: ${alunoAtual.matricula || '-'})`
+        detalhes: `${docCfg.nome} emitida para ${alunoAtual.nome} (Mat: ${alunoAtual.matricula || '-'})`
       });
     } catch (e) {
       // Silencioso
     }
-
-    fecharModalDeclaracao();
-
-    const mapaArquivos = {
-      matricula: '../pages/declaracao-matricula.html',
-      frequencia: '../pages/declaracao-frequencia.html',
-      transferencia: '../pages/declaracao-transferencia.html',
-      conclusao: '../pages/declaracao-conclusao.html'
-    };
-
-    const arquivoDestino = mapaArquivos[tipo] || mapaArquivos.matricula;
-
-    const largura = window.screen.availWidth || 1280;
-    const altura = window.screen.availHeight || 800;
-    const janela = window.open(
-      `${arquivoDestino}?t=${Date.now()}`,
-      '_blank',
-      `width=${largura},height=${altura},top=0,left=0,scrollbars=yes,resizable=yes`
-    );
-
-    if (janela) {
-      janela.moveTo(0, 0);
-      janela.resizeTo(largura, altura);
-    }
   }
+
+
+
 
   return {
     init,

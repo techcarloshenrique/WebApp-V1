@@ -1,0 +1,121 @@
+<div class="erp-card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+    <div>
+      <h3 style="margin: 0; font-size: 1.08rem; color: var(--erp-text);">🖨️ Catálogo de Relatórios e Documentos de Impressão</h3>
+      <p style="margin: 4px 0 0 0; font-size: 0.85rem; color: var(--erp-muted);">
+        Configure o arquivo HTML, pasta padrão, validação por QR Code, formato da folha, papel timbrado e modelo de cabeçalho.
+      </p>
+    </div>
+    <button type="button" class="erp-btn" onclick="ConfigRelatoriosTab.abrirModal()">
+      + Novo Relatório
+    </button>
+  </div>
+
+  <div class="erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Nome do Relatório</th>
+          <th>Caminho / Arquivo HTML</th>
+          <th>Validação QR</th>
+          <th>Folha</th>
+          <th>Papel Timbrado</th>
+          <th>Cabeçalho</th>
+          <th style="text-align: right;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="cfg-relatorios-tbody">
+        <tr>
+          <td colspan="7" style="text-align: center; color: var(--erp-muted); padding: 20px;">
+            Carregando relatórios...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<!-- Modal de Cadastro / Edição de Relatório -->
+<div id="modal-config-relatorio" class="erp-modal" style="display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55); z-index: 9999; align-items: center; justify-content: center; padding: 16px;">
+  <div class="erp-card" style="width: 100%; max-width: 640px; margin: 0; max-height: 92vh; overflow-y: auto;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px;">
+      <h3 id="modal-cfg-rel-titulo" style="margin: 0; font-size: 1.15rem; color: var(--erp-text);">Configurar Relatório</h3>
+      <button type="button" onclick="ConfigRelatoriosTab.fecharModal()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--erp-muted);">✕</button>
+    </div>
+
+    <form id="form-config-relatorio" onsubmit="ConfigRelatoriosTab.salvar(event)">
+      <input type="hidden" id="cfg-rel-id" />
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+        <div class="erp-field">
+          <label for="cfg-rel-nome">Nome do Relatório *</label>
+          <input type="text" id="cfg-rel-nome" class="erp-input" placeholder="Ex: Declaração de Matrícula" required />
+        </div>
+        <div class="erp-field">
+          <label for="cfg-rel-chave">Chave do Sistema *</label>
+          <input type="text" id="cfg-rel-chave" class="erp-input" placeholder="Ex: decl_matricula" required />
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+        <div class="erp-field">
+          <label for="cfg-rel-pasta">Pasta Padrão *</label>
+          <input type="text" id="cfg-rel-pasta" class="erp-input" value="../pages/" placeholder="../pages/" required />
+        </div>
+        <div class="erp-field">
+          <label for="cfg-rel-arquivo">Nome do Arquivo HTML *</label>
+          <input type="text" id="cfg-rel-arquivo" class="erp-input" placeholder="Ex: declaracao-matricula.html" required />
+        </div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px;">
+        <div class="erp-field">
+          <label for="cfg-rel-folha">Modelo de Folha de Impressão</label>
+          <select id="cfg-rel-folha" class="erp-select">
+            <option value="A4_RETRATO">A4 — Retrato (Vertical)</option>
+            <option value="A4_PAISAGEM">A4 — Paisagem (Horizontal)</option>
+            <option value="A5_RETRATO">A5 — Meia Folha (Retrato)</option>
+            <option value="A5_PAISAGEM">A5 — Meia Folha (Paisagem)</option>
+            <option value="TERMICA_80MM">Bobina Térmica 80mm</option>
+          </select>
+        </div>
+
+        <div class="erp-field">
+          <label for="cfg-rel-cabecalho">Modelo de Cabeçalho</label>
+          <select id="cfg-rel-cabecalho" class="erp-select" onchange="ConfigRelatoriosTab.atualizarPreviewCabecalho(true)">
+            <option value="ESCOLA_PADRAO">Usar Cabeçalho da Aba "Escola" (Padrão)</option>
+            <option value="CAB_SECRETARIA_EDUCACAO">Secretaria Municipal de Educação + Escola</option>
+            <option value="CAB_OFICIAL_BRASAO">Cabeçalho Oficial com Brasão Centralizado</option>
+            <option value="CAB_MINIMALISTA">Cabeçalho Compacto / Minimalista</option>
+            <option value="SEM_CABECALHO">Sem Cabeçalho</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Caixa de Pré-visualização do Cabeçalho -->
+      <div style="margin-bottom: 16px;">
+        <span style="display: block; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; color: var(--erp-muted); margin-bottom: 6px;">
+          Prévia do Cabeçalho na Folha
+        </span>
+        <div id="cfg-rel-preview-box" style="background: #ffffff; color: #1e293b; border: 1px solid #cbd5e1; border-radius: 8px; padding: 14px; box-shadow: inset 0 1px 2px rgba(0,0,0,0.04);"></div>
+      </div>
+
+      <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 20px; background: var(--erp-control-bg); padding: 12px 14px; border-radius: 8px; border: 1px solid var(--erp-border);">
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--erp-text);">
+          <input type="checkbox" id="cfg-rel-validacao" checked style="width: 16px; height: 16px;" />
+          <span>Gerar Validação (QR Code + Hash)</span>
+        </label>
+
+        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-size: 0.9rem; font-weight: 500; color: var(--erp-text);">
+          <input type="checkbox" id="cfg-rel-timbrado" style="width: 16px; height: 16px;" onchange="ConfigRelatoriosTab.aoAlternarTimbrado(this)" />
+          <span>Papel Timbrado (Ocultar Cabeçalho)</span>
+        </label>
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="erp-btn secondary" onclick="ConfigRelatoriosTab.fecharModal()">Cancelar</button>
+        <button type="submit" class="erp-btn">💾 Salvar Relatório</button>
+      </div>
+    </form>
+  </div>
+</div>
