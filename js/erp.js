@@ -17,9 +17,19 @@ const REGRAS_FRONT = {
     'rel1', 
     'logs', 
     'perfil', 
-    'configuracoes'
+    'configuracoes',
+    'documentos'
   ],
-  editor: ['dashboard', 'ocorrencias', 'alunos', 'escola', 'atendimentos', 'ficha-aluno', 'perfil'],
+  editor: [
+    'dashboard', 
+    'ocorrencias', 
+    'alunos', 
+    'escola', 
+    'atendimentos', 
+    'ficha-aluno', 
+    'perfil', 
+    'documentos'
+  ],
   usuario: ['dashboard', 'perfil']
 };
 
@@ -72,24 +82,78 @@ function aplicarPermissoesMenu(usuarioLogado = USUARIO_ATUAL) {
   });
 }
 
+let SESSAO_EXPIRADA_TRAVA = false;
+
+function encerrarPorSessaoExpirada(mensagem = 'Sua sessão expirou. Faça login novamente.') {
+  if (SESSAO_EXPIRADA_TRAVA) return;
+  SESSAO_EXPIRADA_TRAVA = true;
+
+  if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
+
+  if (typeof ModalAlert !== 'undefined' && typeof ModalAlert.erro === 'function') {
+    ModalAlert.erro('Sessão Expirada', mensagem).finally(() => {
+      if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.sair === 'function') {
+        AuthGuard.sair();
+      } else {
+        window.location.href = '../index.html';
+      }
+    });
+  } else if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.sair === 'function') {
+    AuthGuard.sair();
+  } else {
+    window.location.href = '../index.html';
+  }
+}
+
 function obterTokenSessao() {
-  const sessao = AuthGuard.obterUsuario() || USUARIO_ATUAL;
-  return sessao?.token || '';
+  const sessao = (typeof AuthGuard !== 'undefined' && AuthGuard.obterUsuario)
+    ? (AuthGuard.obterUsuario() || USUARIO_ATUAL)
+    : USUARIO_ATUAL;
+
+  if (!sessao || !sessao.token) return '';
+
+  if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.sessaoExpirada === 'function') {
+    if (AuthGuard.sessaoExpirada(sessao)) return '';
+  }
+
+  return String(sessao.token).trim();
 }
 
 async function tratarRespostaAuth(resJson) {
   if (resJson && resJson.authError) {
-    await ModalAlert.erro('Sessão Expirada', resJson.error || 'Seu token expirou. Faça login novamente.');
-    AuthGuard.sair();
+    if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.encerrarPorExpiracao === 'function') {
+      AuthGuard.encerrarPorExpiracao(resJson.error || 'Seu token expirou. Faça login novamente.');
+    } else {
+      await ModalAlert.erro('Sessão Expirada', resJson.error || 'Seu token expirou. Faça login novamente.');
+      AuthGuard.sair();
+    }
     return false;
   }
+
+  // Se o servidor renovou o token_expira, sincroniza no localStorage
+  if (resJson && resJson.token_expira && typeof AuthGuard !== 'undefined' && AuthGuard.estenderExpiracaoServidor) {
+    AuthGuard.estenderExpiracaoServidor(resJson.token_expira);
+  }
+
   return true;
 }
 
+
 async function erpApiGet(params = {}) {
-  const url = new URL(API_URL);
+  if (typeof AuthGuard !== 'undefined' && AuthGuard.estaEncerrando && AuthGuard.estaEncerrando()) {
+    return { success: false, authError: true, error: 'Sessão encerrada.' };
+  }
+
   const token = obterTokenSessao();
-  if (token) url.searchParams.append('token', token);
+  if (!token) {
+    if (typeof AuthGuard !== 'undefined' && AuthGuard.encerrarPorExpiracao) {
+      AuthGuard.encerrarPorExpiracao('Sua sessão expirou. Faça login novamente.');
+    }
+    return { success: false, authError: true, error: 'Token ausente ou expirado.' };
+  }
+
+  const url = new URL(API_URL);
+  url.searchParams.append('token', token);
 
   Object.entries(params).forEach(([k, v]) => {
     if (v !== undefined && v !== null) url.searchParams.append(k, v);
@@ -97,7 +161,9 @@ async function erpApiGet(params = {}) {
 
   const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
   const json = await res.json();
-  await tratarRespostaAuth(json);
+
+  const autenticado = await tratarRespostaAuth(json);
+  if (!autenticado) return json;
 
   if (json.accessDenied) {
     await ModalAlert.erro('Acesso Negado', json.error || 'Você não tem permissão para acessar este módulo.');
@@ -108,17 +174,35 @@ async function erpApiGet(params = {}) {
 }
 
 async function erpApiPost(payload = {}) {
-  const token = obterTokenSessao();
-  const body = { ...(token && { token }), ...payload };
+  const acao = String(payload.acao || '');
+
+  if (acao !== 'login' && acao !== 'logout') {
+    if (typeof AuthGuard !== 'undefined' && AuthGuard.estaEncerrando && AuthGuard.estaEncerrando()) {
+      return { success: false, authError: true, error: 'Sessão encerrada.' };
+    }
+
+    const token = obterTokenSessao();
+    if (!token) {
+      if (typeof AuthGuard !== 'undefined' && AuthGuard.encerrarPorExpiracao) {
+        AuthGuard.encerrarPorExpiracao('Sua sessão expirou. Faça login novamente.');
+      }
+      return { success: false, authError: true, error: 'Token ausente ou expirado.' };
+    }
+
+    payload = { token, ...payload };
+  }
 
   const res = await fetch(API_URL, {
     method: 'POST',
     redirect: 'follow',
     headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(body)
+    body: JSON.stringify(payload)
   });
   const json = await res.json();
-  await tratarRespostaAuth(json);
+
+  if (acao !== 'login' && acao !== 'logout') {
+    await tratarRespostaAuth(json);
+  }
   return json;
 }
 
@@ -221,15 +305,15 @@ const PAGINAS_ERP = {
     }
   },
 
-  relatorios: {
+  documentos: {
     titulo: 'Relatórios',
-    arquivo: '../pages/relatorios.html',
+    arquivo: '../pages/documentos.html',
     init: () => {
-      if (typeof FrequenciaPage !== 'undefined') FrequenciaPage.init();
+      if (typeof DocumentosEmitidosPage !== 'undefined') DocumentosEmitidosPage.init();
     }
   },
 
-    frequencia: {
+  frequencia: {
     titulo: 'Controle de Frequência',
     arquivo: '../pages/frequencia.html',
     init: () => {
@@ -263,7 +347,10 @@ const PAGINAS_ERP = {
 };
 
 function iniciarSistemaERP() {
-  if (typeof USUARIO_ATUAL === 'undefined' || !USUARIO_ATUAL) return;
+  if (typeof USUARIO_ATUAL === 'undefined' || !USUARIO_ATUAL || !obterTokenSessao()) {
+    encerrarPorSessaoExpirada('Sua sessão expirou. Redirecionando para o login...');
+    return;
+  }
 
   aplicarPermissoesMenu(USUARIO_ATUAL);
   if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.aplicarPermissoesVisuais === 'function') {

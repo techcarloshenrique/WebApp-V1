@@ -27,14 +27,44 @@ window.ConfigRelatoriosTab = window.ConfigRelatoriosTab || (() => {
       .replace(/'/g, '&#39;');
   }
 
+  let jaCarregouNestaSessao = false;
+
   async function init() {
-    await carregar();
+    await carregar(false);
   }
 
-  async function carregar() {
+  /**
+   * Carrega os relatórios do cache no primeiro acesso ou força busca na API
+   * @param {boolean} forcarAtualizacao - true quando o usuário clica em "Atualizar" ou salva/exclui
+   */
+  async function carregar(forcarAtualizacao = false) {
     const tbody = document.getElementById('cfg-relatorios-tbody');
     if (!tbody) return;
 
+    // 1. Se não for atualização forçada, tenta usar o cache em memória ou localStorage
+    if (!forcarAtualizacao) {
+      if (jaCarregouNestaSessao && listaRelatorios.length > 0) {
+        renderizarTabela();
+        return;
+      }
+
+      try {
+        const cacheLocal = localStorage.getItem('erp_config_relatorios');
+        if (cacheLocal) {
+          const parsed = JSON.parse(cacheLocal);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            listaRelatorios = parsed;
+            jaCarregouNestaSessao = true;
+            renderizarTabela();
+            return;
+          }
+        }
+      } catch (e) {
+        // Segue para busca na API se o cache estiver inválido
+      }
+    }
+
+    // 2. Busca na API (primeiro carregamento sem cache ou clique em "Atualizar")
     if (typeof TableSkeleton !== 'undefined') {
       TableSkeleton.render('cfg-relatorios-tbody', 4, ['text', 'text', 'badge', 'short', 'badge', 'short', 'actions']);
     }
@@ -47,12 +77,18 @@ window.ConfigRelatoriosTab = window.ConfigRelatoriosTab || (() => {
       }
 
       listaRelatorios = Array.isArray(res.data) ? res.data : [];
+      jaCarregouNestaSessao = true;
       localStorage.setItem('erp_config_relatorios', JSON.stringify(listaRelatorios));
       renderizarTabela();
+
+      if (forcarAtualizacao && typeof Toast !== 'undefined') {
+        Toast.sucesso('Atualizado', 'Lista de relatórios sincronizada com a planilha.');
+      }
     } catch (err) {
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#ef4444;">Falha de comunicação com o servidor.</td></tr>';
     }
   }
+
 
   function renderizarTabela() {
     const tbody = document.getElementById('cfg-relatorios-tbody');
@@ -276,6 +312,42 @@ window.ConfigRelatoriosTab = window.ConfigRelatoriosTab || (() => {
     atualizarPreviewCabecalho(true);
   }
 
+  async function atualizarComBotao(btn) {
+    const botaoEl = btn || document.getElementById('btn-atualizar-relatorios');
+
+    // Se o ButtonManager usar o padrão executar(botao, asyncFn, textoLoading)
+    if (typeof ButtonManager !== 'undefined' && typeof ButtonManager.executar === 'function') {
+      await ButtonManager.executar(
+        botaoEl,
+        async () => {
+          await carregar(true);
+        },
+        'Atualizando...'
+      );
+      return;
+    }
+
+    // Se o ButtonManager usar o padrão setLoading / reset (ou loading / restore)
+    if (typeof ButtonManager !== 'undefined' && typeof ButtonManager.setLoading === 'function') {
+      ButtonManager.setLoading(botaoEl, 'Atualizando...');
+      try {
+        await carregar(true);
+      } finally {
+        ButtonManager.reset(botaoEl);
+      }
+      return;
+    }
+
+    // Fallback seguro caso a assinatura do ButtonManager seja diferente
+    if (botaoEl) botaoEl.disabled = true;
+    try {
+      await carregar(true);
+    } finally {
+      if (botaoEl) botaoEl.disabled = false;
+    }
+  }
+
+
   async function abrirModal(rel = null) {
     const modal = document.getElementById('modal-config-relatorio');
     if (!modal) return;
@@ -353,7 +425,7 @@ window.ConfigRelatoriosTab = window.ConfigRelatoriosTab || (() => {
 
       if (res && res.success) {
         if (typeof Toast !== 'undefined') Toast.sucesso('Salvo', res.message || 'Relatório configurado com sucesso.');
-        await carregar();
+        await carregar(true);
       } else if (typeof ModalAlert !== 'undefined') {
         await ModalAlert.erro('Erro ao Salvar', res?.error || 'Não foi possível salvar a configuração.');
       }
@@ -381,7 +453,7 @@ window.ConfigRelatoriosTab = window.ConfigRelatoriosTab || (() => {
 
       if (res && res.success) {
         if (typeof Toast !== 'undefined') Toast.sucesso('Removido', res.message || 'Configuração removida.');
-        await carregar();
+        await carregar(true);
       } else if (typeof ModalAlert !== 'undefined') {
         await ModalAlert.erro('Erro', res?.error || 'Falha ao excluir.');
       }
@@ -402,6 +474,7 @@ window.ConfigRelatoriosTab = window.ConfigRelatoriosTab || (() => {
     salvar,
     excluir,
     aoAlternarTimbrado,
-    atualizarPreviewCabecalho
+    atualizarPreviewCabecalho,
+    atualizarComBotao
   };
 })();

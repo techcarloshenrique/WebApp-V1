@@ -41,7 +41,8 @@ self.addEventListener('fetch', (event) => {
     url.pathname.includes('validacao.html') ||
     url.pathname.includes('imprimir-') ||
     url.pathname.includes('declaracao-') ||
-    url.pathname.includes('config-')
+    url.pathname.includes('config-') ||
+    url.pathname.includes('modal-')
   ) {
     return;
   }

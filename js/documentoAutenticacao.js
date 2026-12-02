@@ -297,6 +297,18 @@ const DocumentoAutenticacao = (() => {
         return null;
       }
 
+      // Invalida o cache da tela de Documentos Emitidos para exibir a nova emissão imediatamente
+      try {
+        localStorage.removeItem('erp_docs_emitidos_cache');
+        Object.keys(sessionStorage).forEach((chave) => {
+          if (chave.startsWith('erp_docs_emitidos_srv_')) {
+            sessionStorage.removeItem(chave);
+          }
+        });
+      } catch (e) {
+        // Silencioso caso o storage esteja bloqueado
+      }
+
       const urlValidacao = `${window.location.origin}/public/validacao.html?cod=${encodeURIComponent(res.codigo)}`;
       const qrCodeTableHtml = QrSvgGenerator.toHtmlTable(urlValidacao);
 
@@ -328,6 +340,8 @@ const DocumentoAutenticacao = (() => {
       return null;
     }
   }
+
+
 
   return {
     gerarSelo

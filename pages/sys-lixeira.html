@@ -1,0 +1,70 @@
+<div class="erp-card" style="padding: 20px;">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 18px;">
+    <div>
+      <h3 style="margin: 0; font-size: 1.1rem;">🗑️ Quarentena &amp; Lixeira de Registros</h3>
+      <p style="margin: 4px 0 0; font-size: 0.85rem; color: var(--erp-muted);">
+        Registros excluídos ficam retidos aqui com auditoria e podem ser restaurados com 1 clique.
+      </p>
+    </div>
+
+    <button type="button" id="btn-atualizar-lixeira" class="erp-btn secondary" onclick="ConfigLixeiraTab.atualizarComBotao(this)">
+        ↻ Atualizar
+    </button>
+  </div>
+
+  <!-- Filtros -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin-bottom: 16px;">
+    <div>
+      <label class="erp-label">Buscar registro</label>
+      <input type="text" id="lixeira-busca" class="erp-input" placeholder="Nome, matrícula, código ou usuário..." />
+    </div>
+
+    <div>
+      <label class="erp-label">Tipo de Registro</label>
+      <select id="lixeira-filtro-entidade" class="erp-input">
+        <option value="">Todos os tipos</option>
+        <option value="Aluno">Alunos</option>
+        <option value="Ocorrência">Ocorrências</option>
+        <option value="Usuário">Usuários</option>
+        <option value="Relatório">Relatórios</option>
+      </select>
+
+    </div>
+
+    <div>
+      <label class="erp-label">Situação</label>
+      <select id="lixeira-filtro-status" class="erp-input">
+        <option value="quarentena">Em Quarentena (Excluídos)</option>
+        <option value="restaurado">Já Restaurados</option>
+        <option value="todos">Todos os Registros</option>
+      </select>
+    </div>
+  </div>
+
+  <!-- Tabela -->
+  <div class="erp-table-responsive">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Tipo</th>
+          <th>Identificação do Registro</th>
+          <th>Motivo da Exclusão</th>
+          <th>Excluído por</th>
+          <th>Data / Hora</th>
+          <th>Status</th>
+          <th style="text-align: right;">Ações</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-lixeira"></tbody>
+    </table>
+  </div>
+
+  <!-- Paginação -->
+  <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 16px; flex-wrap: wrap; gap: 10px;">
+    <span id="lixeira-info-paginacao" style="font-size: 0.85rem; color: var(--erp-muted);">0 registros</span>
+    <div style="display: flex; gap: 8px;">
+      <button type="button" id="btn-lixeira-ant" class="erp-btn erp-btn-secondary" disabled>Anterior</button>
+      <button type="button" id="btn-lixeira-prox" class="erp-btn erp-btn-secondary" disabled>Próxima</button>
+    </div>
+  </div>
+</div>

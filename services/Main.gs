@@ -137,6 +137,19 @@ function dispararWhatsAppMetaCloud(dadosOcorrencia, telefone, contexto = {}) {
 
 // ==================== GET ====================
 function doGet(e) {
+
+    const recurso = e?.parameter?.recurso || 'usuarios';
+
+    // 1. Rota PÚBLICA para validação de documentos (sem exigir token de login)
+    if (recurso === 'validar_documento') {
+      try {
+        const resultado = ValidacaoDocumentosService.consultar(e?.parameter?.codigo);
+        return jsonResponse({ success: true, ...resultado });
+      } catch (err) {
+        return jsonResponse({ success: false, error: err.message });
+      }
+    }
+
   const tokenRecebido = e?.parameter?.token || '';
   const usuarioToken = obterUsuarioAutenticado(e);
 
@@ -154,7 +167,17 @@ function doGet(e) {
       return jsonResponse({ success: true, data: escola });
     }
 
+    if (recurso === 'config_relatorios') {
+      return jsonResponse({ success: true, ...ConfigRelatoriosService.listar() });
+    }
 
+    if (recurso === 'documentos_emitidos') {
+      const resultado = ValidacaoDocumentosService.listar({
+        busca: e?.parameter?.busca,
+        status: e?.parameter?.status
+      });
+      return jsonResponse({ success: true, ...resultado });
+    }
 
 
     if (recurso === 'logs') {
@@ -335,6 +358,27 @@ function doPost(e) {
 
       case 'excluir_ocorrencia':
         return jsonResponse({ success: true, ...OcorrenciasService.excluir(body.id, usuarioToken.login, tokenRecebido) });
+      
+      case 'registrar_validacao_documento':
+        return jsonResponse({ success: true, ...ValidacaoDocumentosService.registrar(body, usuarioToken.login, tokenRecebido) });
+
+      case 'revogar_documento':
+        return jsonResponse({
+          success: true,
+          ...ValidacaoDocumentosService.revogar(body.codigo, body.motivo, usuarioToken.login, tokenRecebido)
+      });
+
+
+      case 'criar_config_relatorio':
+        return jsonResponse({ success: true, ...ConfigRelatoriosService.criar(body, usuarioToken.login, tokenRecebido) });
+
+      case 'editar_config_relatorio':
+        return jsonResponse({ success: true, ...ConfigRelatoriosService.editar(body, usuarioToken.login, tokenRecebido) });
+
+      case 'excluir_config_relatorio':
+        return jsonResponse({ success: true, ...ConfigRelatoriosService.excluir(body.id, usuarioToken.login, tokenRecebido) });
+
+
       case 'salvar_dados_escola':
         if (!usuarioTemPermissao(usuarioToken, 'telas', 'escola')) {
           LogsService.registrar(usuarioToken.login, 'SALVAR_DADOS_ESCOLA', 'NEGADO', 'Sem permissão para alterar dados da escola', tokenRecebido);

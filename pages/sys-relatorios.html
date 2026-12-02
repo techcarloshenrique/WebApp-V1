@@ -6,9 +6,15 @@
         Configure o arquivo HTML, pasta padrão, validação por QR Code, formato da folha, papel timbrado e modelo de cabeçalho.
       </p>
     </div>
-    <button type="button" class="erp-btn" onclick="ConfigRelatoriosTab.abrirModal()">
-      + Novo Relatório
-    </button>
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <button type="button" id="btn-atualizar-relatorios" class="erp-btn secondary" onclick="ConfigRelatoriosTab.atualizarComBotao(this)">
+        ↻ Atualizar
+      </button>
+      <button type="button" class="erp-btn" onclick="ConfigRelatoriosTab.abrirModal()">
+        + Novo Relatório
+      </button>
+    </div>
+
   </div>
 
   <div class="erp-table-wrap">

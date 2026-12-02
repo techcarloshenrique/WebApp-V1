@@ -1,4 +1,4 @@
-// Conteúdo completo e limpo do authGuard.js
+// Conteúdo completo e sincronizado do authGuard.js
 const AuthGuard = (() => {
   const STORAGE_KEY = 'usuario_logado';
   const LOGIN_PAGE = '../index.html';
@@ -6,6 +6,7 @@ const AuthGuard = (() => {
   const TEMPO_EXPIRACAO_MS = TEMPO_EXPIRACAO_MINUTOS * 60 * 1000;
 
   let intervaloVerificacao = null;
+  let jaEncerrando = false;
 
   function obterSessao() {
     try {
@@ -18,26 +19,64 @@ const AuthGuard = (() => {
   }
 
   function sessaoExpirada(sessao) {
-    if (!sessao || !sessao.ultimoAcesso) return true;
-    return Date.now() - sessao.ultimoAcesso > TEMPO_EXPIRACAO_MS;
+    if (!sessao || !sessao.token) return true;
+
+    const agora = Date.now();
+
+    // 1. Verifica a expiração oficial do token gerada pelo UsuariosService (em ms)
+    const expServidor = Number(sessao.token_expira || 0);
+    if (expServidor > 0 && agora >= expServidor) {
+      return true;
+    }
+
+    // 2. Verifica inatividade local
+    if (!sessao.ultimoAcesso || (agora - sessao.ultimoAcesso > TEMPO_EXPIRACAO_MS)) {
+      return true;
+    }
+
+    return false;
   }
 
   function renovarAtividade() {
+    if (jaEncerrando) return;
     const sessao = obterSessao();
     if (!sessao) return;
+
     if (sessaoExpirada(sessao)) {
-      encerrarPorExpiracao();
+      encerrarPorExpiracao('Sua sessão expirou. Faça login novamente.');
       return;
     }
+
     sessao.ultimoAcesso = Date.now();
     localStorage.setItem(STORAGE_KEY, JSON.stringify(sessao));
   }
 
-  function encerrarPorExpiracao() {
+  function estenderExpiracaoServidor(novoTokenExpira) {
+    if (!novoTokenExpira) return;
+    const sessao = obterSessao();
+    if (!sessao) return;
+    sessao.token_expira = Number(novoTokenExpira);
+    sessao.ultimoAcesso = Date.now();
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(sessao));
+  }
+
+  function encerrarPorExpiracao(mensagem = 'Sua sessão expirou. Faça login novamente.') {
+    if (jaEncerrando) return;
+    jaEncerrando = true;
+
     if (intervaloVerificacao) clearInterval(intervaloVerificacao);
     localStorage.removeItem(STORAGE_KEY);
-    alert('Sua sessão expirou por inatividade. Faça login novamente.');
-    window.location.replace(LOGIN_PAGE);
+
+    if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
+
+    if (typeof ModalAlert !== 'undefined' && typeof ModalAlert.erro === 'function') {
+      ModalAlert.erro('Sessão Expirada', mensagem).finally(() => {
+        window.location.replace(LOGIN_PAGE);
+      });
+    } else {
+      alert(mensagem);
+      window.location.replace(LOGIN_PAGE);
+    }
   }
 
   function iniciarMonitoramento() {
@@ -48,9 +87,9 @@ const AuthGuard = (() => {
     intervaloVerificacao = setInterval(() => {
       const sessao = obterSessao();
       if (!sessao || sessaoExpirada(sessao)) {
-        encerrarPorExpiracao();
+        encerrarPorExpiracao('Sua sessão expirou. Faça login novamente.');
       }
-    }, 30000);
+    }, 15000);
   }
 
   function proteger(niveisPermitidos = [], paginaFallback = '') {
@@ -96,14 +135,23 @@ const AuthGuard = (() => {
   }
 
   function sair() {
+    jaEncerrando = true;
     if (intervaloVerificacao) clearInterval(intervaloVerificacao);
     localStorage.removeItem(STORAGE_KEY);
     window.location.replace(LOGIN_PAGE);
   }
 
+  function estaEncerrando() {
+    return jaEncerrando;
+  }
+
   return {
     proteger,
     obterUsuario: obterSessao,
+    sessaoExpirada,
+    estenderExpiracaoServidor,
+    encerrarPorExpiracao,
+    estaEncerrando,
     aplicarPermissoesVisuais,
     sair
   };

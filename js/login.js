@@ -173,15 +173,18 @@ window.addEventListener('DOMContentLoaded', () => {
     const salvo = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
     if (!salvo || !salvo.ultimoAcesso || !salvo.token) return;
 
-    const tempoPassado = Date.now() - salvo.ultimoAcesso;
+    const agora = Date.now();
+    const tempoPassado = agora - salvo.ultimoAcesso;
     const limiteMs = TEMPO_EXPIRACAO_MINUTOS * 60 * 1000;
+    const expServidor = Number(salvo.token_expira || 0);
 
-    if (tempoPassado > limiteMs) {
+    // Verifica tanto a inatividade local quanto a validade oficial do token no servidor
+    if (tempoPassado > limiteMs || (expServidor > 0 && agora >= expServidor)) {
       localStorage.removeItem(STORAGE_KEY);
       return;
     }
 
-    salvo.ultimoAcesso = Date.now();
+    salvo.ultimoAcesso = agora;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(salvo));
 
     if (REDIRECT_URL) {
