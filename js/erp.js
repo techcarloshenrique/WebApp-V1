@@ -18,6 +18,7 @@ const REGRAS_FRONT = {
     'logs', 
     'perfil', 
     'configuracoes',
+    'auditoria',
     'documentos'
   ],
   editor: [
@@ -32,6 +33,63 @@ const REGRAS_FRONT = {
   ],
   usuario: ['dashboard', 'perfil']
 };
+
+  // Mapa de Lazy Loading: relaciona cada página HTML aos seus scripts e inicializador
+  const ROTAS_MODULOS = {
+    'sistema-config': {
+      scripts: ['../js/sistema-config.js'],
+      init: () => window.SistemaConfigPage?.init()
+    },
+    'documentos-emitidos': {
+      scripts: ['../js/documentoAutenticacao.js', '../js/documentosEmitidosPage.js'],
+      init: () => window.DocumentosEmitidosPage?.init()
+    },
+    'logs': {
+      scripts: ['../js/logsPage.js'],
+      init: () => window.LogsPage?.init()
+    },
+    'alunos': {
+      scripts: ['../js/dossieAlunoManager.js', '../js/alunosPage.js'],
+      init: () => window.AlunosPage?.init()
+    },
+    'ocorrencias': {
+      scripts: ['../js/documentoAutenticacao.js', '../js/ocorrenciasPage.js'],
+      init: () => window.OcorrenciasPage?.init()
+    },
+    'usuarios': {
+      scripts: ['../js/usuariosPage.js'],
+      init: () => window.UsuariosPage?.init()
+    }
+    // Adicione aqui outras rotas do seu menu lateral seguindo o mesmo padrão
+  };
+
+  /**
+   * Normaliza o nome da rota (ex: 'pages/sistema-config.html?tab=1' -> 'sistema-config')
+   * e baixa seus scripts sob demanda antes de inicializar
+   */
+  async function prepararModuloDaPagina(caminhoPagina) {
+    const chaveRota = String(caminhoPagina || '')
+      .split('?')[0]
+      .split('/')
+      .pop()
+      .replace(/\.html$/i, '')
+      .trim()
+      .toLowerCase();
+
+    const configRota = ROTAS_MODULOS[chaveRota];
+    if (!configRota) return false;
+
+    if (Array.isArray(configRota.scripts) && configRota.scripts.length > 0 && window.ScriptLoader) {
+      await ScriptLoader.carregarSequencia(configRota.scripts, { versao: '4' });
+    }
+
+    if (typeof configRota.init === 'function') {
+      configRota.init();
+    }
+
+    return true;
+  }
+
 
 const LoadingOverlay = {
   mostrar(texto = 'Processando...') {
@@ -209,15 +267,17 @@ async function erpApiPost(payload = {}) {
 const PAGINAS_ERP = {
   dashboard: {
     titulo: 'Início / Dashboard',
-     arquivo: '../pages/dashboard.html',
-      init: () => {
-        if (typeof dashboardPage !== 'undefined') dashboardPage.init();
-      }
+    arquivo: '../pages/dashboard.html',
+    scripts: ['js/dashboardPage.js'],
+    init: () => {
+      if (typeof dashboardPage !== 'undefined') dashboardPage.init();
+    }
   },
 
   escola: {
     titulo: 'Escola / Dados da Escola',
     arquivo: '../pages/escola.html',
+    scripts: ['js/escolaPage.js'],
     init: () => {
       if (typeof EscolaPage !== 'undefined') EscolaPage.init();
     }
@@ -226,6 +286,7 @@ const PAGINAS_ERP = {
   usuarios: {
     titulo: 'Cadastros / Usuários',
     arquivo: '../pages/usuarios.html',
+    scripts: ['js/usuariosPage.js'],
     init: () => {
       if (typeof UsuariosPage !== 'undefined') UsuariosPage.init();
     }
@@ -234,15 +295,16 @@ const PAGINAS_ERP = {
   alunos: {
     titulo: 'Cadastros / Alunos',
     arquivo: '../pages/alunos.html',
+    scripts: ['../js/dossieAlunoManager.js', '../js/alunosPage.js'],
     init: () => {
       if (typeof AlunosPage !== 'undefined') AlunosPage.init();
     }
   },
 
-  
   secretaria: {
     titulo: 'Secretaria',
     arquivo: '../pages/secretaria.html',
+    scripts: ['js/secretariaPage.js'],
     init: () => {
       if (typeof SecretariaPage !== 'undefined') SecretariaPage.init();
     }
@@ -251,23 +313,25 @@ const PAGINAS_ERP = {
   atendimentos: {
     titulo: 'Acadêmico / Atendimentos à Família',
     arquivo: '../pages/atendimentos.html',
+    scripts: ['js/atendimentosPage.js'],
     init: () => {
       if (typeof AtendimentosPage !== 'undefined') AtendimentosPage.init();
     }
   },
 
-
   'ficha-aluno': {
     titulo: 'Cadastros / Alunos / Ficha do Estudante',
     arquivo: '../pages/ficha-aluno.html',
+    scripts: ['../js/dossieAlunoManager.js', '../js/fichaAlunoPage.js'],
     init: () => {
       if (typeof FichaAlunoPage !== 'undefined') FichaAlunoPage.init();
     }
   },
 
   ocorrencias: {
-    titulo: 'Cadastros / ocorrências',
+    titulo: 'Cadastros / Ocorrências',
     arquivo: '../pages/ocorrencias.html',
+    scripts: ['../js/documentoAutenticacao.js', '../js/ocorrenciasPage.js'],
     init: () => {
       if (typeof OcorrenciasPage !== 'undefined') OcorrenciasPage.init();
     }
@@ -276,6 +340,7 @@ const PAGINAS_ERP = {
   logs: {
     titulo: 'Auditoria / Logs de Acesso',
     arquivo: '../pages/logs.html',
+    scripts: ['js/logsPage.js'],
     init: () => {
       if (typeof LogsPage !== 'undefined') LogsPage.init();
     }
@@ -284,69 +349,85 @@ const PAGINAS_ERP = {
   perfil: {
     titulo: 'Usuário / Meu Perfil',
     arquivo: '../pages/perfil.html',
+    scripts: ['../js/perfilPage.js'],
     init: () => {
       if (typeof PerfilPage !== 'undefined') PerfilPage.init();
     }
   },
 
-  configuracoes: {
-    titulo: 'Sistema / Configurações',
-    arquivo: '../pages/configuracoes.html',
-    init: () => {
-      if (typeof SistemaConfigPage !== 'undefined') SistemaConfigPage.init();
-    }
-  },
-
-  frequencia: {
+  frequencias: {
     titulo: 'Controle de Frequência',
     arquivo: '../pages/frequencias.html',
+    scripts: ['../js/frequenciaPage.js'],
     init: () => {
       if (typeof FrequenciaPage !== 'undefined') FrequenciaPage.init();
     }
   },
 
   documentos: {
-    titulo: 'Relatórios',
+    titulo: 'Relatórios / Documentos Emitidos',
     arquivo: '../pages/documentos.html',
+    scripts: ['../js/documentoAutenticacao.js', 'js/documentosEmitidosPage.js'],
     init: () => {
       if (typeof DocumentosEmitidosPage !== 'undefined') DocumentosEmitidosPage.init();
     }
   },
 
-  frequencia: {
-    titulo: 'Controle de Frequência',
-    arquivo: '../pages/frequencia.html',
-    init: () => {
-      if (typeof FrequenciaPage !== 'undefined') FrequenciaPage.init();
-    }
-  },
   rel1: {
     titulo: 'Central de Relatórios',
     arquivo: '../pages/rel1.html',
+    scripts: ['../js/relatoriosPage.js'],
     init: () => {
       if (typeof RelatoriosPage !== 'undefined') RelatoriosPage.init();
     }
   },
+
   importacao: {
     titulo: 'Importação em Lote & Turmas',
     arquivo: '../pages/importacao.html',
+    scripts: ['../js/importacaoPage.js'],
     init: () => {
       if (typeof ImportacaoPage !== 'undefined') ImportacaoPage.init();
     }
   },
+
   configuracoes: {
     titulo: 'Configurações do Sistema',
     arquivo: '../pages/sistema-config.html',
+    scripts: ['js/sistemaConfigPage.js'],
     init: () => {
       if (typeof SistemaConfigPage !== 'undefined') SistemaConfigPage.init();
     }
-  },
-
-
-
+  }
 };
 
+window.CommandPalette = window.CommandPalette || {
+  async abrir(...args) {
+    if (window.ScriptLoader) {
+      await ScriptLoader.carregar('../js/commandPalette.js', { versao: '1' });
+      if (window.CommandPalette && window.CommandPalette.abrir !== this.abrir) {
+        return window.CommandPalette.abrir(...args);
+      }
+    }
+  }
+};
+
+document.addEventListener('keydown', (e) => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+    e.preventDefault();
+    if (window.CommandPalette && typeof window.CommandPalette.abrir === 'function') {
+      window.CommandPalette.abrir();
+    }
+  }
+});
+
+
+
 function iniciarSistemaERP() {
+
+
+
+
   if (typeof USUARIO_ATUAL === 'undefined' || !USUARIO_ATUAL || !obterTokenSessao()) {
     encerrarPorSessaoExpirada('Sua sessão expirou. Redirecionando para o login...');
     return;
@@ -362,6 +443,13 @@ function iniciarSistemaERP() {
   inicializarDropdownUsuario();
   sincronizarConfiguracoesEscola(),
   carregarRotaAtual();
+
+  if (window.ScriptLoader) {
+    ScriptLoader.preCarregarOcioso(['../js/commandPalett.js'], { versao: '1' });
+  }
+
+
+
 }
 
 async function sincronizarConfiguracoesEscola() {
@@ -530,7 +618,6 @@ async function carregarRotaAtual() {
     return;
   }
 
-
   const pagina = PAGINAS_ERP[rota] || PAGINAS_ERP.dashboard;
   const container = document.getElementById('app-content');
   const breadcrumb = document.getElementById('page-breadcrumb');
@@ -548,17 +635,30 @@ async function carregarRotaAtual() {
   });
 
   try {
-    if (pagina.arquivo) {
-      const resposta = await fetch(pagina.arquivo);
-      if (!resposta.ok) throw new Error(`Arquivo não encontrado (${pagina.arquivo})`);
-      if (container) container.innerHTML = await resposta.text();
-    } else if (typeof pagina.render === 'function') {
-      if (container) container.innerHTML = pagina.render();
-    }
+    // Dispara o download do HTML e dos Scripts da rota ao mesmo tempo (mais rápido)
+    const promessaHtml = pagina.arquivo
+      ? fetch(pagina.arquivo).then((r) => {
+          if (!r.ok) throw new Error(`Arquivo não encontrado (${pagina.arquivo})`);
+          return r.text();
+        })
+      : Promise.resolve(typeof pagina.render === 'function' ? pagina.render() : '');
+
+    const promessaScripts = (Array.isArray(pagina.scripts) && pagina.scripts.length > 0 && window.ScriptLoader)
+      ? ScriptLoader.carregarSequencia(pagina.scripts, { versao: '4' })
+      : Promise.resolve();
+
+    const [html] = await Promise.all([promessaHtml, promessaScripts]);
+
+    if (container) container.innerHTML = html;
 
     if (typeof pagina.init === 'function') {
       pagina.init();
     }
+
+    // Pré-carrega o Command Palette silenciosamente após a primeira tela abrir
+    //if (window.ScriptLoader) {
+    //  ScriptLoader.preCarregarOcioso(['../js/commandPalette.js'], { versao: '4' });
+    //}
   } catch (err) {
     if (container) {
       container.innerHTML = `
@@ -570,6 +670,7 @@ async function carregarRotaAtual() {
     }
   }
 }
+
 
 async function executarLogoutERP() {
   const confirmou = await ModalAlert.confirmar(

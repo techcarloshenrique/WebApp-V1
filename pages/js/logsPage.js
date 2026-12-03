@@ -144,7 +144,14 @@ const LogsPage = (() => {
         return;
       }
 
-      todosLogs = Array.isArray(res.data) ? res.data : [];
+      // Suporta tanto o novo retorno paginado (res.itens) quanto o antigo (res.data)
+      const listaBruta = Array.isArray(res.itens)
+        ? res.itens
+        : Array.isArray(res.data)
+          ? res.data
+          : [];
+
+      todosLogs = listaBruta;
       popularSelectEventos(todosLogs);
       aplicarFiltros();
 
@@ -350,7 +357,8 @@ const LogsPage = (() => {
       tbody.innerHTML = '<tr><td colspan="5" style="text-align:center; color:var(--erp-muted); padding:22px;">Nenhum registro de auditoria encontrado para os filtros aplicados.</td></tr>';
     } else {
       tbody.innerHTML = fatia.map((l) => {
-        const dataHoraTexto = obterDataHora(l) || '-';
+        const dataHoraTexto = formatarDataHoraBR(obterDataHora(l));
+
         const evento = (obterEvento(l) || '-').toUpperCase();
         const status = String(l.status || '-').toUpperCase();
         const isNegado = status === 'NEGADO' || status === 'ERRO' || status === 'FALHA';

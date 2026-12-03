@@ -49,3 +49,29 @@ Além de navegar para telas (#alunos, #ocorrencias), adicione comandos que execu
 • Utilitários do sistema: Comandos como Alternar Tema (Dark/Light), Sincronizar Dados da Escola, Validar Documento (Abrir Portal Público) ou Sair / Encerrar Sessão.
 
 
+
+1. Performance e Resiliência (Apps Script + Google Sheets)
+
+• Fila de Sincronização Offline (Background Sync / Outbox): Como o projeto já usa Service Worker (sw.js), criar um SyncQueueManager em localStorage para enfileirar lançamentos (como frequências ou ocorrências) quando a internet da escola oscilar. O sistema sincroniza automaticamente ao detectar o evento window.addEventListener('online'), exibindo um badge discreto no topo.
+• Expurgo Automático da Lixeira via Trigger (TTL): Adicionar uma função limparLixeiraExpirada() no LixeiraService.gs vinculada a um acionador diário (Time-driven trigger) do Apps Script. Ela exclui definitivamente registros na quarentena com mais de 30 ou 60 dias e grava um resumo consolidado no LogsService, evitando que a planilha cresça indefinidamente e degrade a leitura.
+• Batch Requests (erpApiBatch): Criar um endpoint recurso=batch no main.gs que recebe um array de ações em um único doPost. Isso reduz drasticamente a latência no carregamento inicial de dashboards ou telas com múltiplos selects, evitando múltiplas chamadas HTTP simultâneas ao Apps Script.
+
+2. Auditoria, Segurança e Governança
+
+• Aba "Logs e Auditoria" em Configurações (sys-auditoria.html): Aproveitar que o LogsService.registrar() já está estruturado e adicionar uma 4ª aba em sistema-config.html. Ela exibiria a trilha de auditoria paginada (quem alterou, quando, qual entidade e antes/depois) com filtros por usuário, data e ação crítica (exclusões, revogações de documentos e restaurações da lixeira).
+• Assinatura Digital com PIN Operacional: Para ações críticas (revogar documento emitido, excluir definitivamente da lixeira ou emitir histórico final), exigir a confirmação de um PIN numérico de 4 ou 6 dígitos cadastrado no perfil do usuário. Isso protege o sistema caso um secretário deixe o terminal desbloqueado na recepção.
+• Renovação Silenciosa de Sessão (Sliding Expiration): No authGuard.js e UsuariosService.gs, implementar um renovador automático de token_expira sempre que houver interação ativa do usuário faltando menos de 15 minutos para expirar. Isso evita que o usuário perca um formulário longo por expiração abrupta do token.
+
+3. Produtividade e Experiência do Usuário (UX)
+
+• Ações Rápidas Diretas no Command Palette (Ctrl+K): Expandir o commandPalette.js para que, ao selecionar um aluno, o usuário possa pressionar Tab ou → para abrir sub-ações imediatas (ex: Emitir Dossiê, Registrar Ocorrência, Ver Frequência) sem precisar carregar a ficha completa do estudante primeiro.
+• Central de Notificações Inteligentes (Sininho no Header): Criar um componente NotificationCenter alimentado por verificações leves em cache:
+	• Alertas de evasão escolar (alunos com 3+ faltas consecutivas).
+	• Documentos emitidos recentemente ou revogados.
+	• Itens prestes a expirar na lixeira.
+• Atalhos de Teclado Globais (KeyboardShortcutsManager): Padronizar atalhos como Alt+N para novo registro na tela atual, Esc para fechar o modal ativo no topo da pilha e Ctrl+S para disparar o ButtonManager de salvar nos formulários.
+
+4. Operação Escolar e Relatórios
+
+• Emissão em Lote (Batch PDF) com ImpressaoManager: Permitir selecionar múltiplos alunos (ou uma turma inteira) para gerar Declarações de Escolaridade ou Boletins em um único documento A4 multipágina, gerando um código NX-... individual no rodapé de cada página para validação no portal público.
+• Portal do Responsável / Consulta Rápida (Modo Somente Leitura): Aproveitar a estrutura sem login de public/validacao.html para criar uma consulta de Boletim e Frequência via CPF do responsável + data de nascimento do aluno + código verificador, reduzindo filas na secretaria.

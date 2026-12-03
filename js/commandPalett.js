@@ -1,4 +1,4 @@
-const CommandPalette = (() => {
+window.CommandPalette = (() => {
   let modalEl = null;
   let inputEl = null;
   let listaEl = null;
@@ -789,11 +789,11 @@ const CommandPalette = (() => {
       }
     });
   }
-
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', init);
   } else {
     init();
   }
-return { init, abrir, fechar, destacarIndice, selecionarPorIndice, alternarFavorito };
+
+  return { init, abrir, fechar, destacarIndice, selecionarPorIndice, alternarFavorito };
 })();

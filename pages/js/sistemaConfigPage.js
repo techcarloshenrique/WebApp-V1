@@ -19,7 +19,14 @@ const SistemaConfigPage = (() => {
       init: () => {
         if (typeof ConfigLixeiraTab !== 'undefined') ConfigLixeiraTab.init();
       }
+    },
+     // Exemplo do mapa dentro de js/sistema-config.js:
+    auditoria: {
+      arquivo: '../pages/sys-auditoria.html', // ou 'url' / 'pagina' conforme as outras abas
+      script: '../js/ConfigAuditoriaTab.js',  // caso seu carregador use lazy-load de JS
+      init: () => window.ConfigAuditoriaTab?.init()
     }
+
   };
 
   function init() {
@@ -29,6 +36,19 @@ const SistemaConfigPage = (() => {
   }
 
   async function abrirAba(nomeAba) {
+    
+      // Dentro da função abrirAba(nomeAba):
+    const cfg = ABAS_CONFIG[nomeAba];
+    const html = await (await fetch(cfg.arquivo)).text();
+    document.getElementById('cfg-tab-conteudo').innerHTML = html;
+
+    if (cfg.script && window.ScriptLoader) {
+      await ScriptLoader.carregar(cfg.script, { versao: '1' });
+    }
+    if (typeof cfg.init === 'function') {
+      cfg.init();
+    }
+
     const abaValida = ABAS_CONFIG[nomeAba] ? nomeAba : 'processos';
     localStorage.setItem(STORAGE_ABA_KEY, abaValida);
 
