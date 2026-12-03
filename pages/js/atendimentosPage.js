@@ -1,4 +1,4 @@
-const AtendimentosPage = (() => {
+window.AtendimentosPage = window.AtendimentosPage || (() => {
   let atendimentosPagina = [];
   let paginaAtual = 1;
   let itensPorPagina = 10;
@@ -8,7 +8,6 @@ const AtendimentosPage = (() => {
   let alunoSelecionadoModal = null;
   let resultadosBuscaModal = [];
   let carregamentoInicialFeito = false;
-
 
   function escapeHTML(str) {
     return String(str ?? '')
@@ -29,14 +28,14 @@ const AtendimentosPage = (() => {
     paginaAtual = 1;
     cachePaginas = {};
     carregamentoInicialFeito = false;
-    const select = document.getElementById('sec-itens-pagina');
+    const select = document.getElementById('atd-itens-pagina');
     if (select) itensPorPagina = Number(select.value || 10);
     await carregarLista(true, false);
   }
 
   async function carregarLista(forcar = false, isManual = false) {
     if (forcar) cachePaginas = {};
-    const tbody = document.getElementById('sec-atendimentos-tbody');
+    const tbody = document.getElementById('atendimentos-tbody');
     if (!tbody) return;
 
     if (!forcar && cachePaginas[paginaAtual]) {
@@ -50,39 +49,36 @@ const AtendimentosPage = (() => {
 
     const isPrimeiroAcesso = !carregamentoInicialFeito;
 
-    // 1. LoadingOverlay bloqueia a tela APENAS no primeiro carregamento (F5)
     if (isPrimeiroAcesso && typeof LoadingOverlay !== 'undefined') {
-      LoadingOverlay.mostrar('Carregando protocolos da secretaria...');
+      LoadingOverlay.mostrar('Carregando atendimentos à família...');
     }
 
-    // 2. ButtonManager trava e anima o botão APENAS no clique manual em "Atualizar"
     if (isManual && typeof ButtonManager !== 'undefined') {
-      ButtonManager.loading('btn-sec-atualizar', 'Atualizando...');
+      ButtonManager.loading('btn-atd-atualizar', 'Atualizando...');
     }
 
-    // 3. Skeleton sempre aparece na tabela
     if (typeof TableSkeleton !== 'undefined') {
-      TableSkeleton.render('sec-atendimentos-tbody', itensPorPagina || 10, ['short', 'text', 'short', 'text', 'short', 'badge', 'text', 'actions']);
+      TableSkeleton.render('atendimentos-tbody', itensPorPagina || 10, ['short', 'text', 'short', 'badge', 'text', 'text', 'text', 'actions']);
     }
 
-    const busca = (document.getElementById('sec-filtro-busca')?.value || '').trim();
-    const tipo_solicitacao = (document.getElementById('sec-filtro-tipo')?.value || '').trim();
-    const status = (document.getElementById('sec-filtro-status')?.value || '').trim();
+    const busca = (document.getElementById('atd-filtro-busca')?.value || '').trim();
+    const canal = (document.getElementById('atd-filtro-canal')?.value || '').trim();
+    const encaminhamento = (document.getElementById('atd-filtro-enc')?.value || '').trim();
 
     try {
       const res = await erpApiGet({
-        recurso: 'atendimentos_secretaria',
+        recurso: 'atendimentos',
         pagina: paginaAtual,
         itensPorPagina,
         busca,
-        tipo_solicitacao,
-        status
+        canal,
+        encaminhamento
       });
 
       if (!res || !res.success) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#ef4444;">Erro ao carregar atendimentos da secretaria.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#ef4444;">Erro ao carregar atendimentos à família.</td></tr>';
         if (isManual && typeof ButtonManager !== 'undefined') {
-          ButtonManager.feedback('btn-sec-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
+          ButtonManager.feedback('btn-atd-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
         }
         return;
       }
@@ -101,7 +97,7 @@ const AtendimentosPage = (() => {
       renderizarTabela();
 
       if (isManual && typeof ButtonManager !== 'undefined') {
-        ButtonManager.feedback('btn-sec-atualizar', {
+        ButtonManager.feedback('btn-atd-atualizar', {
           tipo: 'success',
           texto: 'Atualizado!',
           duracao: 1200
@@ -110,7 +106,7 @@ const AtendimentosPage = (() => {
     } catch (err) {
       tbody.innerHTML = '<tr><td colspan="8" style="text-align:center; color:#ef4444;">Falha de conexão com o servidor.</td></tr>';
       if (isManual && typeof ButtonManager !== 'undefined') {
-        ButtonManager.feedback('btn-sec-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
+        ButtonManager.feedback('btn-atd-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
       }
     } finally {
       if (isPrimeiroAcesso) {
@@ -121,7 +117,6 @@ const AtendimentosPage = (() => {
       }
     }
   }
-
 
   function aplicarFiltros() {
     paginaAtual = 1;
@@ -155,7 +150,6 @@ const AtendimentosPage = (() => {
     paginaAtual = novaPagina;
     carregarLista(false);
   }
-
   function renderizarTabela() {
     const tbody = document.getElementById('atendimentos-tbody');
     if (!tbody) return;
@@ -190,7 +184,6 @@ const AtendimentosPage = (() => {
               <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); AtendimentosPage.editar(${idx})">Editar</button>
               <button type="button" class="erp-btn sm secondary" onclick="event.stopPropagation(); AtendimentosPage.imprimirAta(${idx})">🖨️ Ata</button>
             </td>
-
           </tr>
         `;
       }).join('');
@@ -239,150 +232,142 @@ const AtendimentosPage = (() => {
   }
 
   async function abrirModal(atd = null) {
-    let modal = document.getElementById('modal-atendimento-familia');
-    if (!modal) {
-      try {
-        const resp = await fetch('../pages/modals/modal-atendimento.html');
-        if (!resp.ok) throw new Error('Falha ao carregar o modal de atendimento.');
-        const htmlTexto = await resp.text();
-        const parser = new DOMParser();
-        const doc = parser.parseFromString(htmlTexto, 'text/html');
-        modal = doc.getElementById('modal-atendimento-familia');
-        if (modal) document.body.appendChild(modal);
-      } catch (err) {
-        if (typeof Toast !== 'undefined') {
-          Toast.erro('Erro', `Não foi possível abrir o formulário. (${err.message || err})`);
+    const hojeISO = new Date().toISOString().split('T').at(0);
+
+    await ModalManager.abrir({
+      id: 'modal-atendimento-familia',
+      arquivo: '../pages/modals/modal-atendimento-familia.html',
+      titulo: atd ? 'Editar Atendimento à Família' : 'Registrar Atendimento à Família',
+      dados: atd
+        ? { ...atd, data: String(atd.data || '').split('T').at(0) }
+        : { data: hojeISO, canal: 'Presencial', responsavel_atendido: 'MÃE', encaminhamento: 'Nenhum' },
+
+      onOpen: (modalEl) => {
+        const setVal = (id, val) => {
+          const el = modalEl.querySelector(`#${id}`) || document.getElementById(id);
+          if (el) el.value = val ?? '';
+        };
+
+        setVal('atd-id', atd?.id || '');
+
+        const boxBusca = document.getElementById('atd-box-busca-aluno');
+        const inputBusca = document.getElementById('atd-input-busca-aluno');
+        const wrapperInput = inputBusca?.closest('div[style*="position:relative"]');
+        const listaResultados = document.getElementById('atd-resultados-alunos');
+        const chipEl = document.getElementById('atd-aluno-chip');
+
+        if (boxBusca) {
+          boxBusca.style.display = 'flex';
+          boxBusca.style.height = 'auto';
         }
-        return;
+        if (listaResultados) {
+          listaResultados.style.display = 'none';
+          listaResultados.innerHTML = '';
+        }
+
+        resultadosBuscaModal = [];
+
+        if (atd) {
+          alunoSelecionadoModal = {
+            matricula: atd.matricula || '',
+            nome: atd.aluno_nome || '',
+            serie: atd.serie || '',
+            turma: atd.turma || '',
+            turno: atd.turno || ''
+          };
+
+          if (wrapperInput) wrapperInput.style.display = 'none';
+          if (chipEl) {
+            chipEl.style.marginTop = '2px';
+            chipEl.innerHTML = `
+              <span style="display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:99px; background:rgba(37,99,235,0.14); color:var(--erp-primary); font-size:0.84rem; font-weight:600;">
+                🔒 ${escapeHTML(atd.aluno_nome || '-')} (Mat: ${escapeHTML(atd.matricula || '-')})
+              </span>
+            `;
+          }
+
+          setVal('atd-data', String(atd.data || '').split('T').at(0));
+          setVal('atd-canal', atd.canal || 'Presencial');
+          setVal('atd-resp', atd.responsavel_atendido || 'MÃE');
+          setVal('atd-enc', atd.encaminhamento || 'Nenhum');
+          setVal('atd-assunto', atd.assunto || '');
+          setVal('atd-resumo', atd.resumo || '');
+        } else {
+          alunoSelecionadoModal = null;
+
+          if (wrapperInput) wrapperInput.style.display = 'block';
+          if (inputBusca) {
+            inputBusca.disabled = false;
+            inputBusca.value = '';
+            inputBusca.focus();
+          }
+          if (chipEl) {
+            chipEl.style.marginTop = '8px';
+            chipEl.innerHTML = '<small style="color:var(--erp-muted);">Nenhum estudante selecionado.</small>';
+          }
+
+          setVal('atd-data', hojeISO);
+          setVal('atd-canal', 'Presencial');
+          setVal('atd-resp', 'MÃE');
+          setVal('atd-enc', 'Nenhum');
+          setVal('atd-assunto', '');
+          setVal('atd-resumo', '');
+        }
+      },
+
+      onSubmit: async (_dadosForm, btnSalvar) => {
+        if (!alunoSelecionadoModal) {
+          if (typeof Toast !== 'undefined') Toast.aviso('Aluno Obrigatório', 'Busque e selecione um estudante antes de salvar.');
+          document.getElementById('atd-input-busca-aluno')?.focus();
+          return;
+        }
+
+        const idAtd = document.getElementById('atd-id')?.value || '';
+        const payload = {
+          acao: idAtd ? 'editar_atendimento' : 'criar_atendimento',
+          id: idAtd,
+          data: document.getElementById('atd-data')?.value || '',
+          matricula: alunoSelecionadoModal.matricula || '',
+          aluno_nome: alunoSelecionadoModal.nome || '',
+          serie: alunoSelecionadoModal.serie || '',
+          turma: alunoSelecionadoModal.turma || '',
+          turno: alunoSelecionadoModal.turno || '',
+          canal: document.getElementById('atd-canal')?.value || 'Presencial',
+          responsavel_atendido: (document.getElementById('atd-resp')?.value || '').trim(),
+          encaminhamento: document.getElementById('atd-enc')?.value || 'Nenhum',
+          assunto: (document.getElementById('atd-assunto')?.value || '').trim(),
+          resumo: (document.getElementById('atd-resumo')?.value || '').trim()
+        };
+
+        if (btnSalvar && typeof ButtonManager !== 'undefined') {
+          ButtonManager.loading(btnSalvar, 'Salvando...');
+        }
+
+        try {
+          const res = await erpApiPost(payload);
+
+          if (res && res.success) {
+            fecharModal();
+            if (typeof Toast !== 'undefined') Toast.sucesso('Registrado', res.message || 'Atendimento salvo com sucesso!');
+            paginaAtual = 1;
+            await carregarLista(true);
+          } else {
+            if (typeof Toast !== 'undefined') Toast.erro('Erro', res?.error || 'Falha ao salvar atendimento.');
+          }
+        } catch (e) {
+          if (typeof Toast !== 'undefined') Toast.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+        } finally {
+          if (btnSalvar && typeof ButtonManager !== 'undefined') {
+            ButtonManager.reset(btnSalvar);
+          }
+        }
       }
-    }
-
-    if (!modal) return;
-
-    if (!document.getElementById('erp-modal-anim-style')) {
-      const style = document.createElement('style');
-      style.id = 'erp-modal-anim-style';
-      style.textContent = `
-        .erp-modal {
-          opacity: 0;
-          visibility: hidden;
-          transition: opacity 0.25s ease, visibility 0.25s ease;
-        }
-        .erp-modal > .erp-card {
-          transform: translateY(16px) scale(0.97);
-          opacity: 0;
-          transition: transform 0.28s cubic-bezier(0.16, 1, 0.3, 1), opacity 0.25s ease;
-        }
-        .erp-modal.show {
-          opacity: 1 !important;
-          visibility: visible !important;
-        }
-        .erp-modal.show > .erp-card {
-          transform: translateY(0) scale(1) !important;
-          opacity: 1 !important;
-        }
-      `;
-      document.head.appendChild(style);
-    }
-
-    // 1. Direciona o formulário e os botões para o AtendimentosPage
-    const form = document.getElementById('form-atendimento-familia');
-    if (form) form.onsubmit = (e) => AtendimentosPage.salvarAtendimento(e);
-    ['btn-fechar-modal-atd', 'btn-cancelar-modal-atd'].forEach(id => {
-      const btn = document.getElementById(id);
-      if (btn) btn.onclick = () => AtendimentosPage.fecharModal();
-    });
-
-    // 2. Configura o ID e o título conforme modo (Novo vs Edição)
-    const idInput = document.getElementById('atd-id');
-    if (idInput) idInput.value = atd?.id || '';
-
-    const tituloEl = document.getElementById('modal-atd-titulo');
-    if (tituloEl) {
-      tituloEl.textContent = atd ? 'Editar Atendimento à Família' : 'Registrar Atendimento à Família';
-    }
-
-    // 3. Configura a caixa de estudante (travada na edição, busca livre na criação)
-    const boxBusca = document.getElementById('atd-box-busca-aluno');
-    const inputBusca = document.getElementById('atd-input-busca-aluno');
-    const wrapperInput = inputBusca?.closest('div[style*="position:relative"]');
-    const listaResultados = document.getElementById('atd-resultados-alunos');
-    const chipEl = document.getElementById('atd-aluno-chip');
-
-    if (boxBusca) {
-      boxBusca.style.display = 'flex';
-      boxBusca.style.height = 'auto';
-    }
-    if (listaResultados) {
-      listaResultados.style.display = 'none';
-      listaResultados.innerHTML = '';
-    }
-
-    resultadosBuscaModal = [];
-
-    if (atd) {
-      // Modo Edição: trava o estudante e preenche os dados existentes
-      alunoSelecionadoModal = {
-        matricula: atd.matricula || '',
-        nome: atd.aluno_nome || '',
-        serie: atd.serie || '',
-        turma: atd.turma || '',
-        turno: atd.turno || ''
-      };
-
-      if (wrapperInput) wrapperInput.style.display = 'none';
-      if (chipEl) {
-        chipEl.style.marginTop = '2px';
-        chipEl.innerHTML = `
-          <span style="display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:99px; background:rgba(37,99,235,0.14); color:var(--erp-primary); font-size:0.84rem; font-weight:600;">
-            🔒 ${escapeHTML(atd.aluno_nome || '-')} (Mat: ${escapeHTML(atd.matricula || '-')})
-          </span>
-        `;
-      }
-
-      document.getElementById('atd-data').value = String(atd.data || '').split('T').at(0);
-      document.getElementById('atd-canal').value = atd.canal || 'Presencial';
-      document.getElementById('atd-resp').value = atd.responsavel_atendido || 'MÃE';
-      document.getElementById('atd-enc').value = atd.encaminhamento || 'Nenhum';
-      document.getElementById('atd-assunto').value = atd.assunto || '';
-      document.getElementById('atd-resumo').value = atd.resumo || '';
-    } else {
-      // Modo Criação: libera a busca de estudantes e limpa os campos
-      alunoSelecionadoModal = null;
-
-      if (wrapperInput) wrapperInput.style.display = 'block';
-      if (inputBusca) {
-        inputBusca.disabled = false;
-        inputBusca.value = '';
-      }
-      if (chipEl) {
-        chipEl.style.marginTop = '8px';
-        chipEl.innerHTML = '<small style="color:var(--erp-muted);">Nenhum estudante selecionado.</small>';
-      }
-
-      document.getElementById('atd-data').value = new Date().toISOString().split('T').at(0);
-      document.getElementById('atd-canal').value = 'Presencial';
-      document.getElementById('atd-resp').value = 'MÃE';
-      document.getElementById('atd-enc').value = 'Nenhum';
-      document.getElementById('atd-assunto').value = '';
-      document.getElementById('atd-resumo').value = '';
-    }
-
-    // 4. Exibe o modal suavemente
-    modal.style.display = 'flex';
-    requestAnimationFrame(() => {
-      modal.classList.add('show');
-      if (!atd && inputBusca) inputBusca.focus();
     });
   }
 
 
-
   function fecharModal() {
-    const modal = document.getElementById('modal-atendimento-familia');
-    if (!modal) return;
-    modal.classList.remove('show');
-    setTimeout(() => { modal.style.display = 'none'; }, 250);
+    ModalManager.fechar('modal-atendimento-familia');
   }
 
   async function buscarAlunos() {
@@ -402,19 +387,14 @@ const AtendimentosPage = (() => {
       input.disabled = true;
       listaEl.style.display = 'flex';
       listaEl.innerHTML = `
-        <style>
-          @keyframes erpSpinAtd {
-            to { transform: rotate(360deg); }
-          }
-        </style>
-        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--erp-muted);">
-          <div style="width:26px; height:26px; border:3px solid var(--erp-border); border-top-color:var(--erp-primary); border-radius:50%; animation:erpSpinAtd 0.75s linear infinite;"></div>
+        <div style="display:flex; flex-direction:column; align-items:center; justify-content:center; gap:8px; color:var(--erp-muted); padding:14px;">
+          <div class="spinner" style="width:24px; height:24px; border-width:3px; margin:0;"></div>
           <span style="font-size:0.85rem; font-weight:500;">Buscando estudantes...</span>
         </div>
       `;
 
       try {
-        const res = await erpApiGet({ recurso: 'alunos', pagina: 1, itensPorPagina: 15, busca: termo });
+        const res = await erpApiGet({ recurso: 'alunos', pagina: 1, itensPorPagina: 15, busca: termo }, { silencioso: true });
         resultadosBuscaModal = res.data || [];
 
         if (!resultadosBuscaModal.length) {
@@ -423,7 +403,6 @@ const AtendimentosPage = (() => {
           return;
         }
 
-        // Volta para 'block' para empilhar os estudantes verticalmente
         listaEl.style.display = 'block';
         listaEl.innerHTML = resultadosBuscaModal.map((a, idx) => {
           const infoTurma = [a.serie, a.turma, a.turno].filter(Boolean).join(' • ') || 'Sem turma';
@@ -451,8 +430,8 @@ const AtendimentosPage = (() => {
       }
     };
 
-    if (btnBuscar && typeof BtnLoader !== 'undefined') {
-      await BtnLoader.executar(btnBuscar, executarPesquisa, 'Buscando...');
+    if (btnBuscar && typeof ButtonManager !== 'undefined') {
+      await ButtonManager.executar(btnBuscar, executarPesquisa, 'Buscando...');
     } else {
       await executarPesquisa();
     }
@@ -462,7 +441,6 @@ const AtendimentosPage = (() => {
     const atd = atendimentosPagina.at(Number(indice));
     if (atd) abrirModal(atd);
   }
-
 
   function selecionarAluno(idx) {
     const aluno = resultadosBuscaModal.at(Number(idx));
@@ -478,51 +456,6 @@ const AtendimentosPage = (() => {
     `;
   }
 
-  async function salvarAtendimento(event) {
-    event.preventDefault();
-    if (!alunoSelecionadoModal) {
-      if (typeof Toast !== 'undefined') Toast.aviso('Aluno Obrigatório', 'Busque e selecione um estudante antes de salvar.');
-      document.getElementById('atd-input-busca-aluno')?.focus();
-      return;
-    }
-
-    const idAtd = document.getElementById('atd-id')?.value || '';
-    const payload = {
-      acao: idAtd ? 'editar_atendimento' : 'criar_atendimento',
-      data: document.getElementById('atd-data').value,
-      matricula: alunoSelecionadoModal.matricula || '',
-      aluno_nome: alunoSelecionadoModal.nome || '',
-      serie: alunoSelecionadoModal.serie || '',
-      turma: alunoSelecionadoModal.turma || '',
-      turno: alunoSelecionadoModal.turno || '',
-      canal: document.getElementById('atd-canal').value,
-      responsavel_atendido: document.getElementById('atd-resp').value.trim(),
-      encaminhamento: document.getElementById('atd-enc').value,
-      assunto: document.getElementById('atd-assunto').value.trim(),
-      resumo: document.getElementById('atd-resumo').value.trim()
-    };
-
-    fecharModal();
-    if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Salvando atendimento...');
-
-    try {
-      const res = await erpApiPost(payload);
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
-
-      if (res && res.success) {
-        if (typeof Toast !== 'undefined') Toast.sucesso('Registrado', res.message);
-        paginaAtual = 1;
-        await carregarLista(true);
-      } else {
-        if (typeof Toast !== 'undefined') Toast.erro('Erro', res?.error || 'Falha ao salvar atendimento.');
-      }
-    } catch (e) {
-      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
-      if (typeof Toast !== 'undefined') Toast.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
-    }
-  }
-
-
   return {
     init,
     carregarLista,
@@ -535,7 +468,6 @@ const AtendimentosPage = (() => {
     fecharModal,
     buscarAlunos,
     selecionarAluno,
-    salvarAtendimento,
     editar
   };
 })();

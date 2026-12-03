@@ -138,7 +138,7 @@ function dispararWhatsAppMetaCloud(dadosOcorrencia, telefone, contexto = {}) {
 // ==================== GET ====================
 function doGet(e) {
 
-    const recurso = e?.parameter?.recurso || 'usuarios';
+  const recurso = e?.parameter?.recurso || 'usuarios';
 
     // 1. Rota PÚBLICA para validação de documentos (sem exigir token de login)
     if (recurso === 'validar_documento') {
@@ -150,8 +150,40 @@ function doGet(e) {
       }
     }
 
+    // 2. Rota PÚBLICA para Portal do Responsável (Consulta Rápida Somente Leitura)
+    if (recurso === 'consulta_portal_responsavel') {
+      try {
+        return PortalResponsavelService.consultar(e?.parameter || {});
+      } catch (err) {
+        return jsonResponse({ success: false, error: err.message });
+      }
+    }
+
+
   const tokenRecebido = e?.parameter?.token || '';
   const usuarioToken = obterUsuarioAutenticado(e);
+
+    if (recurso === 'lixeira_listar') {
+      if (!usuarioTemPermissao(usuarioToken, 'telas', 'lixeira') && usuarioToken.nivel_acesso !== 'admin') {
+        LogsService.registrar(usuarioToken.login, 'ACESSO_LIXEIRA', 'NEGADO', 'Sem permissão para acessar a lixeira', tokenRecebido);
+        return jsonResponse({
+          success: false,
+          accessDenied: true,
+          error: 'Acesso negado à lixeira do sistema.'
+        });
+      }
+      
+
+      const resultado = LixeiraService.listar({
+        pagina: e?.parameter?.pagina,
+        itensPorPagina: e?.parameter?.itensPorPagina,
+        busca: e?.parameter?.busca,
+        entidade: e?.parameter?.entidade,
+        status: e?.parameter?.status
+      });
+      return jsonResponse({ success: true, ...resultado });
+    }
+
 
   if (!usuarioToken) {
     LogsService.registrar('desconhecido', 'GET', 'NEGADO', 'Token inválido ou expirado', tokenRecebido);
@@ -339,7 +371,10 @@ function doPost(e) {
         return jsonResponse({ success: true, ...UsuariosService.editar(body, tokenRecebido) });
 
       case 'excluir_usuario':
-        return jsonResponse({ success: true, ...UsuariosService.excluir(body.login, tokenRecebido) });
+        return jsonResponse({
+          success: true,
+          ...UsuariosService.excluir(body.login, tokenRecebido, usuarioToken.login, body.motivo)
+        });
 
       case 'criar_aluno':
         return jsonResponse({ success: true, ...AlunosService.criar(body, usuarioToken.login, tokenRecebido) });
@@ -357,7 +392,7 @@ function doPost(e) {
         return jsonResponse({ success: true, ...OcorrenciasService.editar(body, usuarioToken.login, tokenRecebido) });
 
       case 'excluir_ocorrencia':
-        return jsonResponse({ success: true, ...OcorrenciasService.excluir(body.id, usuarioToken.login, tokenRecebido) });
+        return jsonResponse({ success: true, ...OcorrenciasService.excluir(body.id, usuarioToken.login, tokenRecebido, body.motivo) });
       
       case 'registrar_validacao_documento':
         return jsonResponse({ success: true, ...ValidacaoDocumentosService.registrar(body, usuarioToken.login, tokenRecebido) });
@@ -367,6 +402,11 @@ function doPost(e) {
           success: true,
           ...ValidacaoDocumentosService.revogar(body.codigo, body.motivo, usuarioToken.login, tokenRecebido)
       });
+      case 'lixeira_restaurar':
+        return jsonResponse({ success: true, ...LixeiraService.restaurar(body.id, usuarioToken.login, tokenRecebido) });
+
+      case 'lixeira_excluir_definitivo':
+        return jsonResponse({ success: true, ...LixeiraService.excluirDefinitivo(body.id, usuarioToken.login, tokenRecebido) });
 
 
       case 'criar_config_relatorio':
@@ -376,7 +416,10 @@ function doPost(e) {
         return jsonResponse({ success: true, ...ConfigRelatoriosService.editar(body, usuarioToken.login, tokenRecebido) });
 
       case 'excluir_config_relatorio':
-        return jsonResponse({ success: true, ...ConfigRelatoriosService.excluir(body.id, usuarioToken.login, tokenRecebido) });
+        return jsonResponse({
+          success: true,
+          ...ConfigRelatoriosService.excluir(body.id, usuarioToken.login, tokenRecebido, body.motivo)
+        });
 
 
       case 'salvar_dados_escola':

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Portal do Responsável • Consulta Rápida</title>
+  <style>
+    :root {
+      --bg: #f1f5f9;
+      --surface: #ffffff;
+      --control: #f8fafc;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #64748b;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #16a34a;
+      --warning: #d97706;
+      --danger: #dc2626;
+    }
+
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .topbar-public {
+      background: #0f172a;
+      color: #fff;
+      padding: 16px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .topbar-public h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .badge-readonly {
+      background: rgba(59, 130, 246, 0.22);
+      color: #93c5fd;
+      border: 1px solid rgba(59, 130, 246, 0.4);
+      padding: 4px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 960px;
+      margin: 28px auto;
+      padding: 0 16px;
+      flex: 1;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
+      margin-bottom: 20px;
+      box-shadow: 0 4px 16px rgba(15, 23, 42, 0.04);
+    }
+
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      gap: 14px;
+    }
+
+    label {
+      display: block;
+      font-size: 0.84rem;
+      font-weight: 600;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    input {
+      width: 100%;
+      height: 42px;
+      padding: 0 12px;
+      background: var(--control);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-size: 0.95rem;
+      outline: none;
+    }
+
+    input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.14);
+    }
+
+    .btn {
+      height: 42px;
+      padding: 0 20px;
+      border: none;
+      border-radius: 8px;
+      background: var(--primary);
+      color: #fff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+    }
+
+    .btn:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn:disabled { opacity: 0.65; cursor: not-allowed; }
+    .btn.secondary { background: var(--control); color: var(--text); border: 1px solid var(--border); }
+
+    .alert-erro {
+      display: none;
+      margin-top: 16px;
+      padding: 12px 16px;
+      border-radius: 8px;
+      background: #fee2e2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      font-size: 0.9rem;
+    }
+
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(170px, 1fr));
+      gap: 12px;
+      margin: 18px 0;
+    }
+
+    .kpi-box {
+      background: var(--control);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+    }
+
+    .kpi-box small { color: var(--muted); font-size: 0.78rem; font-weight: 600; text-transform: uppercase; }
+    .kpi-box strong { display: block; font-size: 1.45rem; margin-top: 4px; }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.9rem;
+      margin-top: 10px;
+    }
+
+    th, td {
+      padding: 11px 12px;
+      text-align: left;
+      border-bottom: 1px solid var(--border);
+    }
+
+    th {
+      color: var(--muted);
+      font-size: 0.78rem;
+      text-transform: uppercase;
+      background: var(--control);
+    }
+
+    .pill {
+      padding: 3px 10px;
+      border-radius: 99px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .pill.ok { background: #dcfce7; color: #166534; }
+    .pill.warn { background: #fef3c7; color: #92400e; }
+
+    @media print {
+      .no-print { display: none !important; }
+      body { background: #fff; }
+      .card { box-shadow: none; border: 1px solid #ccc; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar-public no-print">
+    <h1>🎓 Nexus ERP • Portal do Responsável</h1>
+    <div style="display:flex; align-items:center; gap:10px;">
+      <span class="badge-readonly">Modo Somente Leitura</span>
+      <a href="validacao.html" style="color:#cbd5e1; font-size:0.85rem; text-decoration:none;">Validar Documento →</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <section class="card no-print">
+      <h2 style="margin:0 0 6px; font-size:1.25rem;">Consulta Rápida de Boletim e Frequência</h2>
+      <p style="margin:0 0 18px; color:var(--muted); font-size:0.9rem;">
+        Informe os dados abaixo para consultar o acompanhamento escolar do estudante sem necessidade de senha.
+      </p>
+
+      <form id="form-consulta-responsavel">
+        <div class="grid-3">
+          <div>
+            <label for="resp-cpf">CPF do Responsável *</label>
+            <input type="text" id="resp-cpf" placeholder="000.000.000-00" maxlength="14" required>
+          </div>
+          <div>
+            <label for="resp-nasc">Data de Nascimento do Aluno *</label>
+            <input type="date" id="resp-nasc" required>
+          </div>
+          <div>
+            <label for="resp-codigo">Código Verificador / Matrícula *</label>
+            <input type="text" id="resp-codigo" placeholder="Ex: 2026001" required style="text-transform:uppercase;">
+          </div>
+        </div>
+
+        <div style="margin-top:16px; display:flex; gap:10px; flex-wrap:wrap;">
+          <button type="submit" id="btn-consultar" class="btn">🔍 Consultar Situação Escolar</button>
+          <button type="button" id="btn-limpar" class="btn secondary">Limpar</button>
+        </div>
+      </form>
+
+      <div id="box-erro" class="alert-erro"></div>
+    </section>
+
+    <section id="resultado-portal" class="card" style="display:none;">
+      <div style="display:flex; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; gap:12px; border-bottom:1px solid var(--border); padding-bottom:16px;">
+        <div>
+          <small id="res-escola" style="color:var(--primary); font-weight:700; text-transform:uppercase;"></small>
+          <h2 id="res-aluno-nome" style="margin:4px 0; font-size:1.35rem;"></h2>
+          <div id="res-aluno-detalhes" style="font-size:0.88rem; color:var(--muted);"></div>
+        </div>
+        <div class="no-print" style="display:flex; gap:8px;">
+          <button type="button" class="btn secondary" onclick="window.print()">🖨️ Imprimir Extrato</button>
+        </div>
+      </div>
+
+      <div class="kpi-grid">
+        <div class="kpi-box">
+          <small>Frequência Geral</small>
+          <strong id="kpi-freq" style="color:var(--success);">100%</strong>
+        </div>
+        <div class="kpi-box">
+          <small>Presenças</small>
+          <strong id="kpi-presencas">0</strong>
+        </div>
+        <div class="kpi-box">
+          <small>Faltas</small>
+          <strong id="kpi-faltas" style="color:var(--danger);">0</strong>
+        </div>
+        <div class="kpi-box">
+          <small>Situação Matrícula</small>
+          <strong id="kpi-status" style="font-size:1.1rem; text-transform:uppercase;">ATIVO</strong>
+        </div>
+      </div>
+
+      <h3 style="margin:22px 0 8px; font-size:1.05rem;">Boletim Escolar</h3>
+      <div style="overflow-x:auto;">
+        <table>
+          <thead>
+            <tr>
+              <th>Disciplina</th>
+              <th>1º Bim</th>
+              <th>2º Bim</th>
+              <th>3º Bim</th>
+              <th>4º Bim</th>
+              <th>Média</th>
+              <th>Situação</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-boletim"></tbody>
+        </table>
+      </div>
+
+      <h3 style="margin:24px 0 8px; font-size:1.05rem;">Registros Pedagógicos Recentes</h3>
+      <div id="lista-acompanhamentos" style="font-size:0.9rem; color:var(--muted);"></div>
+
+      <div style="margin-top:20px; padding-top:12px; border-top:1px dashed var(--border); font-size:0.8rem; color:var(--muted); display:flex; justify-content:space-between; flex-wrap:wrap; gap:8px;">
+        <span>Documento informativo gerado em modo somente leitura pelo Nexus ERP.</span>
+        <span id="res-timestamp"></span>
+      </div>
+    </section>
+  </main>
+
+  <script src="js/portalResponsavel.js"></script>
+</body>
+</html>

@@ -1,12 +1,14 @@
-// Conteúdo completo e sincronizado do authGuard.js
-const AuthGuard = (() => {
+window.AuthGuard = window.AuthGuard || (() => {
   const STORAGE_KEY = 'usuario_logado';
   const LOGIN_PAGE = '../index.html';
   const TEMPO_EXPIRACAO_MINUTOS = 120;
   const TEMPO_EXPIRACAO_MS = TEMPO_EXPIRACAO_MINUTOS * 60 * 1000;
+  const INTERVALO_GRAVACAO_ATIVIDADE_MS = 15000;
 
   let intervaloVerificacao = null;
   let jaEncerrando = false;
+  let monitoramentoAtivo = false;
+  let ultimaGravacaoLocal = 0;
 
   function obterSessao() {
     try {
@@ -37,8 +39,14 @@ const AuthGuard = (() => {
     return false;
   }
 
-  function renovarAtividade() {
+  function renovarAtividade(forcar = false) {
     if (jaEncerrando) return;
+
+    const agora = Date.now();
+    if (!forcar && (agora - ultimaGravacaoLocal < INTERVALO_GRAVACAO_ATIVIDADE_MS)) {
+      return;
+    }
+
     const sessao = obterSessao();
     if (!sessao) return;
 
@@ -47,7 +55,8 @@ const AuthGuard = (() => {
       return;
     }
 
-    sessao.ultimoAcesso = Date.now();
+    sessao.ultimoAcesso = agora;
+    ultimaGravacaoLocal = agora;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(sessao));
   }
 
@@ -55,8 +64,11 @@ const AuthGuard = (() => {
     if (!novoTokenExpira) return;
     const sessao = obterSessao();
     if (!sessao) return;
+
+    const agora = Date.now();
     sessao.token_expira = Number(novoTokenExpira);
-    sessao.ultimoAcesso = Date.now();
+    sessao.ultimoAcesso = agora;
+    ultimaGravacaoLocal = agora;
     localStorage.setItem(STORAGE_KEY, JSON.stringify(sessao));
   }
 
@@ -66,6 +78,7 @@ const AuthGuard = (() => {
 
     if (intervaloVerificacao) clearInterval(intervaloVerificacao);
     localStorage.removeItem(STORAGE_KEY);
+    window.USUARIO_ATUAL = null;
 
     if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
@@ -80,8 +93,11 @@ const AuthGuard = (() => {
   }
 
   function iniciarMonitoramento() {
+    if (monitoramentoAtivo) return;
+    monitoramentoAtivo = true;
+
     ['click', 'keydown', 'scroll', 'mousemove'].forEach((evento) => {
-      window.addEventListener(evento, renovarAtividade, { passive: true });
+      window.addEventListener(evento, () => renovarAtividade(false), { passive: true });
     });
 
     intervaloVerificacao = setInterval(() => {
@@ -103,7 +119,7 @@ const AuthGuard = (() => {
 
     if (Array.isArray(niveisPermitidos) && niveisPermitidos.length > 0) {
       const nivelUsuario = String(sessao.nivel_acesso).toLowerCase();
-      const permitido = niveisPermitidos.map(n => n.toLowerCase()).includes(nivelUsuario);
+      const permitido = niveisPermitidos.map((n) => n.toLowerCase()).includes(nivelUsuario);
 
       if (!permitido) {
         if (paginaFallback) {
@@ -116,7 +132,8 @@ const AuthGuard = (() => {
       }
     }
 
-    renovarAtividade();
+    window.USUARIO_ATUAL = sessao;
+    renovarAtividade(true);
     iniciarMonitoramento();
     return sessao;
   }
@@ -129,7 +146,7 @@ const AuthGuard = (() => {
     document.querySelectorAll('[data-nivel]').forEach((el) => {
       const permitidos = el.getAttribute('data-nivel')
         .split(',')
-        .map(n => n.trim().toLowerCase());
+        .map((n) => n.trim().toLowerCase());
       if (!permitidos.includes(nivelAtual)) el.remove();
     });
   }
@@ -138,6 +155,7 @@ const AuthGuard = (() => {
     jaEncerrando = true;
     if (intervaloVerificacao) clearInterval(intervaloVerificacao);
     localStorage.removeItem(STORAGE_KEY);
+    window.USUARIO_ATUAL = null;
     window.location.replace(LOGIN_PAGE);
   }
 

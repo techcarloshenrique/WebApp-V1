@@ -70,8 +70,10 @@ Além de navegar para telas (#alunos, #ocorrencias), adicione comandos que execu
 	• Documentos emitidos recentemente ou revogados.
 	• Itens prestes a expirar na lixeira.
 • Atalhos de Teclado Globais (KeyboardShortcutsManager): Padronizar atalhos como Alt+N para novo registro na tela atual, Esc para fechar o modal ativo no topo da pilha e Ctrl+S para disparar o ButtonManager de salvar nos formulários.
+	-> Atributo Opcional de Precisão: Em qualquer botão de nova tela que você criar no futuro, basta adicionar data-shortcut="novo" ou data-shortcut="salvar" caso o texto do botão seja diferente de + Novo ....
+
+
 
 4. Operação Escolar e Relatórios
 
 • Emissão em Lote (Batch PDF) com ImpressaoManager: Permitir selecionar múltiplos alunos (ou uma turma inteira) para gerar Declarações de Escolaridade ou Boletins em um único documento A4 multipágina, gerando um código NX-... individual no rodapé de cada página para validação no portal público.
-• Portal do Responsável / Consulta Rápida (Modo Somente Leitura): Aproveitar a estrutura sem login de public/validacao.html para criar uma consulta de Boletim e Frequência via CPF do responsável + data de nascimento do aluno + código verificador, reduzindo filas na secretaria.

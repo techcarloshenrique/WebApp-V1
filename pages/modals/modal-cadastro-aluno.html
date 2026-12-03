@@ -1,0 +1,103 @@
+<div id="modal-aluno" class="erp-modal erp-modal-modern">
+  <div class="erp-card erp-modal-dialog" style="max-width: 760px;">
+    <div class="erp-modal-header">
+      <div>
+        <h3 id="modal-aluno-titulo">Novo Aluno</h3>
+        <span class="erp-modal-subtitle">Preencha os dados cadastrais, de contato e vínculo escolar do estudante</span>
+      </div>
+      <button type="button" class="erp-modal-close" data-modal-close aria-label="Fechar">✕</button>
+    </div>
+
+    <form id="form-aluno" class="erp-modal-form">
+      <input type="hidden" id="aluno-id" name="id">
+
+      <div class="erp-modal-body">
+        <div class="erp-form-section-title">Dados Pessoais & Identificação</div>
+        <div class="erp-grid-form">
+          <div class="erp-field" style="grid-column: span 2;">
+            <label for="aluno-nome">Nome Completo *</label>
+            <input type="text" id="aluno-nome" name="nome" class="erp-input" placeholder="Nome completo do estudante" required>
+          </div>
+          <div class="erp-field">
+            <label for="aluno-matricula">Matrícula *</label>
+            <input type="text" id="aluno-matricula" name="matricula" class="erp-input" placeholder="Ex: 2026001" required>
+          </div>
+          <div class="erp-field">
+            <label for="aluno-cpf">CPF</label>
+            <input type="text" id="aluno-cpf" name="cpf" class="erp-input" placeholder="000.000.000-00" maxlength="14">
+          </div>
+        </div>
+
+        <div class="erp-form-section-title" style="margin-top: 8px;">Contatos & Comunicação</div>
+        <div class="erp-grid-form">
+          <div class="erp-field">
+            <label for="aluno-email">E-mail</label>
+            <input type="email" id="aluno-email" name="email" class="erp-input" placeholder="email@exemplo.com">
+          </div>
+          <div class="erp-field">
+            <label for="aluno-telefone">Telefone</label>
+            <input type="tel" id="aluno-telefone" name="telefone" class="erp-input" placeholder="(00) 00000-0000">
+          </div>
+          <div class="erp-field">
+            <label for="aluno-whatsapp">WhatsApp</label>
+            <input type="tel" id="aluno-whatsapp" name="whatsapp" class="erp-input" placeholder="(00) 00000-0000">
+          </div>
+        </div>
+
+        <div class="erp-form-section-title" style="margin-top: 8px;">Enturmação & Situação Escolar</div>
+        <div class="erp-grid-form" style="margin-bottom: 0;">
+          <div class="erp-field">
+            <label for="aluno-curso">Curso</label>
+            <input type="text" id="aluno-curso" name="curso" class="erp-input" placeholder="Ex: Ensino Fundamental">
+          </div>
+          <div class="erp-field">
+            <label for="aluno-serie">Série / Semestre</label>
+            <select id="aluno-serie" name="serie" class="erp-select">
+              <option value="">Selecione...</option>
+              <option value="INFANTIL IV">INFANTIL IV</option>
+              <option value="INFANTIL V">INFANTIL V</option>
+              <option value="1º ANO">1º ANO</option>
+              <option value="2º ANO">2º ANO</option>
+              <option value="3º ANO">3º ANO</option>
+              <option value="4º ANO">4º ANO</option>
+              <option value="5º ANO">5º ANO</option>
+            </select>
+          </div>
+          <div class="erp-field">
+            <label for="aluno-turma">Turma</label>
+            <select id="aluno-turma" name="turma" class="erp-select">
+              <option value="">Selecione...</option>
+              <option value="A">A</option>
+              <option value="B">B</option>
+              <option value="C">C</option>
+              <option value="D">D</option>
+            </select>
+          </div>
+          <div class="erp-field">
+            <label for="aluno-turno">Turno</label>
+            <select id="aluno-turno" name="turno" class="erp-select">
+              <option value="">Selecione...</option>
+              <option value="Manhã">Manhã</option>
+              <option value="Tarde">Tarde</option>
+              <option value="Noite">Noite</option>
+              <option value="Integral">Integral</option>
+            </select>
+          </div>
+          <div class="erp-field">
+            <label for="aluno-status">Status</label>
+            <select id="aluno-status" name="status" class="erp-select">
+              <option value="ativo">Ativo</option>
+              <option value="inativo">Inativo</option>
+              <option value="trancado">Trancado</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <div class="erp-modal-footer">
+        <button type="button" class="erp-btn secondary" data-modal-close>Cancelar</button>
+        <button type="submit" class="erp-btn btn-salvar-modal">💾 Salvar Aluno</button>
+      </div>
+    </form>
+  </div>
+</div>

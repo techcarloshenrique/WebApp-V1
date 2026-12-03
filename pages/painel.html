@@ -8,16 +8,13 @@
   <link rel="stylesheet" href="../css/erp.css" />
   <link rel="manifest" href="../manifest.json" />
   <meta name="theme-color" content="#2563eb" />
+  <script src="../js/authguard.js"></script>
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('../sw.js').catch(() => {});
       });
     }
-  </script>
-
-  <script src="../js/authguard.js"></script>
-  <script>
     // Protege a rota antes de renderizar a página
     const USUARIO_ATUAL = AuthGuard.proteger();
   </script>
@@ -49,10 +46,13 @@
           <li class="nav-item">
             <a href="#dashboard" class="nav-link" data-route="dashboard">
               <span class="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/>
-                  <rect x="14" y="14" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+                  <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+                  <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+                  <rect x="3" y="16" width="7" height="5" rx="1.5"/>
                 </svg>
+
               </span>
               <span class="nav-label">Dashboard</span>
             </a>
@@ -62,94 +62,41 @@
           <li class="nav-item has-submenu">
             <button type="button" class="nav-link submenu-toggle">
               <span class="nav-icon">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <circle cx="12" cy="12" r="3"/>
-                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-                </svg>
-              </span>
-              <span class="nav-label">Sistema</span>
-              <span class="submenu-arrow">▸</span>
-            </button>
-            <ul class="submenu">
-              <li><a href="#usuarios" class="nav-link sub-link" data-route="usuarios">Usuários</a></li>
-            </ul>
-          </li>
-
-
-          <!-- Item com Submenu -->
-          <li class="nav-item has-submenu">
-            <button type="button" class="nav-link submenu-toggle">
-              <span class="nav-icon">
-                <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
                   <path d="M6 12v5c3 3 9 3 12 0v-5"/>
                 </svg>
-              </span>
-              <span class="nav-label">Pedagógico</span>
-              <span class="submenu-arrow">▸</span>
-            </button>
-            <ul class="submenu">
-              
-              <li><a href="#ocorrencias" class="nav-link sub-link" data-route="ocorrencias">Ocorrências</a></li>
-            </ul>
-          </li>
 
-          <!-- Item com Submenu -->
-          <li class="nav-item has-submenu">
-            <button type="button" class="nav-link submenu-toggle">
-              <span class="nav-icon">
-                <svg xmlns="http://w3.org" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                <path d="M14 22v-4a2 2 0 1 0-4 0v4" />
-                <path d="m18 10 4 2v8a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2v-8l4-2" />
-                <path d="M18 5v17" />
-                <path d="m4 6 8-4 8 4" />
-                <path d="M6 5v17" />
-                <circle cx="12" cy="9" r="2" />
-                </svg>
               </span>
-              <span class="nav-label">Escola</span>
+              <span class="nav-label">Rotina Escolar</span>
               <span class="submenu-arrow">▸</span>
             </button>
             <ul class="submenu">
-              <li><a href="#escola" class="nav-link sub-link" data-route="escola">Dados da Escola</a></li>
+              <li><a href="#alunos" class="nav-link sub-link" data-route="alunos">Alunos</a></li>
+              <li><a href="#" class="nav-link sub-link" data-route="frequencias">Frequências</a></li>
               <li><a href="#atendimentos" class="nav-link sub-link" data-route="atendimentos">Atendimentos</a></li>
             </ul>
           </li>
 
-           <li class="nav-item">
-            <a href="#secretaria" class="nav-link" data-route="secretaria">
-              <span class="nav-icon">
-                <svg xmlns="http://w3.org" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <!-- Pasta -->
-                  <path d="M4 20h16a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.93a2 2 0 0 1-1.66-.9l-.82-1.2A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13c0 1.1.9 2 2 2Z"/>
-                  <!-- Linhas de documento interno -->
-                  <line x1="8" y1="12" x2="16" y2="12"/>
-                  <line x1="8" y1="16" x2="13" y2="16"/>
-                </svg>
-
-              </span>
-              <span class="nav-label">Secretaria</span>
-            </a>
-          </li>
 
           <!-- Item com Submenu -->
           <li class="nav-item has-submenu">
             <button type="button" class="nav-link submenu-toggle">
               <span class="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                   <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
                   <polyline points="14 2 14 8 20 8"/>
-                  <line x1="8" y1="18" x2="8" y2="15"/>
-                  <line x1="12" y1="18" x2="12" y2="12"/>
-                  <line x1="16" y1="18" x2="16" y2="14"/>
+                  <line x1="8" y1="13" x2="16" y2="13"/>
+                  <line x1="8" y1="17" x2="13" y2="17"/>
                 </svg>
+
               </span>
-              <span class="nav-label">Relatórios</span>
+              <span class="nav-label">Relatórios e Documentos</span>
               <span class="submenu-arrow">▸</span>
             </button>
             <ul class="submenu">
-              <li><a href="#documentos" class="nav-link sub-link" data-route="documentos">Documentos Emitidos</a></li>
-              <li><a href="#" class="nav-link sub-link" data-route="rel2">Rel 2</a></li>
+              <li><a href="#central-relatorios" class="nav-link sub-link" data-route="central-relatorios">Central de Relatórios</a></li>
+              <li><a href="#documentos-emitidos" class="nav-link sub-link" data-route="documentos-emitidos">Documentos Emitidos</a></li>
             </ul>
           </li>
 
@@ -157,31 +104,50 @@
           <li class="nav-item has-submenu">
             <button type="button" class="nav-link submenu-toggle">
               <span class="nav-icon">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
-                </svg>
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 21h18"/>
+                <path d="M5 21V7l7-4 7 4v14"/>
+                <path d="M9 21v-6h6v6"/>
+                <path d="M9 10h.01M15 10h.01"/>
+              </svg>
+
               </span>
-              <span class="nav-label">Auditoria</span>
+              <span class="nav-label">Institucional</span>
               <span class="submenu-arrow">▸</span>
             </button>
             <ul class="submenu">
+              <li><a href="#escola" class="nav-link sub-link" data-route="escola">Dados da Escola</a></li>
+            </ul>
+          </li>
+
+            <!-- Item com Submenu -->
+          <li class="nav-item has-submenu">
+            <button type="button" class="nav-link submenu-toggle">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M9 12l2 2 4-4"/>
+                </svg>
+
+              </span>
+              <span class="nav-label">Adm & Segurança</span>
+              <span class="submenu-arrow">▸</span>
+            </button>
+            <ul class="submenu">
+              <li><a href="#usuarios" class="nav-link sub-link" data-route="usuarios">Usuários</a></li>
+              <li><a href="#configuracoes" class="nav-link sub-link" data-route="configuracoes">Configurações</a></li>
               <li><a href="#logs" class="nav-link sub-link" data-route="logs">Logs de Acesso</a></li>
             </ul>
           </li>
+
+          <!-- Item com Submenu -->
+          
+          <!-- Item com Submenu -->
+          
         </ul>
       </nav>
 
       <div class="sidebar-footer">
-        <!-- Configurações -->
-        <a href="#configuracoes" class="nav-link" data-route="configuracoes">
-          <span class="nav-icon">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
-              <circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-2 2 2 2 0 0 1-2-2v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1-2-2 2 2 0 0 1 2-2h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 0-2.83 2 2 0 0 1 2.83 0l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 2-2 2 2 0 0 1 2 2v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 0 2 2 0 0 1 0 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 2 2 2 2 0 0 1-2 2h-.09a1.65 1.65 0 0 0-1.51 1z"/>
-            </svg>
-          </span>
-          <span class="nav-label">Configurações</span>
-        </a>
-
         <!-- Sair -->
         <button type="button" id="btn-logout" class="nav-link logout" onclick="executarLogoutERP()">
           <span class="nav-icon">
@@ -208,7 +174,7 @@
         <!-- Lado Direito: Dark Mode + Dropdown do Usuário -->
         <div class="topbar-right">
           <!-- Botão Tema Dark/Light -->
-          <button type="button" class="topbar-control" onclick="CommandPalette.abrir()" style="display:inline-flex; align-items:center; gap:8px;">
+          <button type="button" class="topbar-control" onclick="CommandPalett.abrir()" style="display:inline-flex; align-items:center; gap:8px;">
             <span>🔍 Buscar Rápida...</span>
             <kbd style="font-size:0.72rem; padding:2px 6px; border-radius:4px; background:var(--erp-card-bg); border:1px solid var(--erp-border);">Ctrl K</kbd>
           </button>
@@ -252,35 +218,24 @@
       </footer>
     </div>
   </div>
-  <script src="../js/modal.js"></script>
-  <script src="../js/tableskeleton.js"></script>
-  <script src="../js/toast.js"></script>
-  <script src="../js/buttonManager.js?v=2"></script>
-  <script src="../js/tooltipManager.js"></script>
-
-
+  <!-- 1. Segurança e Carregador Dinâmico (Base) -->
   <script src="../js/scriptLoader.js"></script>
-  <script src="js/impressaoManager.js"></script>
+
+  <!-- 2. Componentes Globais de UI (Usados pelo núcleo e por todas as telas) -->
+  <script src="../js/modalManager.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/tableSkeleton.js"></script>
+  <script src="../js/buttonManager.js"></script>
+  <script src="../js/tooltipManager.js"></script>
+  <script src="../js/loadingManager.js"></script>
+  <script src="../js/keyboardShortcutManager.js"></script>
 
 
-  <script src="js/atendimentosPage.js"></script>
 
-  <script src="js/perfilPage.js"></script>
+  <!-- 3. Configuração de Rotas e Motor Principal do ERP -->
+  <script src="../js/routes.js"></script>
+  <script src="../js/erp.js"></script>
 
-  <script src="js/fichaAlunosPage.js"></script>
-  <script src="js/ocorrenciasPage.js"></script>
-  <script src="js/configProcessosTab.js"></script>
-  <script src="js/configRelatoriosTab.js"></script>
-  <script src="js/configLixeiraTab.js"></script>
 
-  <script src="js/declaracaoPrint.js"></script>
-  <script src="js/FrequenciaPage.js"></script>
-  <script src="js/relatoriosPage.js"></script>
-  <script src="js/documentosEmitidosPage.js"></script>
-  <script src="js/logsPage.js"></script>
-  <!-- Núcleo Global Essencial (Carregado no login/painel) -->
-<script src="../js/scriptLoader.js"></script>
-<script src="../js/erp.js?v=4"></script>
-
-</body>
+  </body>
 </html>

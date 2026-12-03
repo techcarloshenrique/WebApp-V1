@@ -2,112 +2,21 @@
 const API_URL = 'https://script.google.com/macros/s/AKfycbz2QQ82wpa_9YwVjHn_SXc5KoR024L7dIgv7dAWYQCuflY0AtIU2Q4tfXr7lH0EbiVkRQ/exec';
 // =======================================================
 
-const REGRAS_FRONT = {
-  admin: [
-    'dashboard', 
-    'usuarios', 
-    'escola', 
-    'alunos',
-    'secretaria',
-    'atendimentos',
-    'frequencias',
-    'ficha-aluno', 
-    'usuarios',
-    'ocorrencias', 
-    'rel1', 
-    'logs', 
-    'perfil', 
-    'configuracoes',
-    'auditoria',
-    'documentos'
-  ],
-  editor: [
-    'dashboard', 
-    'ocorrencias', 
-    'alunos', 
-    'escola', 
-    'atendimentos', 
-    'ficha-aluno', 
-    'perfil', 
-    'documentos'
-  ],
-  usuario: ['dashboard', 'perfil']
-};
-
-  // Mapa de Lazy Loading: relaciona cada página HTML aos seus scripts e inicializador
-  const ROTAS_MODULOS = {
-    'sistema-config': {
-      scripts: ['../js/sistema-config.js'],
-      init: () => window.SistemaConfigPage?.init()
-    },
-    'documentos-emitidos': {
-      scripts: ['../js/documentoAutenticacao.js', '../js/documentosEmitidosPage.js'],
-      init: () => window.DocumentosEmitidosPage?.init()
-    },
-    'logs': {
-      scripts: ['../js/logsPage.js'],
-      init: () => window.LogsPage?.init()
-    },
-    'alunos': {
-      scripts: ['../js/dossieAlunoManager.js', '../js/alunosPage.js'],
-      init: () => window.AlunosPage?.init()
-    },
-    'ocorrencias': {
-      scripts: ['../js/documentoAutenticacao.js', '../js/ocorrenciasPage.js'],
-      init: () => window.OcorrenciasPage?.init()
-    },
-    'usuarios': {
-      scripts: ['../js/usuariosPage.js'],
-      init: () => window.UsuariosPage?.init()
-    }
-    // Adicione aqui outras rotas do seu menu lateral seguindo o mesmo padrão
-  };
-
-  /**
-   * Normaliza o nome da rota (ex: 'pages/sistema-config.html?tab=1' -> 'sistema-config')
-   * e baixa seus scripts sob demanda antes de inicializar
-   */
-  async function prepararModuloDaPagina(caminhoPagina) {
-    const chaveRota = String(caminhoPagina || '')
-      .split('?')[0]
-      .split('/')
-      .pop()
-      .replace(/\.html$/i, '')
-      .trim()
-      .toLowerCase();
-
-    const configRota = ROTAS_MODULOS[chaveRota];
-    if (!configRota) return false;
-
-    if (Array.isArray(configRota.scripts) && configRota.scripts.length > 0 && window.ScriptLoader) {
-      await ScriptLoader.carregarSequencia(configRota.scripts, { versao: '4' });
-    }
-
-    if (typeof configRota.init === 'function') {
-      configRota.init();
-    }
-
-    return true;
-  }
-
-
-const LoadingOverlay = {
-  mostrar(texto = 'Processando...') {
-    const overlay = document.getElementById('loading-overlay');
-    const label = document.getElementById('loading-texto');
-    if (label) label.textContent = texto;
-    if (overlay) overlay.classList.add('ativo');
-  },
-  ocultar() {
-    const overlay = document.getElementById('loading-overlay');
-    if (overlay) overlay.classList.remove('ativo');
-  }
+// Garante fallback seguro caso o script seja executado antes do LoadingManager
+window.LoadingOverlay = window.LoadingOverlay || window.LoadingManager || {
+  mostrar() {},
+  ocultar() {}
 };
 
 function usuarioTemAcessoRota(nomeTela, usuarioLogado = USUARIO_ATUAL) {
   const nivel = String(usuarioLogado?.nivel_acesso || 'usuario').toLowerCase().trim();
-  const telasPermitidas = REGRAS_FRONT[nivel] || REGRAS_FRONT.usuario;
-  return telasPermitidas.includes(nomeTela);
+  const configRota = typeof PAGINAS_ERP !== 'undefined' ? PAGINAS_ERP?.[nomeTela] : null;
+
+  if (!configRota || !Array.isArray(configRota.perfis)) {
+    return false;
+  }
+
+  return configRota.perfis.includes('*') || configRota.perfis.includes(nivel);
 }
 
 function aplicarPermissoesMenu(usuarioLogado = USUARIO_ATUAL) {
@@ -115,26 +24,21 @@ function aplicarPermissoesMenu(usuarioLogado = USUARIO_ATUAL) {
     ? (AuthGuard.obterUsuario() || usuarioLogado)
     : usuarioLogado;
 
-  // 1. Oculta e remove qualquer link com data-route não permitido na sidebar inteira
   document.querySelectorAll('.sidebar [data-route]').forEach((link) => {
     const rota = link.getAttribute('data-route');
     if (!usuarioTemAcessoRota(rota, usuario)) {
       const liPai = link.closest('li');
       if (liPai) {
-        liPai.style.display = 'none';
         liPai.remove();
       } else {
-        link.style.display = 'none';
         link.remove();
       }
     }
   });
 
-  // 2. Oculta e remove os grupos (has-submenu) que ficaram sem nenhum item
   document.querySelectorAll('.sidebar .has-submenu').forEach((submenu) => {
     const itensRestantes = submenu.querySelectorAll('.submenu li');
     if (itensRestantes.length === 0) {
-      submenu.style.display = 'none';
       submenu.remove();
     }
   });
@@ -146,7 +50,12 @@ function encerrarPorSessaoExpirada(mensagem = 'Sua sessão expirou. Faça login 
   if (SESSAO_EXPIRADA_TRAVA) return;
   SESSAO_EXPIRADA_TRAVA = true;
 
-  if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
+  LoadingOverlay.ocultar(true);
+
+  if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.encerrarPorExpiracao === 'function') {
+    AuthGuard.encerrarPorExpiracao(mensagem);
+    return;
+  }
 
   if (typeof ModalAlert !== 'undefined' && typeof ModalAlert.erro === 'function') {
     ModalAlert.erro('Sessão Expirada', mensagem).finally(() => {
@@ -156,8 +65,6 @@ function encerrarPorSessaoExpirada(mensagem = 'Sua sessão expirou. Faça login 
         window.location.href = '../index.html';
       }
     });
-  } else if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.sair === 'function') {
-    AuthGuard.sair();
   } else {
     window.location.href = '../index.html';
   }
@@ -179,16 +86,10 @@ function obterTokenSessao() {
 
 async function tratarRespostaAuth(resJson) {
   if (resJson && resJson.authError) {
-    if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.encerrarPorExpiracao === 'function') {
-      AuthGuard.encerrarPorExpiracao(resJson.error || 'Seu token expirou. Faça login novamente.');
-    } else {
-      await ModalAlert.erro('Sessão Expirada', resJson.error || 'Seu token expirou. Faça login novamente.');
-      AuthGuard.sair();
-    }
+    encerrarPorSessaoExpirada(resJson.error || 'Seu token expirou. Faça login novamente.');
     return false;
   }
 
-  // Se o servidor renovou o token_expira, sincroniza no localStorage
   if (resJson && resJson.token_expira && typeof AuthGuard !== 'undefined' && AuthGuard.estenderExpiracaoServidor) {
     AuthGuard.estenderExpiracaoServidor(resJson.token_expira);
   }
@@ -196,39 +97,99 @@ async function tratarRespostaAuth(resJson) {
   return true;
 }
 
+function exibirErroConexaoAPI(detalheTecnico = '', contexto = '') {
+  LoadingOverlay.ocultar(true);
 
-async function erpApiGet(params = {}) {
+  const container = document.getElementById('app-content');
+  const urlAtual = typeof API_URL !== 'undefined' ? API_URL : 'Não definida';
+
+  const htmlAviso = `
+    <div style="display:flex; align-items:center; justify-content:center; min-height:62vh; padding:20px;">
+      <div class="erp-card" style="max-width:540px; width:100%; text-align:center; padding:32px 24px; border:1px solid var(--erp-border); border-radius:12px; background:var(--erp-surface);">
+        <div style="width:56px; height:56px; margin:0 auto 16px; border-radius:50%; background:rgba(239,68,68,0.12); color:#ef4444; display:flex; align-items:center; justify-content:center; font-size:26px;">
+          ⚠️
+        </div>
+        <h2 style="margin:0 0 8px; font-size:1.25rem; color:var(--erp-text);">
+          Falha de Comunicação com o Servidor
+        </h2>
+        <p style="margin:0 0 18px; font-size:0.92rem; color:var(--erp-muted); line-height:1.5;">
+          Não foi possível conectar à API do Nexus ERP. Verifique sua internet, as permissões de CORS ou o endpoint do Apps Script.
+        </p>
+
+        <details style="text-align:left; background:var(--erp-control-bg); border:1px solid var(--erp-border); border-radius:8px; padding:10px 14px; margin-bottom:20px; font-size:0.82rem; color:var(--erp-muted);">
+          <summary style="cursor:pointer; font-weight:600; color:var(--erp-text);">Ver detalhes técnicos do erro</summary>
+          <div style="margin-top:10px; word-break:break-all; font-family:monospace; line-height:1.45;">
+            <div><strong>Operação:</strong> ${contexto || 'Requisição API'}</div>
+            <div><strong>Endpoint:</strong> ${urlAtual}</div>
+            <div><strong>Erro:</strong> ${detalheTecnico || 'Failed to fetch (CORS / Rede)'}</div>
+          </div>
+        </details>
+
+        <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap;">
+          <button type="button" id="btn-retry-api-conn" class="erp-btn">
+            🔄 Tentar Novamente
+          </button>
+          <button type="button" class="erp-btn secondary" onclick="window.location.hash='#dashboard'">
+            Ir para o Início
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+
+  if (container) {
+    container.innerHTML = htmlAviso;
+    const btnRetry = document.getElementById('btn-retry-api-conn');
+    if (btnRetry) {
+      btnRetry.addEventListener('click', () => carregarRotaAtual());
+    }
+  } else if (typeof ModalAlert !== 'undefined' && typeof ModalAlert.erro === 'function') {
+    ModalAlert.erro(
+      'Falha de Comunicação com o Servidor',
+      `Não foi possível acessar a API.\n\nDetalhe: ${detalheTecnico}`
+    );
+  }
+}
+async function erpApiGet(params = {}, opcoes = {}) {
   if (typeof AuthGuard !== 'undefined' && AuthGuard.estaEncerrando && AuthGuard.estaEncerrando()) {
     return { success: false, authError: true, error: 'Sessão encerrada.' };
   }
 
   const token = obterTokenSessao();
   if (!token) {
-    if (typeof AuthGuard !== 'undefined' && AuthGuard.encerrarPorExpiracao) {
-      AuthGuard.encerrarPorExpiracao('Sua sessão expirou. Faça login novamente.');
+    if (!opcoes.silencioso) {
+      encerrarPorSessaoExpirada('Sua sessão expirou. Faça login novamente.');
     }
     return { success: false, authError: true, error: 'Token ausente ou expirado.' };
   }
 
-  const url = new URL(API_URL);
-  url.searchParams.append('token', token);
+  try {
+    const url = new URL(API_URL);
+    url.searchParams.append('token', token);
 
-  Object.entries(params).forEach(([k, v]) => {
-    if (v !== undefined && v !== null) url.searchParams.append(k, v);
-  });
+    Object.entries(params).forEach(([k, v]) => {
+      if (v !== undefined && v !== null) url.searchParams.append(k, v);
+    });
 
-  const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
-  const json = await res.json();
+    const res = await fetch(url.toString(), { method: 'GET', redirect: 'follow' });
+    const json = await res.json();
 
-  const autenticado = await tratarRespostaAuth(json);
-  if (!autenticado) return json;
+    const autenticado = await tratarRespostaAuth(json);
+    if (!autenticado) return json;
 
-  if (json.accessDenied) {
-    await ModalAlert.erro('Acesso Negado', json.error || 'Você não tem permissão para acessar este módulo.');
-    window.location.hash = '#dashboard';
+    if (json.accessDenied && !opcoes.silencioso) {
+      await ModalAlert.erro('Acesso Negado', json.error || 'Você não tem permissão para acessar este módulo.');
+      window.location.hash = '#dashboard';
+      return json;
+    }
     return json;
+  } catch (err) {
+    const detalhe = err?.message || 'Erro de rede ou bloqueio de CORS';
+    if (!opcoes.silencioso) {
+      exibirErroConexaoAPI(detalhe, `GET (${params.recurso || 'recurso'})`);
+    }
+    return { success: false, networkError: true, error: detalhe };
   }
-  return json;
 }
 
 async function erpApiPost(payload = {}) {
@@ -241,193 +202,66 @@ async function erpApiPost(payload = {}) {
 
     const token = obterTokenSessao();
     if (!token) {
-      if (typeof AuthGuard !== 'undefined' && AuthGuard.encerrarPorExpiracao) {
-        AuthGuard.encerrarPorExpiracao('Sua sessão expirou. Faça login novamente.');
-      }
+      encerrarPorSessaoExpirada('Sua sessão expirou. Faça login novamente.');
       return { success: false, authError: true, error: 'Token ausente ou expirado.' };
     }
 
     payload = { token, ...payload };
   }
 
-  const res = await fetch(API_URL, {
-    method: 'POST',
-    redirect: 'follow',
-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-    body: JSON.stringify(payload)
-  });
-  const json = await res.json();
+  try {
+    const res = await fetch(API_URL, {
+      method: 'POST',
+      redirect: 'follow',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const json = await res.json();
 
-  if (acao !== 'login' && acao !== 'logout') {
-    await tratarRespostaAuth(json);
+    if (acao !== 'login' && acao !== 'logout') {
+      await tratarRespostaAuth(json);
+    }
+    return json;
+  } catch (err) {
+    const detalhe = err?.message || 'Erro de rede ou bloqueio de CORS';
+    if (acao !== 'login' && acao !== 'logout') {
+      exibirErroConexaoAPI(detalhe, `POST (${acao || 'ação'})`);
+    }
+    return { success: false, networkError: true, error: detalhe };
   }
-  return json;
 }
 
-const PAGINAS_ERP = {
-  dashboard: {
-    titulo: 'Início / Dashboard',
-    arquivo: '../pages/dashboard.html',
-    scripts: ['js/dashboardPage.js'],
-    init: () => {
-      if (typeof dashboardPage !== 'undefined') dashboardPage.init();
-    }
-  },
-
-  escola: {
-    titulo: 'Escola / Dados da Escola',
-    arquivo: '../pages/escola.html',
-    scripts: ['js/escolaPage.js'],
-    init: () => {
-      if (typeof EscolaPage !== 'undefined') EscolaPage.init();
-    }
-  },
-
-  usuarios: {
-    titulo: 'Cadastros / Usuários',
-    arquivo: '../pages/usuarios.html',
-    scripts: ['js/usuariosPage.js'],
-    init: () => {
-      if (typeof UsuariosPage !== 'undefined') UsuariosPage.init();
-    }
-  },
-
-  alunos: {
-    titulo: 'Cadastros / Alunos',
-    arquivo: '../pages/alunos.html',
-    scripts: ['../js/dossieAlunoManager.js', '../js/alunosPage.js'],
-    init: () => {
-      if (typeof AlunosPage !== 'undefined') AlunosPage.init();
-    }
-  },
-
-  secretaria: {
-    titulo: 'Secretaria',
-    arquivo: '../pages/secretaria.html',
-    scripts: ['js/secretariaPage.js'],
-    init: () => {
-      if (typeof SecretariaPage !== 'undefined') SecretariaPage.init();
-    }
-  },
-
-  atendimentos: {
-    titulo: 'Acadêmico / Atendimentos à Família',
-    arquivo: '../pages/atendimentos.html',
-    scripts: ['js/atendimentosPage.js'],
-    init: () => {
-      if (typeof AtendimentosPage !== 'undefined') AtendimentosPage.init();
-    }
-  },
-
-  'ficha-aluno': {
-    titulo: 'Cadastros / Alunos / Ficha do Estudante',
-    arquivo: '../pages/ficha-aluno.html',
-    scripts: ['../js/dossieAlunoManager.js', '../js/fichaAlunoPage.js'],
-    init: () => {
-      if (typeof FichaAlunoPage !== 'undefined') FichaAlunoPage.init();
-    }
-  },
-
-  ocorrencias: {
-    titulo: 'Cadastros / Ocorrências',
-    arquivo: '../pages/ocorrencias.html',
-    scripts: ['../js/documentoAutenticacao.js', '../js/ocorrenciasPage.js'],
-    init: () => {
-      if (typeof OcorrenciasPage !== 'undefined') OcorrenciasPage.init();
-    }
-  },
-
-  logs: {
-    titulo: 'Auditoria / Logs de Acesso',
-    arquivo: '../pages/logs.html',
-    scripts: ['js/logsPage.js'],
-    init: () => {
-      if (typeof LogsPage !== 'undefined') LogsPage.init();
-    }
-  },
-
-  perfil: {
-    titulo: 'Usuário / Meu Perfil',
-    arquivo: '../pages/perfil.html',
-    scripts: ['../js/perfilPage.js'],
-    init: () => {
-      if (typeof PerfilPage !== 'undefined') PerfilPage.init();
-    }
-  },
-
-  frequencias: {
-    titulo: 'Controle de Frequência',
-    arquivo: '../pages/frequencias.html',
-    scripts: ['../js/frequenciaPage.js'],
-    init: () => {
-      if (typeof FrequenciaPage !== 'undefined') FrequenciaPage.init();
-    }
-  },
-
-  documentos: {
-    titulo: 'Relatórios / Documentos Emitidos',
-    arquivo: '../pages/documentos.html',
-    scripts: ['../js/documentoAutenticacao.js', 'js/documentosEmitidosPage.js'],
-    init: () => {
-      if (typeof DocumentosEmitidosPage !== 'undefined') DocumentosEmitidosPage.init();
-    }
-  },
-
-  rel1: {
-    titulo: 'Central de Relatórios',
-    arquivo: '../pages/rel1.html',
-    scripts: ['../js/relatoriosPage.js'],
-    init: () => {
-      if (typeof RelatoriosPage !== 'undefined') RelatoriosPage.init();
-    }
-  },
-
-  importacao: {
-    titulo: 'Importação em Lote & Turmas',
-    arquivo: '../pages/importacao.html',
-    scripts: ['../js/importacaoPage.js'],
-    init: () => {
-      if (typeof ImportacaoPage !== 'undefined') ImportacaoPage.init();
-    }
-  },
-
-  configuracoes: {
-    titulo: 'Configurações do Sistema',
-    arquivo: '../pages/sistema-config.html',
-    scripts: ['js/sistemaConfigPage.js'],
-    init: () => {
-      if (typeof SistemaConfigPage !== 'undefined') SistemaConfigPage.init();
-    }
-  }
-};
-
-window.CommandPalette = window.CommandPalette || {
+window.CommandPalette = window.CommandPalett = window.CommandPalette || window.CommandPalett || {
   async abrir(...args) {
     if (window.ScriptLoader) {
-      await ScriptLoader.carregar('../js/commandPalette.js', { versao: '1' });
-      if (window.CommandPalette && window.CommandPalette.abrir !== this.abrir) {
-        return window.CommandPalette.abrir(...args);
+      await ScriptLoader.carregar('../js/commandPalett.js', { versao: '6' });
+      const instancia = window.CommandPalette || window.CommandPalett;
+      if (instancia && instancia.abrir !== this.abrir) {
+        return instancia.abrir(...args);
       }
     }
   }
 };
 
 document.addEventListener('keydown', (e) => {
-  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+  if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
     e.preventDefault();
-    if (window.CommandPalette && typeof window.CommandPalette.abrir === 'function') {
-      window.CommandPalette.abrir();
+    const instancia = window.CommandPalette || window.CommandPalett;
+    if (instancia && typeof instancia.abrir === 'function') {
+      instancia.abrir('');
+    }
+  }
+
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') {
+    e.preventDefault();
+    const instancia = window.CommandPalette || window.CommandPalett;
+    if (instancia && typeof instancia.abrir === 'function') {
+      instancia.abrir('>');
     }
   }
 });
 
-
-
 function iniciarSistemaERP() {
-
-
-
-
   if (typeof USUARIO_ATUAL === 'undefined' || !USUARIO_ATUAL || !obterTokenSessao()) {
     encerrarPorSessaoExpirada('Sua sessão expirou. Redirecionando para o login...');
     return;
@@ -437,59 +271,47 @@ function iniciarSistemaERP() {
   if (typeof AuthGuard !== 'undefined' && typeof AuthGuard.aplicarPermissoesVisuais === 'function') {
     AuthGuard.aplicarPermissoesVisuais();
   }
+
   preencherDadosUsuario();
   inicializarTema();
   inicializarSidebar();
   inicializarDropdownUsuario();
-  sincronizarConfiguracoesEscola(),
+  sincronizarConfiguracoesEscola();
   carregarRotaAtual();
 
   if (window.ScriptLoader) {
-    ScriptLoader.preCarregarOcioso(['../js/commandPalett.js'], { versao: '1' });
+    ScriptLoader.preCarregarOcioso(['../js/commandPalett.js'], { versao: '6' });
   }
-
-
-
 }
 
 async function sincronizarConfiguracoesEscola() {
   try {
-    const res = await erpApiGet({ recurso: 'escola' });
+    const res = await erpApiGet({ recurso: 'escola' }, { silencioso: true });
+
     if (res && res.success && res.data && res.data.nome) {
       localStorage.setItem('erp_escola', JSON.stringify(res.data));
+      return;
+    }
+
+    if (res && res.networkError && !localStorage.getItem('erp_escola')) {
+      if (typeof Toast !== 'undefined' && typeof Toast.aviso === 'function') {
+        Toast.aviso('Não foi possível sincronizar os dados da escola em segundo plano.');
+      }
     }
   } catch (e) {
-    // Mantém o cache local caso haja falha de rede ou perfil sem permissão
+    // Mantém cache local em caso de falha silenciosa
   }
 }
-
 
 if (document.readyState === 'loading') {
   document.addEventListener('DOMContentLoaded', iniciarSistemaERP);
 } else {
   iniciarSistemaERP();
 }
-
-function gerarAvatarTopbarSVG(nome) {
-  const textoLimpo = String(nome || 'US').trim();
-  const palavras = textoLimpo.split(/\s+/);
-  const primeiraPalavra = palavras.at(0) || 'U';
-  const ultimaPalavra = palavras.length > 1 ? palavras.at(-1) : '';
-
-  const primeiraLetra = primeiraPalavra.slice(0, 1);
-  const segundaLetra = ultimaPalavra
-    ? ultimaPalavra.slice(0, 1)
-    : (primeiraPalavra.slice(1, 2) || 'S');
-
-  const letras = (primeiraLetra + segundaLetra).toUpperCase();
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64"><rect width="64" height="64" rx="32" fill="#2563eb"/><text x="32" y="34" dominant-baseline="middle" text-anchor="middle" fill="#ffffff" font-family="Arial, sans-serif" font-size="26" font-weight="bold">${letras}</text></svg>`;
-
-  return 'data:image/svg+xml;base64,' + btoa(unescape(encodeURIComponent(svg)));
-}
-
 function preencherDadosUsuario() {
-  const user = AuthGuard.obterUsuario() || USUARIO_ATUAL;
+  const user = (typeof AuthGuard !== 'undefined' && AuthGuard.obterUsuario)
+    ? (AuthGuard.obterUsuario() || USUARIO_ATUAL)
+    : USUARIO_ATUAL;
   if (!user) return;
 
   const textoLimpo = String(user.nome || 'US').trim();
@@ -510,12 +332,8 @@ function preencherDadosUsuario() {
 
   if (imgTopbar) {
     if (temFotoValida) {
-      imgTopbar.onload = () => {
-        imgTopbar.style.display = 'block';
-      };
-      imgTopbar.onerror = () => {
-        imgTopbar.style.display = 'none';
-      };
+      imgTopbar.onload = () => { imgTopbar.style.display = 'block'; };
+      imgTopbar.onerror = () => { imgTopbar.style.display = 'none'; };
       imgTopbar.src = fotoStr;
     } else {
       imgTopbar.style.display = 'none';
@@ -635,7 +453,6 @@ async function carregarRotaAtual() {
   });
 
   try {
-    // Dispara o download do HTML e dos Scripts da rota ao mesmo tempo (mais rápido)
     const promessaHtml = pagina.arquivo
       ? fetch(pagina.arquivo).then((r) => {
           if (!r.ok) throw new Error(`Arquivo não encontrado (${pagina.arquivo})`);
@@ -644,7 +461,7 @@ async function carregarRotaAtual() {
       : Promise.resolve(typeof pagina.render === 'function' ? pagina.render() : '');
 
     const promessaScripts = (Array.isArray(pagina.scripts) && pagina.scripts.length > 0 && window.ScriptLoader)
-      ? ScriptLoader.carregarSequencia(pagina.scripts, { versao: '4' })
+      ? ScriptLoader.carregarSequencia(pagina.scripts, { versao: '5' })
       : Promise.resolve();
 
     const [html] = await Promise.all([promessaHtml, promessaScripts]);
@@ -654,11 +471,6 @@ async function carregarRotaAtual() {
     if (typeof pagina.init === 'function') {
       pagina.init();
     }
-
-    // Pré-carrega o Command Palette silenciosamente após a primeira tela abrir
-    //if (window.ScriptLoader) {
-    //  ScriptLoader.preCarregarOcioso(['../js/commandPalette.js'], { versao: '4' });
-    //}
   } catch (err) {
     if (container) {
       container.innerHTML = `
@@ -671,7 +483,6 @@ async function carregarRotaAtual() {
   }
 }
 
-
 async function executarLogoutERP() {
   const confirmou = await ModalAlert.confirmar(
     'Encerrar Sessão',
@@ -682,7 +493,7 @@ async function executarLogoutERP() {
 
   if (!confirmou) return;
 
-  LoadingOverlay.mostrar('Encerrando sessão...');
+  LoadingOverlay.mostrar('Encerrando sessão...', { tipo: 'pulse' });
 
   try {
     await fetch(API_URL, {
@@ -698,7 +509,7 @@ async function executarLogoutERP() {
   } catch (e) {
     // Continua o logout local mesmo em caso de falha de rede
   } finally {
-    LoadingOverlay.ocultar();
+    LoadingOverlay.ocultar(true);
   }
 
   AuthGuard.sair();

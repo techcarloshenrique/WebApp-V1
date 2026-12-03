@@ -1,0 +1,781 @@
+window.FichaAlunoPage = window.FichaAlunoPage || (() => {
+  let alunoAtual = null;
+  let ocorrenciasAluno = [];
+  let atendimentosAluno = [];
+
+  function escapeHTML(str) {
+    return String(str ?? '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function gerarIniciais(nome) {
+    const palavras = String(nome || 'AL').trim().split(/\s+/);
+    const primeiraPalavra = palavras.at(0) || 'A';
+    const ultimaPalavra = palavras.length > 1 ? (palavras.at(-1) || '') : '';
+
+    const primeiraLetra = primeiraPalavra.slice(0, 1);
+    const segundaLetra = ultimaPalavra
+      ? ultimaPalavra.slice(0, 1)
+      : (primeiraPalavra.slice(1, 2) || 'L');
+
+    return (primeiraLetra + segundaLetra).toUpperCase();
+  }
+
+  function obterParametrosDaUrl() {
+    const hash = window.location.hash || '';
+    const partes = hash.split('?');
+    const queryStr = partes.length > 1 ? partes.at(1) : '';
+    const params = new URLSearchParams(queryStr);
+    return {
+      id: params.get('id') || '',
+      mat: params.get('mat') || ''
+    };
+  }
+
+  async function init() {
+    alunoAtual = null;
+    ocorrenciasAluno = [];
+    atendimentosAluno = [];
+
+    const btnVoltar = document.getElementById('btn-voltar-ficha');
+    const origem = sessionStorage.getItem('erp_ficha_origem_rota') || 'alunos';
+    if (btnVoltar) {
+      btnVoltar.textContent = origem === 'secretaria' ? '← Voltar para Secretaria' : '← Voltar para Alunos';
+    }
+
+    const salvoRaw = sessionStorage.getItem('erp_ficha_aluno_dados');
+    if (salvoRaw) {
+      try {
+        alunoAtual = JSON.parse(salvoRaw);
+      } catch (e) {
+        alunoAtual = null;
+      }
+    }
+
+    const { id: idUrl, mat: matUrl } = obterParametrosDaUrl();
+    const chaveUrl = idUrl || matUrl;
+
+    const correspondeUrl = alunoAtual && (
+      (!idUrl && !matUrl) ||
+      (idUrl && String(alunoAtual.id) === String(idUrl)) ||
+      (matUrl && String(alunoAtual.matricula).trim() === String(matUrl).trim())
+    );
+
+    if (!alunoAtual || !correspondeUrl) {
+      if (!chaveUrl) {
+        window.location.hash = '#alunos';
+        return;
+      }
+
+      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Carregando ficha...');
+      try {
+        const resAlunos = await erpApiGet({
+          recurso: 'alunos',
+          pagina: 1,
+          itensPorPagina: 50,
+          busca: chaveUrl
+        });
+        if (resAlunos && resAlunos.success) {
+          alunoAtual = (resAlunos.data || []).find(
+            (a) =>
+              (idUrl && String(a.id) === String(idUrl)) ||
+              (matUrl && String(a.matricula).trim() === String(matUrl).trim())
+          ) || null;
+        }
+      } finally {
+        if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
+      }
+    }
+
+    if (!alunoAtual) {
+      if (typeof Toast !== 'undefined') Toast.aviso('Aviso', 'Estudante não localizado.');
+      window.location.hash = '#alunos';
+      return;
+    }
+
+    preencherDadosCadastrais(alunoAtual);
+    await Promise.all([
+      carregarOcorrenciasDoAluno(alunoAtual),
+      verificarBuscaAtivaDoAluno(alunoAtual)
+    ]);
+  }
+  function preencherDadosCadastrais(a) {
+    document.getElementById('ficha-avatar').textContent = gerarIniciais(a.nome);
+    document.getElementById('ficha-nome').textContent = a.nome || '-';
+
+    const badge = document.getElementById('ficha-status-badge');
+    if (badge) {
+      badge.textContent = a.status || 'ativo';
+      badge.className = `erp-badge ${String(a.status).toLowerCase() === 'ativo' ? 'ativo' : 'inativo'}`;
+    }
+
+    const serieTurma = [a.serie, a.turma ? `Turma ${a.turma}` : ''].filter(Boolean).join(' • ') || 'Sem turma';
+    document.getElementById('ficha-resumo-academico').textContent =
+      `Matrícula: ${a.matricula || '-'} • ${serieTurma} • ${a.turno || 'Turno não informado'}`;
+
+    document.getElementById('ficha-matricula').textContent = a.matricula || '-';
+    document.getElementById('ficha-cpf').textContent = a.cpf || 'Não informado';
+    document.getElementById('ficha-serie-turma').textContent = serieTurma;
+    document.getElementById('ficha-turno').textContent = a.turno || 'Não informado';
+
+    const telEl = document.getElementById('ficha-telefone');
+    const whatsEl = document.getElementById('ficha-whatsapp');
+    if (telEl) telEl.textContent = a.telefone || 'Não informado';
+    if (whatsEl) whatsEl.textContent = a.whatsapp || 'Não informado';
+
+    document.getElementById('ficha-email').textContent = a.email || 'Não informado';
+
+    const btnWhats = document.getElementById('ficha-btn-whatsapp');
+    let whatsLimpo = String(a.whatsapp || '').replace(/\D/g, '');
+    if (whatsLimpo.length === 10 || whatsLimpo.length === 11) {
+      whatsLimpo = '55' + whatsLimpo;
+    }
+
+    if (btnWhats) {
+      if (whatsLimpo.length >= 12) {
+        btnWhats.href = `https://wa.me{whatsLimpo}`;
+        btnWhats.style.display = 'inline-flex';
+      } else {
+        btnWhats.style.display = 'none';
+      }
+    }
+  }
+
+  async function verificarBuscaAtivaDoAluno(aluno) {
+    const avisoAnterior = document.getElementById('ficha-alerta-evasao');
+    if (avisoAnterior) avisoAnterior.remove();
+
+    if (!aluno || !aluno.matricula) return;
+
+    try {
+      const res = await erpApiGet({ recurso: 'frequencia', matricula: aluno.matricula }, { silencioso: true });
+      if (!res || !res.success || !Array.isArray(res.data) || !res.data.length) return;
+
+      const historico = [...res.data].sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+      let faltasSeguidas = 0;
+
+      for (const dia of historico) {
+        if (String(dia.status || '').toUpperCase() === 'F') {
+          faltasSeguidas++;
+        } else {
+          break;
+        }
+      }
+
+      if (faltasSeguidas < 3) return;
+
+      const headerCard = document.getElementById('ficha-nome')?.closest('.erp-card');
+      if (!headerCard) return;
+
+      let fone = String(aluno.whatsapp || aluno.telefone || '').replace(/\D/g, '');
+      if (fone.length === 10 || fone.length === 11) fone = '55' + fone;
+
+      const msg = encodeURIComponent(
+        `Olá! Somos da coordenação da escola. Notamos que o(a) estudante ${aluno.nome} acumulou ${faltasSeguidas} faltas consecutivas. Está tudo bem?`
+      );
+
+      const banner = document.createElement('div');
+      banner.id = 'ficha-alerta-evasao';
+      banner.className = 'erp-card';
+      banner.style.cssText = 'margin-top:20px; border-left:4px solid #ef4444; background:rgba(239,68,68,0.06); display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;';
+      banner.innerHTML = `
+        <div>
+          <strong style="color:#ef4444; font-size:0.98rem;">🚨 Alerta de Busca Ativa: ${faltasSeguidas} faltas consecutivas</strong>
+          <p style="margin:3px 0 0 0; font-size:0.86rem; color:var(--erp-muted);">Este estudante atingiu o limite de ausências seguidas sem justificativa.</p>
+        </div>
+        ${fone.length >= 12
+          ? `<a href="https://wa.me{fone}?text=${msg}" target="_blank" class="erp-btn sm" style="display:inline-flex; align-items:center; gap:6px; background:#10b981; border-color:#10b981; color:#fff; text-decoration:none;">
+              Acionar Família no WhatsApp
+            </a>`
+          : ''}
+      `;
+
+      headerCard.insertAdjacentElement('afterend', banner);
+    } catch (e) {
+      // Silencioso caso a aba Frequencia ainda não tenha registros
+    }
+  }
+  async function carregarOcorrenciasDoAluno(aluno) {
+    const tbody = document.getElementById('ficha-ocorrencias-tbody');
+    const resumoEl = document.getElementById('ficha-resumo-ocorrencias');
+    if (!tbody) return;
+
+    if (typeof TableSkeleton !== 'undefined') {
+      TableSkeleton.render('ficha-ocorrencias-tbody', 4, ['short', 'badge', 'short', 'badge', 'text', 'short', 'badge']);
+    }
+
+    try {
+      const matAluno = String(aluno.matricula || '').trim().toLowerCase();
+      const nomeAluno = String(aluno.nome || '').trim().toLowerCase();
+      const res = await erpApiGet({ recurso: 'ocorrencias', pagina: 1, itensPorPagina: 5000 });
+
+      if (!res || !res.success) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#ef4444;">Erro ao carregar ocorrências.</td></tr>';
+        return;
+      }
+
+      const lista = (res.data || []).filter((o) => {
+        const ehPrincipal =
+          (matAluno && String(o.matricula || '').trim().toLowerCase() === matAluno) ||
+          (nomeAluno && String(o.aluno_nome || '').trim().toLowerCase() === nomeAluno);
+
+        const envolvidos = String(o.envolvidos || '').toLowerCase().split(',').map(s => s.trim()).filter(Boolean);
+        const ehEnvolvido = envolvidos.some(item =>
+          (matAluno && (item.includes(`(${matAluno})`) || item === matAluno)) ||
+          (nomeAluno && item.includes(nomeAluno))
+        );
+
+        return ehPrincipal || ehEnvolvido;
+      });
+
+      ocorrenciasAluno = lista;
+
+      if (resumoEl) {
+        const abertas = lista.filter(o => String(o.status).toLowerCase() !== 'resolvida').length;
+        resumoEl.innerHTML = `
+          <span class="erp-badge" style="background:var(--erp-control-bg); color:var(--erp-text); border:1px solid var(--erp-border);">Total: <strong>${lista.length}</strong></span>
+          <span class="erp-badge" style="background:rgba(239,68,68,0.14); color:#ef4444;">Abertas: <strong>${abertas}</strong></span>
+        `;
+      }
+
+      if (!lista.length) {
+        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--erp-muted); padding:20px;">Nenhuma ocorrência registrada.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = lista.map((o, idx) => {
+        const [ano, mes, dia] = String(o.data_ocorrencia || '').split('T').at(0).split('-');
+        const dataBR = (ano && mes && dia) ? `${dia}/${mes}/${ano}` : (o.data_ocorrencia || '-');
+
+        const ehPrincipal =
+          (matAluno && String(o.matricula || '').trim().toLowerCase() === matAluno) ||
+          (nomeAluno && String(o.aluno_nome || '').trim().toLowerCase() === nomeAluno);
+
+        const badgePapel = ehPrincipal
+          ? '<span class="erp-badge" style="background:rgba(37,99,235,0.14); color:var(--erp-primary);">Principal</span>'
+          : '<span class="erp-badge" style="background:rgba(245,158,11,0.16); color:#d97706;">Envolvido</span>';
+
+        const statusBadge = String(o.status).toLowerCase() === 'resolvida' ? 'ativo' : 'inativo';
+
+        return `
+          <tr
+            onclick="FichaAlunoPage.editarOcorrencia(${idx})"
+            title="Clique para editar esta ocorrência"
+            style="cursor:pointer; transition:background 0.15s;"
+            onmouseover="this.style.background='var(--erp-control-bg)'"
+            onmouseout="this.style.background='transparent'"
+          >
+            <td style="white-space:nowrap;">${dataBR}</td>
+            <td>${badgePapel}</td>
+            <td><strong>${escapeHTML(o.tipo || '-')}</strong></td>
+            <td>${escapeHTML(o.gravidade || '-')}</td>
+            <td style="max-width:340px; white-space:normal;">${escapeHTML(o.descricao || '-')}</td>
+            <td>${escapeHTML(o.responsavel_notificado || 'Não')}</td>
+            <td><span class="erp-badge ${statusBadge}">${escapeHTML(o.status || '-')}</span></td>
+          </tr>
+        `;
+      }).join('');
+    } catch (err) {
+      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#ef4444;">Falha de conexão.</td></tr>';
+    }
+  }
+
+  function voltarParaLista() {
+    let rotaDestino = sessionStorage.getItem('erp_ficha_origem_rota') || 'alunos';
+    try {
+      const estadoRaw = sessionStorage.getItem('erp_alunos_estado_lista');
+      if (estadoRaw) {
+        const estado = JSON.parse(estadoRaw);
+        if (estado.origemRota) rotaDestino = estado.origemRota;
+      }
+    } catch (e) {}
+
+    sessionStorage.removeItem('erp_ficha_origem_rota');
+    window.location.hash = `#${rotaDestino}`;
+  }
+
+  async function carregarModalExterno(idModal, caminhoArquivo) {
+    let modal = document.getElementById(idModal);
+    if (modal) return modal;
+
+    try {
+      const resp = await fetch(caminhoArquivo);
+      if (!resp.ok) throw new Error(`Falha ao carregar ${caminhoArquivo}`);
+      const htmlTexto = await resp.text();
+
+      const parser = new DOMParser();
+      const doc = parser.parseFromString(htmlTexto, 'text/html');
+      modal = doc.getElementById(idModal);
+
+      if (modal) {
+        document.body.appendChild(modal);
+      }
+      return modal;
+    } catch (err) {
+      if (typeof Toast !== 'undefined') {
+        Toast.erro('Erro', `Não foi possível carregar o formulário solicitado. (${err.message || err})`);
+      }
+      return null;
+    }
+  }
+
+  async function novaOcorrencia() {
+    if (!alunoAtual) return;
+
+    const modal = await carregarModalExterno('modal-ocorrencia', '../pages/modals/modal-ocorrencia.html');
+    if (!modal) return;
+
+    sessionStorage.setItem('erp_ocorrencia_origem_ficha', '1');
+
+    if (typeof OcorrenciasPage !== 'undefined') {
+      OcorrenciasPage.abrirModal();
+      OcorrenciasPage.definirAlunoPrincipal({
+        matricula: alunoAtual.matricula || '',
+        nome: alunoAtual.nome || '',
+        serie: alunoAtual.serie || '',
+        turma: alunoAtual.turma || '',
+        turno: alunoAtual.turno || ''
+      });
+    }
+  }
+
+  async function editarOcorrencia(indice) {
+    const ocorrencia = ocorrenciasAluno.at(Number(indice));
+    if (!ocorrencia) return;
+
+    const modal = await carregarModalExterno('modal-ocorrencia', '../pages/modals/modal-ocorrencia.html');
+    if (!modal) return;
+
+    sessionStorage.setItem('erp_ocorrencia_origem_ficha', '1');
+
+    if (typeof OcorrenciasPage !== 'undefined') {
+      OcorrenciasPage.abrirModal(ocorrencia);
+    }
+  }
+
+  async function recarregarHistorico() {
+    if (alunoAtual) {
+      await carregarOcorrenciasDoAluno(alunoAtual);
+    }
+  }
+
+  function abrirWhatsApp() {
+    const numeroBase = alunoAtual?.whatsapp || alunoAtual?.telefone;
+    if (!numeroBase) return;
+
+    let fone = String(numeroBase).replace(/\D/g, '');
+    if (fone.length === 10 || fone.length === 11) {
+      fone = '55' + fone;
+    }
+
+    window.open(`https://wa.me{fone}`, '_blank');
+  }
+
+  async function editarCadastro() {
+    if (!alunoAtual) return;
+
+    if (window.ScriptLoader && typeof AlunosPage === 'undefined') {
+      await ScriptLoader.carregar('../js/alunosPage.js', { versao: '6' });
+    }
+
+    if (typeof AlunosPage !== 'undefined') {
+      await AlunosPage.abrirModal(alunoAtual);
+    }
+  }
+
+  function atualizarDadosNaTela(dadosAtualizados) {
+    if (!dadosAtualizados) return;
+    alunoAtual = { ...alunoAtual, ...dadosAtualizados };
+    sessionStorage.setItem('erp_ficha_aluno_dados', JSON.stringify(alunoAtual));
+    preencherDadosCadastrais(alunoAtual);
+  }
+
+  async function imprimir() {
+    if (!alunoAtual) return;
+
+    const serieTurma = [alunoAtual.serie, alunoAtual.turma ? `Turma ${alunoAtual.turma}` : '']
+      .filter(Boolean)
+      .join(' - ');
+
+    await ImpressaoManager.abrir('ficha_aluno', {
+      storageKey: 'erp_print_ficha_payload',
+      fallbackArquivo: 'imprimir-ficha-aluno.html',
+      nomeDocumento: 'Ficha Individual do Estudante',
+      titular: alunoAtual.nome,
+      matricula: alunoAtual.matricula || '',
+      detalhes: `${serieTurma || 'Sem turma'} | Total de ocorrências: ${ocorrenciasAluno.length}`,
+      payload: {
+        aluno: alunoAtual,
+        ocorrencias: ocorrenciasAluno
+      }
+    });
+  }
+  async function carregarAtendimentosDoAluno(aluno) {
+    if (!aluno || !aluno.matricula) return;
+
+    let secao = document.getElementById('ficha-secao-atendimentos');
+    if (!secao) {
+      const containerPrincipal = document.getElementById('ficha-ocorrencias-tbody')?.closest('.erp-card');
+      if (!containerPrincipal) return;
+
+      secao = document.createElement('div');
+      secao.id = 'ficha-secao-atendimentos';
+      secao.className = 'erp-card';
+      secao.style.marginTop = '20px';
+
+      secao.innerHTML = `
+        <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+          <div>
+            <h3 style="margin:0; font-size:1.08rem; color:var(--erp-text);">🤝 Atendimentos à Família & Encaminhamentos</h3>
+            <p style="margin:2px 0 0 0; font-size:0.84rem; color:var(--erp-muted);">Clique em qualquer atendimento para imprimir a Ata de Comparecimento em A4.</p>
+          </div>
+          <button type="button" class="erp-btn sm" onclick="FichaAlunoPage.abrirModalAtendimento()">+ Registrar Atendimento</button>
+        </div>
+        <div class="erp-table-wrap">
+          <table class="erp-table">
+            <thead>
+              <tr>
+                <th>Data</th>
+                <th>Canal</th>
+                <th>Responsável</th>
+                <th>Assunto / Encaminhamento</th>
+                <th>Resumo</th>
+                <th style="text-align:right;">Ações</th>
+              </tr>
+            </thead>
+            <tbody id="ficha-atendimentos-tbody">
+              <tr>
+                <td colspan="6" style="text-align:center; color:var(--erp-muted);">Carregando atendimentos...</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      `;
+      containerPrincipal.insertAdjacentElement('afterend', secao);
+    }
+
+    const tbody = document.getElementById('ficha-atendimentos-tbody');
+    if (!tbody) return;
+
+    if (typeof TableSkeleton !== 'undefined') {
+      TableSkeleton.render('ficha-atendimentos-tbody', 3, ['short', 'badge', 'short', 'text', 'text', 'actions']);
+    }
+
+    try {
+      const res = await erpApiGet({ recurso: 'atendimentos', matricula: aluno.matricula });
+      atendimentosAluno = (res && res.success && Array.isArray(res.data)) ? res.data : [];
+
+      if (!atendimentosAluno.length) {
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--erp-muted); padding:16px;">Nenhum atendimento registrado para este estudante.</td></tr>';
+        return;
+      }
+
+      tbody.innerHTML = atendimentosAluno.map((atd, idx) => {
+        const [ano, mes, dia] = String(atd.data || '').split('T').at(0).split('-');
+        const dataBR = (ano && mes && dia) ? `${dia}/${mes}/${ano}` : (atd.data || '-');
+        return `
+          <tr
+            onclick="FichaAlunoPage.imprimirAtaAtendimento(${idx})"
+            title="Clique para imprimir Ata de Atendimento"
+            style="cursor:pointer; transition:background 0.15s;"
+            onmouseover="this.style.background='var(--erp-control-bg)'"
+            onmouseout="this.style.background='transparent'"
+          >
+            <td style="white-space:nowrap;">${dataBR}</td>
+            <td><span class="erp-badge">${escapeHTML(atd.canal || 'Presencial')}</span></td>
+            <td>${escapeHTML(atd.responsavel_atendido || '-')}</td>
+            <td><strong>${escapeHTML(atd.assunto || '-')}</strong><br><small style="color:var(--erp-muted);">Enc: ${escapeHTML(atd.encaminhamento || 'Nenhum')}</small></td>
+            <td style="max-width:320px; white-space:normal;">${escapeHTML(atd.resumo || '-')}</td>
+            <td style="text-align:right; white-space:nowrap;">
+              <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); FichaAlunoPage.editarAtendimento(${idx})">Editar</button>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    } catch (e) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#ef4444; padding:16px;">Falha ao carregar atendimentos.</td></tr>';
+    }
+  }
+
+  async function abrirModalAtendimento(atd = null) {
+    if (!alunoAtual) return;
+
+    const modal = await carregarModalExterno('modal-atendimento-familia', '../pages/modals/modal-atendimento.html');
+    if (!modal) return;
+
+    const boxBusca = document.getElementById('atd-box-busca-aluno');
+    const inputBusca = document.getElementById('atd-input-busca-aluno');
+    const wrapperInput = inputBusca?.closest('div[style*="position:relative"]');
+    const listaResultados = document.getElementById('atd-resultados-alunos');
+    const chipEl = document.getElementById('atd-aluno-chip');
+
+    if (boxBusca) {
+      boxBusca.style.display = 'flex';
+      boxBusca.style.height = 'auto';
+    }
+    if (wrapperInput) wrapperInput.style.display = 'none';
+    if (listaResultados) {
+      listaResultados.style.display = 'none';
+      listaResultados.innerHTML = '';
+    }
+    if (chipEl) {
+      chipEl.style.marginTop = '2px';
+      chipEl.innerHTML = `
+        <span style="display:inline-flex; align-items:center; gap:8px; padding:5px 12px; border-radius:99px; background:rgba(37,99,235,0.14); color:var(--erp-primary); font-size:0.84rem; font-weight:600;">
+          🔒 ${escapeHTML(alunoAtual.nome)} (Mat: ${escapeHTML(alunoAtual.matricula || '-')})
+        </span>
+      `;
+    }
+
+    const form = document.getElementById('form-atendimento-familia');
+    if (form) form.onsubmit = (e) => FichaAlunoPage.salvarAtendimento(e);
+
+    ['btn-fechar-modal-atd', 'btn-cancelar-modal-atd'].forEach(id => {
+      const btn = document.getElementById(id);
+      if (btn) btn.onclick = () => FichaAlunoPage.fecharModalAtendimento();
+    });
+
+    const idInput = document.getElementById('atd-id');
+    if (idInput) idInput.value = atd?.id || '';
+
+    const tituloEl = document.getElementById('modal-atd-titulo');
+    if (tituloEl) {
+      tituloEl.textContent = atd ? 'Editar Atendimento à Família' : 'Registrar Atendimento à Família';
+    }
+
+    if (atd) {
+      document.getElementById('atd-data').value = String(atd.data || '').split('T').at(0);
+      document.getElementById('atd-canal').value = atd.canal || 'Presencial';
+      document.getElementById('atd-resp').value = atd.responsavel_atendido || 'MÃE';
+      document.getElementById('atd-enc').value = atd.encaminhamento || 'Nenhum';
+      document.getElementById('atd-assunto').value = atd.assunto || '';
+      document.getElementById('atd-resumo').value = atd.resumo || '';
+    } else {
+      document.getElementById('atd-data').value = new Date().toISOString().split('T').at(0);
+      document.getElementById('atd-canal').value = 'Presencial';
+      document.getElementById('atd-resp').value = 'MÃE';
+      document.getElementById('atd-assunto').value = '';
+      document.getElementById('atd-resumo').value = '';
+    }
+
+    modal.style.display = 'flex';
+    requestAnimationFrame(() => {
+      modal.classList.add('show');
+    });
+  }
+
+  function fecharModalAtendimento() {
+    const modal = document.getElementById('modal-atendimento-familia');
+    if (!modal) return;
+
+    modal.classList.remove('show');
+    setTimeout(() => {
+      modal.style.display = 'none';
+    }, 250);
+  }
+
+  async function salvarAtendimento(event) {
+    event.preventDefault();
+    if (!alunoAtual) return;
+
+    const payload = {
+      acao: 'criar_atendimento',
+      data: document.getElementById('atd-data').value,
+      matricula: alunoAtual.matricula || '',
+      aluno_nome: alunoAtual.nome || '',
+      serie: alunoAtual.serie || '',
+      turma: alunoAtual.turma || '',
+      turno: alunoAtual.turno || '',
+      canal: document.getElementById('atd-canal').value,
+      responsavel_atendido: document.getElementById('atd-resp').value.trim(),
+      encaminhamento: document.getElementById('atd-enc').value,
+      assunto: document.getElementById('atd-assunto').value.trim(),
+      resumo: document.getElementById('atd-resumo').value.trim()
+    };
+
+    fecharModalAtendimento();
+    if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Salvando atendimento...');
+
+    try {
+      const res = await erpApiPost(payload);
+      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
+
+      if (res && res.success) {
+        if (typeof Toast !== 'undefined') Toast.sucesso('Registrado', res.message);
+        await carregarAtendimentosDoAluno(alunoAtual);
+      } else {
+        if (typeof Toast !== 'undefined') Toast.erro('Erro', res?.error || 'Falha ao salvar atendimento.');
+        abrirModalAtendimento();
+      }
+    } catch (e) {
+      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
+      if (typeof Toast !== 'undefined') Toast.erro('Erro de Conexão', 'Falha ao comunicar com o servidor.');
+      abrirModalAtendimento();
+    }
+  }
+
+  function editarAtendimento(indice) {
+    const atd = atendimentosAluno.at(Number(indice));
+    if (atd) abrirModalAtendimento(atd);
+  }
+
+  async function imprimirAtaAtendimento(indice) {
+    const atd = atendimentosAluno.at(Number(indice));
+    if (!atd) return;
+
+    await ImpressaoManager.abrir('ata_atendimento', {
+      storageKey: 'erp_print_ata_payload',
+      fallbackArquivo: 'imprimir-ata-atendimento.html',
+      nomeDocumento: 'Ata de Atendimento à Família',
+      titular: atd.aluno_nome || alunoAtual?.nome || 'Estudante',
+      matricula: atd.matricula || alunoAtual?.matricula || '',
+      detalhes: `Assunto: ${atd.assunto || '-'} | Responsável: ${atd.responsavel_atendido || '-'}`,
+      payload: {
+        atendimento: atd
+      }
+    });
+  }
+  function abrirModalDeclaracao() {
+    if (!alunoAtual) return;
+
+    let modal = document.getElementById('modal-declaracao');
+    if (!modal) {
+      modal = document.createElement('div');
+      modal.id = 'modal-declaracao';
+      modal.className = 'erp-modal';
+      modal.style.cssText = 'display:none; position:fixed; inset:0; background:rgba(15,23,42,0.55); z-index:9999; align-items:center; justify-content:center; padding:16px;';
+      modal.innerHTML = `
+        <div class="erp-card" style="width:100%; max-width:480px; margin:0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+            <h3 style="margin:0; font-size:1.15rem; color:var(--erp-text);">Emitir Declaração Escolar</h3>
+            <button type="button" onclick="FichaAlunoPage.fecharModalDeclaracao()" style="background:none; border:none; font-size:1.25rem; cursor:pointer; color:var(--erp-muted);">✕</button>
+          </div>
+          <form onsubmit="FichaAlunoPage.emitirDeclaracao(event)">
+            <div class="erp-field" style="margin-bottom:14px;">
+              <label for="decl-tipo-select">Modelo de Documento *</label>
+              <select id="decl-tipo-select" class="erp-select" required>
+                <option value="matricula">Declaração de Matrícula</option>
+                <option value="frequencia">Declaração de Frequência Escolar</option>
+                <option value="transferencia">Declaração Provisória de Transferência</option>
+                <option value="conclusao">Declaração de Conclusão</option>
+              </select>
+            </div>
+            <div class="erp-field" style="margin-bottom:18px;">
+              <label for="decl-obs-input">Observação Adicional (Opcional)</label>
+              <textarea id="decl-obs-input" class="erp-input" rows="3" placeholder="Ex: Válida para fins de passe livre estudantil / Bolsa Família..."></textarea>
+            </div>
+            <div style="display:flex; justify-content:flex-end; gap:10px;">
+              <button type="button" class="erp-btn secondary" onclick="FichaAlunoPage.fecharModalDeclaracao()">Cancelar</button>
+              <button type="submit" class="erp-btn">🖨️ Gerar e Imprimir</button>
+            </div>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(modal);
+    }
+
+    const obsInput = document.getElementById('decl-obs-input');
+    if (obsInput) obsInput.value = '';
+
+    modal.style.display = 'flex';
+    modal.classList.add('show');
+  }
+
+  function fecharModalDeclaracao() {
+    const modal = document.getElementById('modal-declaracao');
+    if (modal) {
+      modal.classList.remove('show');
+      modal.style.display = 'none';
+    }
+  }
+
+  async function emitirDeclaracao(event) {
+    event.preventDefault();
+    if (!alunoAtual) return;
+
+    const tipo = document.getElementById('decl-tipo-select')?.value || 'matricula';
+    const observacao = document.getElementById('decl-obs-input')?.value.trim() || '';
+
+    fecharModalDeclaracao();
+
+    const mapaConfig = {
+      matricula: {
+        chave: 'decl_matricula',
+        nome: 'Declaração de Matrícula',
+        arquivo: 'declaracao-matricula.html'
+      },
+      frequencia: {
+        chave: 'decl_frequencia',
+        nome: 'Declaração de Frequência Escolar',
+        arquivo: 'declaracao-frequencia.html'
+      },
+      transferencia: {
+        chave: 'decl_transferencia',
+        nome: 'Declaração Provisória de Transferência',
+        arquivo: 'declaracao-transferencia.html'
+      },
+      conclusao: {
+        chave: 'decl_conclusao',
+        nome: 'Declaração de Conclusão',
+        arquivo: 'declaracao-conclusao.html'
+      }
+    };
+
+    const docCfg = mapaConfig[tipo] || mapaConfig.matricula;
+    const emissorNome = (typeof USUARIO_ATUAL !== 'undefined' && USUARIO_ATUAL?.nome)
+      ? `${USUARIO_ATUAL.nome}${USUARIO_ATUAL.cargo ? ' (' + USUARIO_ATUAL.cargo + ')' : ''}`
+      : '';
+
+    const detalhesDoc = observacao || `${alunoAtual.serie || ''} ${alunoAtual.turma ? 'Turma ' + alunoAtual.turma : ''}`.trim();
+
+    await ImpressaoManager.abrir(docCfg.chave, {
+      storageKey: 'erp_print_declaracao_payload',
+      fallbackArquivo: docCfg.arquivo,
+      nomeDocumento: docCfg.nome,
+      titular: alunoAtual.nome,
+      matricula: alunoAtual.matricula || '',
+      detalhes: detalhesDoc,
+      payload: {
+        aluno: alunoAtual,
+        tipo,
+        observacao,
+        emissor: emissorNome
+      }
+    });
+
+    try {
+      erpApiPost({
+        acao: 'registrar_log',
+        evento: 'EMITIR_DECLARACAO',
+        status: 'SUCESSO',
+        detalhes: `${docCfg.nome} emitida para ${alunoAtual.nome} (Mat: ${alunoAtual.matricula || '-'})`
+      });
+    } catch (e) {
+      // Silencioso
+    }
+  }
+
+  return {
+    init,
+    abrirWhatsApp,
+    editarCadastro,
+    imprimir,
+    novaOcorrencia,
+    editarOcorrencia,
+    recarregarHistorico,
+    atualizarDadosNaTela,
+    abrirModalAtendimento,
+    fecharModalAtendimento,
+    salvarAtendimento,
+    editarAtendimento,
+    imprimirAtaAtendimento,
+    abrirModalDeclaracao,
+    fecharModalDeclaracao,
+    emitirDeclaracao,
+    voltarParaLista
+  };
+})();

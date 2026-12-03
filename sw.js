@@ -1,11 +1,12 @@
-const CACHE_NAME = 'nexuserp-v3';
-const RUNTIME_CACHE = 'nexuserp-runtime-v3';
+const CACHE_NAME = 'nexuserp-v7';
+const RUNTIME_CACHE = 'nexuserp-runtime-v7';
 
-// App Shell mínimo (pré-carregado apenas o essencial)
+// App Shell mínimo
 const CORE_ASSETS = [
   './pages/painel.html',
   './css/erp.css',
-  './js/erp.js?v=3'
+  './js/routes.js',
+  './js/erp.js'
 ];
 
 self.addEventListener('install', (event) => {
@@ -24,9 +25,8 @@ self.addEventListener('activate', (event) => {
       Promise.all(
         keys.filter((key) => !cachesAtivos.includes(key)).map((key) => caches.delete(key))
       )
-    )
+    ).then(() => self.clients.claim())
   );
-  self.clients.claim();
 });
 
 self.addEventListener('fetch', (event) => {
@@ -54,19 +54,39 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
+  // 3. Network-First para scripts de núcleo e rotas (sempre pega a alteração na hora)
+  const isCoreConfig =
+    url.pathname.endsWith('/routes.js') ||
+    url.pathname.endsWith('/rotas.js') ||
+    url.pathname.endsWith('/erp.js') ||
+    url.pathname.endsWith('/authGuard.js');
+
+  if (isCoreConfig) {
+    event.respondWith(
+      fetch(event.request)
+        .then((response) => {
+          if (response && response.status === 200 && response.type === 'basic') {
+            const clone = response.clone();
+            caches.open(RUNTIME_CACHE).then((cache) => cache.put(event.request, clone));
+          }
+          return response;
+        })
+        .catch(() => caches.match(event.request))
+    );
+    return;
+  }
+
   const isStaticAsset = /\.(js|css|png|jpg|jpeg|svg|webp|woff2?|ttf)$/i.test(url.pathname);
 
-  // 3. Lazy Loading de JS/CSS/Imagens (Stale-While-Revalidate)
-  // Entrega imediato do cache se já visitado, e atualiza em segundo plano
+  // 4. Demais assets estáticos (Stale-While-Revalidate)
   if (isStaticAsset) {
     event.respondWith(
-      caches.open(RUNTIME_CACHE).then(async (cache) => {
-        const cached = await cache.match(event.request, { ignoreSearch: true });
-
+      caches.match(event.request).then((cached) => {
         const networkFetch = fetch(event.request)
           .then((response) => {
             if (response && response.status === 200 && response.type === 'basic') {
-              cache.put(event.request, response.clone());
+              const clone = response.clone();
+              caches.open(RUNTIME_CACHE).then((cache) => cache.put(event.request, clone));
             }
             return response;
           })
@@ -78,7 +98,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 4. Lazy Loading de Páginas HTML (Network-First com fallback offline)
+  // 5. Páginas HTML (Network-First com fallback offline)
   event.respondWith(
     fetch(event.request)
       .then((response) => {
@@ -89,7 +109,7 @@ self.addEventListener('fetch', (event) => {
         return response;
       })
       .catch(async () => {
-        const cached = await caches.match(event.request, { ignoreSearch: true });
+        const cached = await caches.match(event.request);
         if (cached) return cached;
 
         return new Response('Recurso indisponível offline.', {

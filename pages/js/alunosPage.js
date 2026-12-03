@@ -1,4 +1,4 @@
-const AlunosPage = (() => {
+window.AlunosPage = window.AlunosPage || (() => {
   let alunosPagina = [];
   let paginaAtual = 1;
   let itensPorPagina = 10;
@@ -8,7 +8,6 @@ const AlunosPage = (() => {
   let alunoAtualFicha = null;
   let carregamentoInicialFeito = false;
 
-
   function escapeHTML(str) {
     return String(str ?? '')
       .replace(/&/g, '&amp;')
@@ -17,7 +16,6 @@ const AlunosPage = (() => {
       .replace(/"/g, '&quot;')
       .replace(/'/g, '&#39;');
   }
-
 
   function init() {
     carregamentoInicialFeito = false;
@@ -68,8 +66,6 @@ const AlunosPage = (() => {
     carregarLista(true);
   }
 
-
-
   async function carregarLista(forcar = false, isManual = false) {
     if (forcar) cachePaginas = {};
     const tbody = document.getElementById('aluno-tbody');
@@ -86,18 +82,14 @@ const AlunosPage = (() => {
 
     const isPrimeiroAcesso = !carregamentoInicialFeito;
 
-    // 1. Overlay bloqueia a tela APENAS no primeiro carregamento (F5)
     if (isPrimeiroAcesso && typeof LoadingOverlay !== 'undefined') {
       LoadingOverlay.mostrar('Carregando estudantes...');
     }
 
-
-        // 2. Inicia o estado de carregamento no botão (AQUI ESTAVA .reset)
     if (isManual && typeof ButtonManager !== 'undefined') {
       ButtonManager.loading('btn-aluno-atualizar', 'Atualizando...');
     }
 
-    // 3. Skeleton sempre aparece na tabela
     if (typeof TableSkeleton !== 'undefined') {
       TableSkeleton.render('aluno-tbody', itensPorPagina || 10, ['short', 'text', 'short', 'short', 'short', 'badge', 'actions']);
     }
@@ -140,8 +132,11 @@ const AlunosPage = (() => {
 
       renderizarTabela();
 
-      ButtonManager.reset('btn-aluno-atualizar');
-
+      if (isManual && typeof ButtonManager !== 'undefined') {
+        ButtonManager.feedback('btn-aluno-atualizar', { tipo: 'success', texto: 'Atualizado!', duracao: 1200 });
+      } else if (typeof ButtonManager !== 'undefined') {
+        ButtonManager.reset('btn-aluno-atualizar');
+      }
     } catch (err) {
       if (typeof Toast !== 'undefined') {
         Toast.erro('Erro de Conexão', 'Não foi possível buscar os estudantes.');
@@ -159,8 +154,6 @@ const AlunosPage = (() => {
       }
     }
   }
-
-
   function renderizarTabela() {
     const tbody = document.getElementById('aluno-tbody');
     if (!tbody) return;
@@ -200,16 +193,15 @@ const AlunosPage = (() => {
     const pagEl = document.getElementById('aluno-pagina-atual');
     if (pagEl) pagEl.textContent = `Página ${paginaAtual} de ${totalPaginas}`;
 
-    ['aluno-btn-first', 'aluno-btn-prev'].forEach(id => {
+    ['aluno-btn-first', 'aluno-btn-prev'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = paginaAtual <= 1;
     });
-    ['aluno-btn-next', 'aluno-btn-last'].forEach(id => {
+    ['aluno-btn-next', 'aluno-btn-last'].forEach((id) => {
       const el = document.getElementById(id);
       if (el) el.disabled = paginaAtual >= totalPaginas;
     });
   }
-
 
   function aplicarFiltros() {
     paginaAtual = 1;
@@ -217,15 +209,13 @@ const AlunosPage = (() => {
   }
 
   function limparFiltros() {
-    const buscaEl = document.getElementById('aluno-filtro-busca');
-    const turnoEl = document.getElementById('aluno-filtro-turno');
-    const statusEl = document.getElementById('aluno-filtro-status');
-
-    if (buscaEl) buscaEl.value = '';
-    if (turnoEl) turnoEl.value = '';
-    if (statusEl) statusEl.value = '';
+    ['aluno-filtro-busca', 'aluno-filtro-turno', 'aluno-filtro-status'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.value = '';
+    });
+    paginaAtual = 1;
+    carregarLista(true);
   }
-
 
   function alterarTamanhoPagina() {
     itensPorPagina = Number(document.getElementById('aluno-itens-pagina')?.value || 10);
@@ -238,75 +228,6 @@ const AlunosPage = (() => {
     paginaAtual = nova;
     carregarLista(false);
   }
-  async function garantirModalExterno() {
-    let modal = document.getElementById('modal-aluno');
-    if (modal) return modal;
-
-    try {
-      const resp = await fetch('../pages/modals/cadastro-aluno.html');
-      if (!resp.ok) throw new Error('Falha ao carregar cadastro-aluno.html');
-
-      const htmlTexto = await resp.text();
-      const parser = new DOMParser();
-      const doc = parser.parseFromString(htmlTexto, 'text/html');
-      modal = doc.getElementById('modal-aluno');
-
-      if (modal) {
-        document.body.appendChild(modal);
-      }
-      return modal;
-    } catch (err) {
-      if (typeof Toast !== 'undefined') {
-        Toast.erro('Erro', `Não foi possível abrir o formulário de aluno. (${err.message})`);
-      }
-      return null;
-    }
-  }
-
-  async function abrirModal(aluno = null) {
-    const modal = await garantirModalExterno();
-    if (!modal) return;
-
-    const form = document.getElementById('form-aluno');
-    if (form) form.reset();
-
-    const titulo = document.getElementById('modal-aluno-titulo');
-    if (titulo) {
-      titulo.textContent = aluno ? `Editar Aluno: ${aluno.nome}` : 'Novo Aluno';
-    }
-
-    const inputId = document.getElementById('aluno-id');
-    if (inputId) {
-      inputId.value = aluno?.id || '';
-      inputId.dataset.matriculaOriginal = aluno?.matricula || '';
-    }
-
-    document.getElementById('aluno-nome').value = aluno?.nome || '';
-    document.getElementById('aluno-matricula').value = aluno?.matricula || '';
-    document.getElementById('aluno-cpf').value = aluno?.cpf || '';
-    document.getElementById('aluno-email').value = aluno?.email || '';
-    document.getElementById('aluno-telefone').value = aluno?.telefone || '';
-
-    const campoWhats = document.getElementById('aluno-whatsapp');
-    if (campoWhats) campoWhats.value = aluno?.whatsapp || '';
-
-    const campoCurso = document.getElementById('aluno-curso');
-    if (campoCurso) campoCurso.value = aluno?.curso || '';
-
-    document.getElementById('aluno-serie').value = aluno?.serie || '';
-    document.getElementById('aluno-turma').value = aluno?.turma || '';
-
-    // Normaliza o turno para bater com as opções do select (ex: "TARDE" -> "Tarde")
-    const turnoBruto = String(aluno?.turno || '').trim().toLowerCase();
-    const mapaTurnos = { manhã: 'Manhã', manha: 'Manhã', tarde: 'Tarde', noite: 'Noite', integral: 'Integral' };
-    document.getElementById('aluno-turno').value = mapaTurnos[turnoBruto] || aluno?.turno || '';
-
-    document.getElementById('aluno-status').value = String(aluno?.status || 'ativo').toLowerCase();
-
-    modal.style.display = 'flex';
-    requestAnimationFrame(() => modal.classList.add('show'));
-  }
-
 
   function irParaFicha(indice) {
     const aluno = alunosPagina.at(indice);
@@ -334,7 +255,6 @@ const AlunosPage = (() => {
     window.location.hash = `#ficha-aluno?mat=${encodeURIComponent(aluno.matricula || '')}`;
   }
 
-
   function fecharFicha() {
     alunoAtualFicha = null;
     const fichaView = document.getElementById('aluno-ficha-view');
@@ -355,8 +275,47 @@ const AlunosPage = (() => {
     if (!alunoAtualFicha) return;
     window.print();
   }
+  async function abrirModal(aluno = null) {
+    const turnoBruto = String(aluno?.turno || '').trim().toLowerCase();
+    const mapaTurnos = { manhã: 'Manhã', manha: 'Manhã', tarde: 'Tarde', noite: 'Noite', integral: 'Integral' };
 
+    const dadosPreparados = aluno
+      ? {
+          ...aluno,
+          turno: mapaTurnos[turnoBruto] || aluno.turno || '',
+          status: String(aluno.status || 'ativo').toLowerCase()
+        }
+      : { status: 'ativo' };
 
+    await ModalManager.abrir({
+      id: 'modal-aluno',
+      arquivo: '../pages/modals/modal-cadastro-aluno.html',
+      titulo: aluno ? `Editar Aluno: ${aluno.nome}` : 'Novo Aluno',
+      subtitulo: aluno ? `Matrícula ${aluno.matricula || '-'}` : 'Preencha os dados cadastrais, de contato e vínculo escolar do estudante',
+      dados: dadosPreparados,
+
+      onOpen: (modalEl) => {
+        const inputId = modalEl.querySelector('#aluno-id');
+        if (inputId) {
+          inputId.value = aluno?.id || '';
+          inputId.dataset.matriculaOriginal = aluno?.matricula_original || aluno?.matricula || '';
+        }
+      },
+
+      onSubmit: async (dadosForm) => {
+        await executarSalvamento(dadosForm);
+      }
+    });
+  }
+
+  function fecharModal() {
+    ModalManager.fechar('modal-aluno');
+    const inputId = document.getElementById('aluno-id');
+    if (inputId) {
+      inputId.value = '';
+      delete inputId.dataset.matriculaOriginal;
+    }
+  }
 
   async function editar(indice) {
     const aluno = alunosPagina.at(Number(indice));
@@ -364,41 +323,12 @@ const AlunosPage = (() => {
       if (typeof Toast !== 'undefined') Toast.aviso('Aviso', 'Estudante não localizado na página atual.');
       return;
     }
-
     await abrirModal(aluno);
   }
 
-  function fecharModal() {
-    const modal = document.getElementById('modal-aluno');
-    if (!modal) return;
-
-    modal.classList.remove('show');
-
-    setTimeout(() => {
-      modal.style.display = 'none';
-
-      // Limpa completamente o formulário e os identificadores ocultos
-      const form = document.getElementById('form-aluno');
-      if (form) form.reset();
-
-      const inputId = document.getElementById('aluno-id');
-      if (inputId) {
-        inputId.value = '';
-        delete inputId.dataset.matriculaOriginal;
-      }
-
-      const titulo = document.getElementById('modal-aluno-titulo');
-      if (titulo) titulo.textContent = 'Novo Aluno';
-    }, 250);
-  }
-
-
-
-  async function salvar(event) {
-    event.preventDefault();
-
+  async function executarSalvamento(dadosForm = null) {
     const inputId = document.getElementById('aluno-id');
-    const id = inputId ? inputId.value : '';
+    const id = dadosForm?.id ?? (inputId ? inputId.value : '');
     const matriculaOriginal = inputId ? (inputId.dataset.matriculaOriginal || '') : '';
     const isEdicao = Boolean(id || matriculaOriginal);
 
@@ -406,20 +336,19 @@ const AlunosPage = (() => {
       acao: isEdicao ? 'editar_aluno' : 'criar_aluno',
       id,
       matricula_original: matriculaOriginal,
-      nome: document.getElementById('aluno-nome').value.trim(),
-      matricula: document.getElementById('aluno-matricula').value.trim(),
-      cpf: document.getElementById('aluno-cpf').value.trim(),
-      email: document.getElementById('aluno-email').value.trim(),
-      telefone: document.getElementById('aluno-telefone').value.trim(),
-      whatsapp: document.getElementById('aluno-whatsapp')?.value.trim() || '',
-      curso: document.getElementById('aluno-curso')?.value.trim() || '',
-      serie: document.getElementById('aluno-serie').value,
-      turma: document.getElementById('aluno-turma').value,
-      turno: document.getElementById('aluno-turno').value,
-      status: document.getElementById('aluno-status').value
+      nome: (dadosForm?.nome ?? document.getElementById('aluno-nome')?.value ?? '').trim(),
+      matricula: (dadosForm?.matricula ?? document.getElementById('aluno-matricula')?.value ?? '').trim(),
+      cpf: (dadosForm?.cpf ?? document.getElementById('aluno-cpf')?.value ?? '').trim(),
+      email: (dadosForm?.email ?? document.getElementById('aluno-email')?.value ?? '').trim(),
+      telefone: (dadosForm?.telefone ?? document.getElementById('aluno-telefone')?.value ?? '').trim(),
+      whatsapp: (dadosForm?.whatsapp ?? document.getElementById('aluno-whatsapp')?.value ?? '').trim(),
+      curso: (dadosForm?.curso ?? document.getElementById('aluno-curso')?.value ?? '').trim(),
+      serie: dadosForm?.serie ?? document.getElementById('aluno-serie')?.value ?? '',
+      turma: dadosForm?.turma ?? document.getElementById('aluno-turma')?.value ?? '',
+      turno: dadosForm?.turno ?? document.getElementById('aluno-turno')?.value ?? '',
+      status: dadosForm?.status ?? document.getElementById('aluno-status')?.value ?? 'ativo'
     };
 
-    // 1. Fecha o modal, aplica o skeleton apenas no aluno e dispara o LoadingOverlay
     fecharModal();
     aplicarSkeletonAluno(isEdicao, id, matriculaOriginal);
 
@@ -431,8 +360,7 @@ const AlunosPage = (() => {
       const res = await erpApiPost(payload);
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
-      if (!res.success) {
-        // Restaura os dados anteriores caso o servidor retorne erro
+      if (!res || !res.success) {
         if (document.getElementById('aluno-tbody')) renderizarTabela();
         if (document.getElementById('ficha-aluno-container') && typeof FichaAlunoPage !== 'undefined') {
           const salvoRaw = sessionStorage.getItem('erp_ficha_aluno_dados');
@@ -440,19 +368,15 @@ const AlunosPage = (() => {
         }
 
         if (typeof Toast !== 'undefined') {
-          Toast.erro('Erro ao Salvar', res.error || 'Não foi possível salvar o aluno.');
+          Toast.erro('Erro ao Salvar', res?.error || 'Não foi possível salvar o aluno.');
         }
         await abrirModal(payload);
         return;
       }
 
       const idFinal = res.id || id || '';
-      const alunoAtualizado = {
-        ...payload,
-        id: idFinal
-      };
+      const alunoAtualizado = { ...payload, id: idFinal };
 
-      // 2. Se estiver na Ficha do Aluno, preenche a ficha com os dados salvos
       if (document.getElementById('ficha-aluno-container')) {
         if (typeof FichaAlunoPage !== 'undefined' && typeof FichaAlunoPage.atualizarDadosNaTela === 'function') {
           FichaAlunoPage.atualizarDadosNaTela(alunoAtualizado);
@@ -460,7 +384,6 @@ const AlunosPage = (() => {
         sessionStorage.removeItem('erp_alunos_estado_lista');
       }
 
-      // 3. Atualiza apenas o registro do aluno na memória e re-renderiza a linha
       if (document.getElementById('aluno-tbody')) {
         if (isEdicao) {
           const idx = alunosPagina.findIndex(
@@ -501,7 +424,12 @@ const AlunosPage = (() => {
     }
   }
 
-
+  async function salvar(event) {
+    if (event && typeof event.preventDefault === 'function') {
+      event.preventDefault();
+    }
+    await executarSalvamento(null);
+  }
 
   async function excluir(id, nome) {
     const ok = await ModalAlert.confirmar(
@@ -517,9 +445,9 @@ const AlunosPage = (() => {
       const res = await erpApiPost({ acao: 'excluir_aluno', id });
       if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
 
-      if (!res.success) {
-        if (typeof Toast !== 'undefined') Toast.erro('Erro ao Excluir', res.error || 'Não foi possível excluir.');
-        else await ModalAlert.erro('Erro ao Excluir', res.error || 'Não foi possível excluir.');
+      if (!res || !res.success) {
+        if (typeof Toast !== 'undefined') Toast.erro('Erro ao Excluir', res?.error || 'Não foi possível excluir.');
+        else await ModalAlert.erro('Erro ao Excluir', res?.error || 'Não foi possível excluir.');
         return;
       }
 
@@ -536,20 +464,18 @@ const AlunosPage = (() => {
       TableSkeleton.initStyles();
     }
 
-    // Caso 1: Está na tela da Ficha Geral do Estudante
     if (document.getElementById('ficha-aluno-container')) {
       const nomeEl = document.getElementById('ficha-nome');
       const resumoEl = document.getElementById('ficha-resumo-academico');
       if (nomeEl) nomeEl.innerHTML = '<span class="erp-skeleton-box" style="width: 240px; height: 22px;"></span>';
       if (resumoEl) resumoEl.innerHTML = '<span class="erp-skeleton-box" style="width: 310px; height: 14px; margin-top: 4px;"></span>';
 
-      ['ficha-matricula', 'ficha-cpf', 'ficha-serie-turma', 'ficha-turno', 'ficha-telefone', 'ficha-whatsapp', 'ficha-email'].forEach(campoId => {
+      ['ficha-matricula', 'ficha-cpf', 'ficha-serie-turma', 'ficha-turno', 'ficha-telefone', 'ficha-whatsapp', 'ficha-email'].forEach((campoId) => {
         const el = document.getElementById(campoId);
         if (el) el.innerHTML = '<span class="erp-skeleton-box" style="width: 85px; height: 16px;"></span>';
       });
     }
 
-    // Caso 2: Está na Tabela de Alunos (substitui apenas a linha do aluno em edição)
     const tbody = document.getElementById('aluno-tbody');
     if (tbody && isEdicao) {
       const idx = alunosPagina.findIndex(
@@ -570,7 +496,6 @@ const AlunosPage = (() => {
       }
     }
   }
-
 
   return {
     init,
