@@ -635,6 +635,32 @@ letter-spacing:.4px
 background:var(--erp-control-bg)
 }
 
+/* ==========================================================================
+   DESTAQUE DA LINHA SELECIONADA NAS TABELAS (.erp-table)
+   ========================================================================== */
+.erp-table tbody tr {
+  transition: background-color 0.15s ease;
+}
+
+.erp-table tbody tr:hover:not(.is-selected) td {
+  background-color: var(--erp-control-bg);
+}
+
+.erp-table tbody tr.is-selected td {
+  background-color: rgba(37, 99, 235, 0.12) !important;
+  color: var(--erp-text);
+}
+
+.erp-table tbody tr.is-selected td:first-child {
+  box-shadow: inset 4px 0 0 var(--erp-primary);
+}
+
+:root[data-theme="dark"] .erp-table tbody tr.is-selected td {
+  background-color: rgba(59, 130, 246, 0.22) !important;
+  color: var(--erp-text);
+}
+
+
 .erp-avatar-sm {
 width:36px;
 height:36px;
@@ -952,3 +978,550 @@ display:block
   filter: invert(1);
   cursor: pointer;
 }
+/* ==========================================================================
+   NEXUS ERP - TOOLBAR MANAGER STYLES
+   100% integrado às variáveis :root[data-theme="light" | "dark"]
+   ========================================================================== */
+[id^="toolbar-"],
+.nexus-toolbar-container {
+  width: 100%;
+  flex: 1 1 100%;
+  display: block;
+}
+
+.nexus-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  width: 100%;
+  box-sizing: border-box;
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}
+
+/* Modo 1: Bloco Próprio (Card independente) */
+.nexus-tb--bloco {
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: 10px;
+  padding: 0.65rem 1rem;
+  margin-bottom: 1rem;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+/* Modo 2: Acoplado (Inline dentro de headers já existentes) */
+.nexus-tb--acoplado {
+  background: transparent;
+  border: none;
+  padding: 0;
+  margin: 0;
+  width: auto;
+}
+
+/* Escalas de Tamanho / Densidade (localStorage: erp_toolbar_size) */
+.nexus-tb--sm {
+  --tb-h: 30px;
+  --tb-px: 0.6rem;
+  --tb-fs: 0.8rem;
+  --tb-gap: 0.35rem;
+}
+
+.nexus-tb--md {
+  --tb-h: 36px;
+  --tb-px: 0.85rem;
+  --tb-fs: 0.875rem;
+  --tb-gap: 0.45rem;
+}
+
+.nexus-tb--lg {
+  --tb-h: 42px;
+  --tb-px: 1.1rem;
+  --tb-fs: 0.95rem;
+  --tb-gap: 0.55rem;
+}
+
+/* Campo de Pesquisa Integrado (Alt+F) */
+.nexus-tb__search {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  background: var(--erp-control-bg);
+  border: 1px solid var(--erp-border);
+  border-radius: 8px;
+  padding: 0 0.75rem;
+  height: var(--tb-h);
+  min-width: 220px;
+  flex: 1 1 250px;
+  max-width: 380px;
+  color: var(--erp-muted);
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.nexus-tb__search:focus-within {
+  border-color: var(--erp-primary);
+  box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+  color: var(--erp-primary);
+}
+
+.nexus-tb__input {
+  border: none;
+  background: transparent;
+  color: var(--erp-text);
+  font-size: var(--tb-fs);
+  font-family: inherit;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+.nexus-tb__input::placeholder {
+  color: var(--erp-muted);
+}
+
+/* Grupo de Botões e Divisores */
+.nexus-tb__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--tb-gap);
+  margin-left: auto;
+}
+
+.nexus-tb__divider {
+  width: 1px;
+  height: calc(var(--tb-h) * 0.65);
+  background: var(--erp-border);
+  margin: 0 0.25rem;
+  flex-shrink: 0;
+}
+
+.nexus-tb__btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  height: var(--tb-h);
+  padding: 0 var(--tb-px);
+  font-size: var(--tb-fs);
+  font-weight: 500;
+  font-family: inherit;
+  line-height: 1;
+  border-radius: 8px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  white-space: nowrap;
+  user-select: none;
+  transition: background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
+}
+
+/* Ajuste quadrado APENAS quando o botão tem um único ícone (sem label e sem seta de dropdown) */
+.nexus-tb__btn:not(:has(.nexus-tb__label)) {
+  width: var(--tb-h);
+  padding: 0;
+}
+
+/* Quando o botão é somente ícone MAS tem dropdown (ex: Densidade da barra), aplica padding lateral */
+.nexus-tb__dropdown .nexus-tb__btn:not(:has(.nexus-tb__label)) {
+  width: auto;
+  padding: 0 calc(var(--tb-px) * 0.75);
+  gap: 0.35rem;
+}
+
+
+.nexus-tb__btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  pointer-events: none;
+}
+
+.nexus-tb__btn:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Variantes Semânticas */
+.nexus-tb__btn--primary {
+  background: var(--erp-primary);
+  color: #ffffff;
+}
+.nexus-tb__btn--primary:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.nexus-tb__btn--success {
+  background: #16a34a;
+  color: #ffffff;
+}
+.nexus-tb__btn--success:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.nexus-tb__btn--danger {
+  background: #dc2626;
+  color: #ffffff;
+}
+.nexus-tb__btn--danger:hover:not(:disabled) {
+  filter: brightness(1.08);
+}
+
+.nexus-tb__btn--secondary {
+  background: var(--erp-control-bg);
+  border-color: var(--erp-border);
+  color: var(--erp-text);
+}
+.nexus-tb__btn--secondary:hover:not(:disabled) {
+  background: var(--erp-control-hover);
+}
+
+.nexus-tb__btn--ghost {
+  background: transparent;
+  border-color: var(--erp-border);
+  color: var(--erp-text);
+}
+.nexus-tb__btn--ghost:hover:not(:disabled) {
+  background: var(--erp-control-hover);
+}
+
+/* Dropdown Nativo (Exportação e Densidade) */
+.nexus-tb__dropdown {
+  position: relative;
+  display: inline-flex;
+}
+
+.nexus-tb__menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 185px;
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: 8px;
+  box-shadow: 0 10px 25px rgba(0, 0, 0, 0.18);
+  padding: 0.35rem;
+  z-index: 950;
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.nexus-tb__menu.is-open {
+  display: flex;
+  animation: nexusTbFadeIn 0.12s ease-out;
+}
+
+@keyframes nexusTbFadeIn {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+.nexus-tb__menu-item {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+  font-size: 0.85rem;
+  font-family: inherit;
+  color: var(--erp-text);
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  transition: background-color 0.12s ease;
+}
+
+.nexus-tb__menu-item:hover {
+  background: var(--erp-control-hover);
+}
+
+.nexus-tb__menu-item.is-active {
+  font-weight: 600;
+  color: var(--erp-primary);
+}
+
+.nexus-tb__menu-item.is-active::after {
+  content: '✓';
+  font-weight: 700;
+}
+
+/* Responsividade e Modo de Impressão A4 */
+@media (max-width: 640px) {
+  .nexus-tb__label {
+    display: none;
+  }
+
+  .nexus-tb__btn {
+    width: var(--tb-h);
+    padding: 0;
+  }
+
+  .nexus-tb__search {
+    max-width: 100%;
+    flex: 1 1 100%;
+  }
+
+  .nexus-tb__actions {
+    width: 100%;
+    justify-content: flex-end;
+  }
+}
+
+@media print {
+  .nexus-toolbar {
+    display: none !important;
+  }
+}
+/* ==========================================================================
+   NEXUS ERP - FILTER BAR MANAGER STYLES
+   Herdando escalas (--tb-h, --tb-fs) e variáveis :root[data-theme="light" | "dark"]
+   ========================================================================== */
+[id^="filtros-"],
+.nexus-filterbar-container {
+  width: 100%;
+  display: block;
+}
+
+.nexus-filterbar {
+  width: 100%;
+  box-sizing: border-box;
+  transition: all 0.2s ease;
+}
+
+.nexus-filterbar.is-collapsed {
+  display: none;
+}
+
+/* Modo Bloco (faixa dedicada logo abaixo da Toolbar) */
+.nexus-fb--bloco {
+  background: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-radius: 10px;
+  padding: 0.55rem 1rem;
+  margin-bottom: 1rem;
+}
+
+/* Modo Acoplado (sem borda externa, ideal dentro de cards) */
+.nexus-fb--acoplado {
+  background: transparent;
+  padding: 0;
+  margin-bottom: 1rem;
+}
+
+.nexus-fb__fields {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.nexus-fb__item {
+  display: inline-flex;
+  align-items: center;
+  margin: 0;
+}
+
+/* Selects e Inputs de Filtro */
+.nexus-fb__select,
+.nexus-fb__input {
+  box-sizing: border-box;
+  height: var(--tb-h, 36px);
+  margin: 0;
+  padding: 0 0.75rem;
+  font-size: var(--tb-fs, 0.875rem);
+  font-family: inherit;
+  line-height: 1;
+  color: var(--erp-text);
+  background: var(--erp-control-bg);
+  border: 1px solid var(--erp-border);
+  border-radius: 8px;
+  outline: none;
+  min-width: 155px;
+  cursor: pointer;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease, background-color 0.15s ease;
+}
+
+.nexus-fb__input {
+  cursor: text;
+}
+
+.nexus-fb__select:focus,
+.nexus-fb__input:focus {
+  border-color: var(--erp-primary);
+}
+
+/* Destaque sutil quando o filtro está ativo */
+.nexus-fb__select.is-filtered,
+.nexus-fb__input.is-filtered {
+  border-color: var(--erp-primary);
+  background: rgba(37, 99, 235, 0.08);
+  font-weight: 600;
+}
+
+/* Campo Booleano (Switch Moderno) */
+.nexus-fb__switch {
+  box-sizing: border-box;
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  height: var(--tb-h, 36px);
+  margin: 0;
+  padding: 0 0.8rem;
+  background: var(--erp-control-bg);
+  border: 1px solid var(--erp-border);
+  border-radius: 8px;
+  cursor: pointer;
+  user-select: none;
+  font-size: var(--tb-fs, 0.875rem);
+  line-height: 1;
+  color: var(--erp-text);
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.nexus-fb__switch.is-filtered {
+  border-color: var(--erp-primary);
+  background: rgba(37, 99, 235, 0.08);
+  font-weight: 600;
+}
+
+.nexus-fb__checkbox {
+  position: absolute;
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  pointer-events: none;
+}
+
+.nexus-fb__slider {
+  position: relative;
+  width: 32px;
+  height: 18px;
+  background: var(--erp-border);
+  border-radius: 99px;
+  transition: background-color 0.2s ease;
+  flex-shrink: 0;
+}
+
+.nexus-fb__slider::before {
+  content: '';
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  left: 2px;
+  top: 2px;
+  background: #ffffff;
+  border-radius: 50%;
+  transition: transform 0.2s ease;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.2);
+}
+
+.nexus-fb__checkbox:checked + .nexus-fb__slider {
+  background: var(--erp-primary);
+}
+
+.nexus-fb__checkbox:checked + .nexus-fb__slider::before {
+  transform: translateX(14px);
+}
+
+/* Botão Limpar Filtros */
+.nexus-fb__clear {
+  box-sizing: border-box;
+  height: var(--tb-h, 36px);
+  margin: 0 0 0 auto;
+}
+
+.nexus-fb__clear.has-active {
+  color: #ef4444;
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+.nexus-fb__clear.has-active:hover:not(:disabled) {
+  background: rgba(239, 68, 68, 0.1);
+}
+
+@media (max-width: 640px) {
+  .nexus-fb__item,
+  .nexus-fb__select,
+  .nexus-fb__input,
+  .nexus-fb__switch {
+    width: 100%;
+  }
+
+  .nexus-fb__clear {
+    width: 100%;
+    margin-left: 0;
+  }
+}
+
+@media print {
+  .nexus-filterbar {
+    display: none !important;
+  }
+}
+/* Cabeçalho de página com barra de atalhos à direita */
+.nexus-page-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.nexus-shortcuts-hint {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding: 6px 12px;
+  border-radius: 8px;
+  background-color: var(--erp-control-bg);
+  border: 1px solid var(--erp-border);
+  color: var(--erp-muted);
+  font-size: 0.78rem;
+}
+
+.nexus-shortcuts-hint__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.nexus-kbd {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px 6px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  font-size: 0.72rem;
+  font-weight: 600;
+  line-height: 1.2;
+  color: var(--erp-text);
+  background-color: var(--erp-surface);
+  border: 1px solid var(--erp-border);
+  border-bottom-width: 2px;
+  border-radius: 5px;
+}
+
+.nexus-shortcuts-hint__more {
+  background: transparent;
+  border: none;
+  color: var(--erp-primary);
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.nexus-shortcuts-hint__more:hover {
+  background-color: var(--erp-control-hover);
+}
+
+@media (max-width: 768px) {
+  .nexus-shortcuts-hint {
+    display: none;
+  }
+}
+

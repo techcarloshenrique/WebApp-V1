@@ -1,0 +1,382 @@
+/**
+ * Nexus ERP - FilterBarManager v1.3
+ * Gerenciador modular de filtros por coluna acoplado ao ecossistema do ToolbarManager.
+ * Suporta: select, boolean (switch), date, text, contagem de filtros ativos, Aplicar/Limpar com diff de estado e toggle via Toolbar.
+ */
+window.FilterBarManager = window.FilterBarManager || (() => {
+  const instancias = new Map();
+  const STORAGE_KEY_SIZE = 'erp_toolbar_size';
+
+  function criarSvg(paths, size = 16) {
+    return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  }
+
+  function obterTamanhoSalvo(fallback = 'md') {
+    const salvo = localStorage.getItem(STORAGE_KEY_SIZE);
+    return ['sm', 'md', 'lg'].includes(salvo) ? salvo : fallback;
+  }
+
+  function criar(target, opcoes = {}) {
+    const container = typeof target === 'string' ? document.querySelector(target) : target;
+    if (!container) return null;
+
+    const config = {
+      id: opcoes.id || `fb-${Math.random().toString(36).slice(2, 9)}`,
+      modo: opcoes.modo || 'bloco',
+      tamanho: opcoes.tamanho || obterTamanhoSalvo('md'),
+      recolhivel: opcoes.recolhivel === true,
+      abertoInicial: opcoes.abertoInicial !== false,
+      aplicarManual: opcoes.aplicarManual === true,
+      campos: Array.isArray(opcoes.campos) ? opcoes.campos : [],
+      onChange: typeof opcoes.onChange === 'function' ? opcoes.onChange : null,
+      onApply: typeof opcoes.onApply === 'function' ? opcoes.onApply : null,
+      onClear: typeof opcoes.onClear === 'function' ? opcoes.onClear : null,
+      toolbarVinculada: opcoes.toolbarVinculada || null
+    };
+
+    const estado = {};
+    const estadoAplicado = {};
+    const controles = new Map();
+    let toolbarRef = null;
+
+    const wrapper = document.createElement('div');
+    wrapper.className = `nexus-filterbar nexus-fb--${config.modo} nexus-tb--${config.tamanho}`;
+    wrapper.dataset.filterbarId = config.id;
+
+    if (config.recolhivel && !config.abertoInicial) {
+      wrapper.classList.add('is-collapsed');
+    }
+
+    const fieldsGroup = document.createElement('div');
+    fieldsGroup.className = 'nexus-fb__fields';
+
+    const btnAplicar = document.createElement('button');
+    btnAplicar.type = 'button';
+    btnAplicar.className = 'nexus-tb__btn nexus-tb__btn--primary nexus-fb__apply';
+    btnAplicar.disabled = true;
+    btnAplicar.innerHTML = `${criarSvg('<polyline points="20 6 9 17 4 12"/>', 15)}<span class="nexus-tb__label">Aplicar filtros</span>`;
+
+    const btnLimpar = document.createElement('button');
+    btnLimpar.type = 'button';
+    btnLimpar.className = 'nexus-tb__btn nexus-tb__btn--ghost nexus-fb__clear';
+    btnLimpar.disabled = true;
+    btnLimpar.innerHTML = `${criarSvg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 15)}<span class="nexus-tb__label">Limpar filtros</span>`;
+    function sincronizarEstadoAplicado() {
+      config.campos.forEach((campo) => {
+        estadoAplicado[campo.id] = estado[campo.id];
+      });
+    }
+
+    function possuiAlteracaoPendente() {
+      return config.campos.some((campo) => estado[campo.id] !== estadoAplicado[campo.id]);
+    }
+
+    function estaVisivel() {
+      return !wrapper.classList.contains('is-collapsed');
+    }
+
+    function contarAtivos() {
+      return config.campos.reduce((acc, campo) => {
+        const val = estado[campo.id];
+        if (campo.tipo === 'boolean') {
+          return acc + (val === true ? 1 : 0);
+        }
+        return acc + (val !== '' && val !== null && val !== undefined ? 1 : 0);
+      }, 0);
+    }
+
+    function obterElementoToolbar(tb) {
+      if (!tb) return null;
+      if (tb instanceof HTMLElement) return tb;
+      if (tb.el instanceof HTMLElement) return tb.el;
+      if (typeof tb === 'string') return document.querySelector(tb);
+      return null;
+    }
+
+    function atualizarEstadoVisual() {
+      const ativos = contarAtivos();
+      const pendente = possuiAlteracaoPendente();
+
+      btnLimpar.disabled = ativos === 0;
+      btnLimpar.classList.toggle('has-active', ativos > 0);
+
+      if (config.aplicarManual) {
+        btnAplicar.disabled = !pendente;
+        btnAplicar.classList.toggle('is-pending', pendente);
+      }
+
+      const tbEl = obterElementoToolbar(toolbarRef);
+      if (tbEl) {
+        const btnFiltro = tbEl.querySelector('[data-action="filtrar"]');
+        if (btnFiltro) {
+          const aberto = estaVisivel();
+          btnFiltro.classList.toggle('is-active', aberto || ativos > 0);
+          btnFiltro.setAttribute('aria-expanded', aberto ? 'true' : 'false');
+
+          const btnLabel = btnFiltro.querySelector('.nexus-tb__label');
+          if (btnLabel) {
+            btnLabel.textContent = ativos > 0 ? `Filtros (${ativos})` : 'Filtros';
+          }
+        }
+      }
+    }
+
+    function aplicarAgora() {
+      sincronizarEstadoAplicado();
+      atualizarEstadoVisual();
+      if (config.onApply) {
+        config.onApply({ ...estado }, instancia);
+      } else if (config.onChange) {
+        config.onChange({ ...estado }, null, instancia);
+      }
+    }
+
+    function registrarAlteracaoCampo(campoId = null) {
+      if (config.aplicarManual) {
+        atualizarEstadoVisual();
+        return;
+      }
+      sincronizarEstadoAplicado();
+      atualizarEstadoVisual();
+      if (config.onChange) {
+        config.onChange({ ...estado }, campoId, instancia);
+      }
+    }
+    config.campos.forEach((campo) => {
+      const fieldWrap = document.createElement('div');
+      fieldWrap.className = `nexus-fb__item nexus-fb__item--${campo.tipo || 'select'}`;
+      fieldWrap.dataset.fieldId = campo.id;
+
+      // 1. Tipo SELECT
+      if (campo.tipo === 'select' || !campo.tipo) {
+        estado[campo.id] = campo.valorInicial ?? '';
+
+        const select = document.createElement('select');
+        select.className = 'nexus-fb__select';
+        select.ariaLabel = campo.label || campo.id;
+
+        const preencherOpcoes = (listaOpcoes) => {
+          const placeholder = campo.placeholder || `Todos (${campo.label || campo.id})`;
+          const optsHtml = [`<option value="">${placeholder}</option>`];
+
+          (listaOpcoes || []).forEach((opt) => {
+            const obj = typeof opt === 'object' ? opt : { label: String(opt), valor: String(opt) };
+            optsHtml.push(`<option value="${obj.valor}">${obj.label}</option>`);
+          });
+
+          select.innerHTML = optsHtml.join('');
+          select.value = estado[campo.id];
+        };
+
+        preencherOpcoes(campo.opcoes);
+
+        select.addEventListener('change', () => {
+          estado[campo.id] = select.value;
+          select.classList.toggle('is-filtered', select.value !== '');
+          registrarAlteracaoCampo(campo.id);
+        });
+
+        if (estado[campo.id] !== '') select.classList.add('is-filtered');
+
+        fieldWrap.appendChild(select);
+        controles.set(campo.id, { el: select, tipo: 'select', preencherOpcoes });
+      }
+      // 2. Tipo BOOLEAN (Switch compacto)
+      else if (campo.tipo === 'boolean') {
+        estado[campo.id] = Boolean(campo.valorInicial);
+
+        const labelSwitch = document.createElement('label');
+        labelSwitch.className = 'nexus-fb__switch';
+        labelSwitch.innerHTML = `
+          <input type="checkbox" class="nexus-fb__checkbox" ${estado[campo.id] ? 'checked' : ''}>
+          <span class="nexus-fb__slider" aria-hidden="true"></span>
+          <span class="nexus-fb__switch-text">${campo.label || campo.id}</span>
+        `;
+
+        const checkbox = labelSwitch.querySelector('input');
+        labelSwitch.classList.toggle('is-filtered', checkbox.checked);
+
+        checkbox.addEventListener('change', () => {
+          estado[campo.id] = checkbox.checked;
+          labelSwitch.classList.toggle('is-filtered', checkbox.checked);
+          registrarAlteracaoCampo(campo.id);
+        });
+
+        fieldWrap.appendChild(labelSwitch);
+        controles.set(campo.id, { el: checkbox, wrap: labelSwitch, tipo: 'boolean' });
+      }
+      // 3. Tipo DATE ou TEXT
+      else if (campo.tipo === 'date' || campo.tipo === 'text') {
+        estado[campo.id] = campo.valorInicial ?? '';
+
+        const input = document.createElement('input');
+        input.type = campo.tipo;
+        input.className = 'nexus-fb__input';
+        input.placeholder = campo.placeholder || campo.label || '';
+        input.ariaLabel = campo.label || campo.id;
+        input.value = estado[campo.id];
+
+        if (campo.tipo === 'date' && campo.label) {
+          input.title = campo.label;
+        }
+
+        const sincronizarInput = () => {
+          estado[campo.id] = input.value.trim();
+          input.classList.toggle('is-filtered', estado[campo.id] !== '');
+        };
+
+        if (campo.tipo === 'date') {
+          input.addEventListener('change', () => {
+            sincronizarInput();
+            registrarAlteracaoCampo(campo.id);
+          });
+        } else {
+          input.addEventListener('input', () => {
+            sincronizarInput();
+            if (config.aplicarManual) {
+              atualizarEstadoVisual();
+            }
+          });
+          input.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+              e.preventDefault();
+              sincronizarInput();
+              if (config.aplicarManual) {
+                if (possuiAlteracaoPendente()) aplicarAgora();
+              } else {
+                registrarAlteracaoCampo(campo.id);
+              }
+            }
+          });
+        }
+
+        fieldWrap.appendChild(input);
+        controles.set(campo.id, { el: input, tipo: campo.tipo });
+      }
+
+      fieldsGroup.appendChild(fieldWrap);
+    });
+    sincronizarEstadoAplicado();
+
+    if (config.aplicarManual) {
+      btnAplicar.addEventListener('click', () => {
+        if (!btnAplicar.disabled) aplicarAgora();
+      });
+      fieldsGroup.appendChild(btnAplicar);
+    }
+
+    btnLimpar.addEventListener('click', () => {
+      instancia.limpar(true);
+    });
+
+    fieldsGroup.appendChild(btnLimpar);
+    wrapper.appendChild(fieldsGroup);
+
+    container.innerHTML = '';
+    container.appendChild(wrapper);
+
+    const instancia = {
+      id: config.id,
+      el: wrapper,
+      estaVisivel,
+      contarAtivos,
+      aplicar: aplicarAgora,
+      vincularToolbar(tb) {
+        toolbarRef = tb;
+        atualizarEstadoVisual();
+        return instancia;
+      },
+      obterValores() {
+        return { ...estado };
+      },
+      definirValor(campoId, valor, dispararEvento = false) {
+        const ctrl = controles.get(campoId);
+        if (!ctrl) return;
+
+        if (ctrl.tipo === 'boolean') {
+          const boolVal = Boolean(valor);
+          estado[campoId] = boolVal;
+          ctrl.el.checked = boolVal;
+          ctrl.wrap.classList.toggle('is-filtered', boolVal);
+        } else {
+          const strVal = valor ?? '';
+          estado[campoId] = strVal;
+          ctrl.el.value = strVal;
+          ctrl.el.classList.toggle('is-filtered', strVal !== '');
+        }
+
+        if (dispararEvento) {
+          if (config.aplicarManual) aplicarAgora();
+          else registrarAlteracaoCampo(campoId);
+        } else {
+          sincronizarEstadoAplicado();
+          atualizarEstadoVisual();
+        }
+      },
+      atualizarOpcoes(campoId, novasOpcoes) {
+        const ctrl = controles.get(campoId);
+        if (ctrl && ctrl.tipo === 'select') {
+          ctrl.preencherOpcoes(novasOpcoes);
+        }
+      },
+      limpar(dispararEvento = true) {
+        config.campos.forEach((campo) => {
+          const ctrl = controles.get(campo.id);
+          if (!ctrl) return;
+
+          if (ctrl.tipo === 'boolean') {
+            estado[campo.id] = false;
+            ctrl.el.checked = false;
+            ctrl.wrap.classList.remove('is-filtered');
+          } else {
+            estado[campo.id] = '';
+            ctrl.el.value = '';
+            ctrl.el.classList.remove('is-filtered');
+          }
+        });
+
+        sincronizarEstadoAplicado();
+        atualizarEstadoVisual();
+
+        if (dispararEvento) {
+          if (config.onClear) config.onClear({ ...estado }, instancia);
+          else if (config.onApply) config.onApply({ ...estado }, instancia);
+          else if (config.onChange) config.onChange({ ...estado }, null, instancia);
+        }
+      },
+      alternarVisibilidade(forcarEstado) {
+        if (typeof forcarEstado === 'boolean') {
+          wrapper.classList.toggle('is-collapsed', !forcarEstado);
+        } else {
+          wrapper.classList.toggle('is-collapsed');
+        }
+        atualizarEstadoVisual();
+        return estaVisivel();
+      },
+      setTamanho(novoTamanho) {
+        if (!['sm', 'md', 'lg'].includes(novoTamanho)) return;
+        wrapper.classList.remove('nexus-tb--sm', 'nexus-tb--md', 'nexus-tb--lg');
+        wrapper.classList.add(`nexus-tb--${novoTamanho}`);
+      },
+      destruir() {
+        toolbarRef = null;
+        wrapper.remove();
+        instancias.delete(config.id);
+      }
+    };
+
+    if (config.toolbarVinculada) {
+      instancia.vincularToolbar(config.toolbarVinculada);
+    } else {
+      atualizarEstadoVisual();
+    }
+
+    instancias.set(config.id, instancia);
+    return instancia;
+  }
+
+  return {
+    criar,
+    obter: (id) => instancias.get(id)
+  };
+})();

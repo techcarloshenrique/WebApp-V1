@@ -6,8 +6,10 @@ window.CommandPalette = window.CommandPalett = (() => {
   let resultadosAtuais = [];
   let indiceSelecionado = 0;
   let carregando = false;
+  let listenerRegistrado = false;
+  let fecharTimer = null;
+  let ultimoToggleAt = 0;
 
-  // Estado do submenu de ações rápidas de um estudante
   let alunoSubmenuAtivo = null;
   let termoAntesSubmenu = '';
 
@@ -16,7 +18,6 @@ window.CommandPalette = window.CommandPalett = (() => {
   const MAX_RECENTES = 5;
   const MAX_FAVORITOS = 3;
 
-  // Constrói o catálogo de páginas dinamicamente a partir do PAGINAS_ERP
   function obterPaginasSistema() {
     if (typeof PAGINAS_ERP === 'undefined' || !PAGINAS_ERP) return [];
 
@@ -31,7 +32,6 @@ window.CommandPalette = window.CommandPalett = (() => {
       }));
   }
 
-  // Constrói as sub-ações rápidas do aluno diretamente da propriedade acaoAluno no PAGINAS_ERP
   function obterSubAcoesAluno() {
     if (typeof PAGINAS_ERP === 'undefined' || !PAGINAS_ERP) return [];
 
@@ -670,7 +670,6 @@ window.CommandPalette = window.CommandPalett = (() => {
   }
 
   function filtrar(termoBruto) {
-    // 1. Modo Submenu de Ações Rápidas do Aluno (lido de PAGINAS_ERP.acaoAluno)
     if (alunoSubmenuAtivo) {
       const termoSub = String(termoBruto || '').toLowerCase().trim();
       const acoes = obterSubAcoesAluno()
@@ -687,7 +686,6 @@ window.CommandPalette = window.CommandPalett = (() => {
       return;
     }
 
-    // 2. Modo Busca Normal (Páginas + Estudantes)
     const raw = String(termoBruto || '').trim();
     const apenasPaginas = raw.startsWith('>');
     const termo = (apenasPaginas ? raw.slice(1) : raw).toLowerCase().trim();
@@ -767,15 +765,15 @@ window.CommandPalette = window.CommandPalett = (() => {
     if (!listaEl) return;
 
     if (!resultadosAtuais.length && !exibindoLoadingAlunos) {
-      listaEl.innerHTML = `
-        <div style="padding: 28px 16px; text-align: center; color: var(--erp-muted); font-size: 0.9rem;">
-          Nenhum resultado encontrado para "<strong>${escapeHTML(termo)}</strong>".
-        </div>
-      `;
+      listaEl.innerHTML = [
+        '<div style="padding: 28px 16px; text-align: center; color: var(--erp-muted); font-size: 0.9rem;">',
+        `Nenhum resultado encontrado para "<strong>${escapeHTML(termo)}</strong>".`,
+        '</div>'
+      ].join('');
       return;
     }
 
-    let html = '';
+    const partesHtml = [];
     let secaoAtual = '';
 
     resultadosAtuais.forEach((item, idx) => {
@@ -785,65 +783,47 @@ window.CommandPalette = window.CommandPalett = (() => {
         const contadorFav = secaoAtual.includes('Favoritos')
           ? `<span>${obterFavoritos().length}/${MAX_FAVORITOS}</span>`
           : '';
-        html += `<div class="erp-cmd-section-title"><span>${escapeHTML(secaoAtual)}</span>${contadorFav}</div>`;
+        partesHtml.push(`<div class="erp-cmd-section-title"><span>${escapeHTML(secaoAtual)}</span>${contadorFav}</div>`);
       }
+
+      const activeClass = idx === indiceSelecionado ? 'active' : '';
 
       if (item.tipo === 'subacao') {
         const sub = item.dados;
-        html += `
-          <div
-            class="erp-cmd-item ${idx === indiceSelecionado ? 'active' : ''}"
-            data-cmd-idx="${idx}"
-            onclick="CommandPalett.selecionarPorIndice(${idx})"
-            onmouseenter="CommandPalett.destacarIndice(${idx})"
-          >
-            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-              <div class="erp-cmd-page-icon">${sub.icone}</div>
-              <div style="min-width:0;">
-                <div style="font-weight: 600; font-size: 0.92rem;">${escapeHTML(sub.titulo)}</div>
-                <div style="font-size: 0.78rem; color: var(--erp-muted);">${escapeHTML(sub.desc)}</div>
-              </div>
-            </div>
-            <div class="erp-cmd-actions">
-              <span class="erp-cmd-kbd">${escapeHTML(sub.atalho || 'Executar')} ↵</span>
-            </div>
-          </div>
-        `;
+        partesHtml.push(
+          `<div class="erp-cmd-item ${activeClass}" data-cmd-idx="${idx}" onclick="CommandPalett.selecionarPorIndice(${idx})" onmouseenter="CommandPalett.destacarIndice(${idx})">` +
+            '<div style="display:flex; align-items:center; gap:12px; min-width:0;">' +
+              `<div class="erp-cmd-page-icon">${sub.icone}</div>` +
+              '<div style="min-width:0;">' +
+                `<div style="font-weight: 600; font-size: 0.92rem;">${escapeHTML(sub.titulo)}</div>` +
+                `<div style="font-size: 0.78rem; color: var(--erp-muted);">${escapeHTML(sub.desc)}</div>` +
+              '</div>' +
+            '</div>' +
+            '<div class="erp-cmd-actions">' +
+              `<span class="erp-cmd-kbd">${escapeHTML(sub.atalho || 'Executar')} ↵</span>` +
+            '</div>' +
+          '</div>'
+        );
         return;
       }
 
       const fixado = isFavorito(item);
-      const botaoFavorito = `
-        <button
-          type="button"
-          class="erp-cmd-pin-btn ${fixado ? 'pinned' : ''}"
-          title="${fixado ? 'Remover dos favoritos' : 'Fixar nos favoritos (máx. 3)'}"
-          onclick="CommandPalett.alternarFavorito(${idx}, event)"
-        >${fixado ? '★' : '☆'}</button>
-      `;
+      const botaoFavorito = `<button type="button" class="erp-cmd-pin-btn ${fixado ? 'pinned' : ''}" title="${fixado ? 'Remover dos favoritos' : 'Fixar nos favoritos (máx. 3)'}" onclick="CommandPalett.alternarFavorito(${idx}, event)">${fixado ? '★' : '☆'}</button>`;
 
       if (item.tipo === 'pagina') {
         const p = item.dados;
-        html += `
-          <div
-            class="erp-cmd-item ${idx === indiceSelecionado ? 'active' : ''}"
-            data-cmd-idx="${idx}"
-            onclick="CommandPalett.selecionarPorIndice(${idx})"
-            onmouseenter="CommandPalett.destacarIndice(${idx})"
-          >
-            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-              <div class="erp-cmd-page-icon">${p.icone}</div>
-              <div style="min-width:0;">
-                <div style="font-weight: 600; font-size: 0.92rem;">${escapeHTML(p.titulo)}</div>
-                <div style="font-size: 0.78rem; color: var(--erp-muted);">${escapeHTML(p.desc)}</div>
-              </div>
-            </div>
-            <div class="erp-cmd-actions">
-              ${botaoFavorito}
-              <span class="erp-cmd-kbd">Ir ↵</span>
-            </div>
-          </div>
-        `;
+        partesHtml.push(
+          `<div class="erp-cmd-item ${activeClass}" data-cmd-idx="${idx}" onclick="CommandPalett.selecionarPorIndice(${idx})" onmouseenter="CommandPalett.destacarIndice(${idx})">` +
+            '<div style="display:flex; align-items:center; gap:12px; min-width:0;">' +
+              `<div class="erp-cmd-page-icon">${p.icone}</div>` +
+              '<div style="min-width:0;">' +
+                `<div style="font-weight: 600; font-size: 0.92rem;">${escapeHTML(p.titulo)}</div>` +
+                `<div style="font-size: 0.78rem; color: var(--erp-muted);">${escapeHTML(p.desc)}</div>` +
+              '</div>' +
+            '</div>' +
+            `<div class="erp-cmd-actions">${botaoFavorito}<span class="erp-cmd-kbd">Ir ↵</span></div>` +
+          '</div>'
+        );
       } else {
         const a = item.dados;
         const palavras = String(a.nome || 'AL').trim().split(/\s+/);
@@ -851,46 +831,30 @@ window.CommandPalette = window.CommandPalett = (() => {
         const turmaInfo = [a.serie, a.turma ? `Turma ${a.turma}` : '', a.turno].filter(Boolean).join(' • ') || 'Sem turma';
         const isAtivo = String(a.status || '').toLowerCase() === 'ativo';
 
-        html += `
-          <div
-            class="erp-cmd-item ${idx === indiceSelecionado ? 'active' : ''}"
-            data-cmd-idx="${idx}"
-            onclick="CommandPalett.selecionarPorIndice(${idx})"
-            onmouseenter="CommandPalett.destacarIndice(${idx})"
-          >
-            <div style="display:flex; align-items:center; gap:12px; min-width:0;">
-              <div class="erp-cmd-avatar">${iniciais}</div>
-              <div style="min-width:0;">
-                <div style="font-weight: 600; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">
-                  ${escapeHTML(a.nome)}
-                </div>
-                <div style="font-size: 0.78rem; color: var(--erp-muted);">
-                  Mat: <strong>${escapeHTML(a.matricula || '-')}</strong> • ${escapeHTML(turmaInfo)}
-                </div>
-              </div>
-            </div>
-            <div class="erp-cmd-actions">
-              <button
-                type="button"
-                class="erp-cmd-sub-btn"
-                title="Ações rápidas do estudante (Tab ou →)"
-                onclick="CommandPalett.abrirSubmenuPorIndice(${idx}, event)"
-              >⚡</button>
-              ${botaoFavorito}
-              <span class="erp-badge ${isAtivo ? 'ativo' : 'inativo'}" style="flex-shrink:0;">
-                ${escapeHTML(a.status || 'ativo')}
-              </span>
-            </div>
-          </div>
-        `;
+        partesHtml.push(
+          `<div class="erp-cmd-item ${activeClass}" data-cmd-idx="${idx}" onclick="CommandPalett.selecionarPorIndice(${idx})" onmouseenter="CommandPalett.destacarIndice(${idx})">` +
+            '<div style="display:flex; align-items:center; gap:12px; min-width:0;">' +
+              `<div class="erp-cmd-avatar">${iniciais}</div>` +
+              '<div style="min-width:0;">' +
+                `<div style="font-weight: 600; font-size: 0.92rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">${escapeHTML(a.nome)}</div>` +
+                `<div style="font-size: 0.78rem; color: var(--erp-muted);">Mat: <strong>${escapeHTML(a.matricula || '-')}</strong> • ${escapeHTML(turmaInfo)}</div>` +
+              '</div>' +
+            '</div>' +
+            '<div class="erp-cmd-actions">' +
+              `<button type="button" class="erp-cmd-sub-btn" title="Ações rápidas do estudante (Tab ou →)" onclick="CommandPalett.abrirSubmenuPorIndice(${idx}, event)">⚡</button>` +
+              botaoFavorito +
+              `<span class="erp-badge ${isAtivo ? 'ativo' : 'inativo'}" style="flex-shrink:0;">${escapeHTML(a.status || 'ativo')}</span>` +
+            '</div>' +
+          '</div>'
+        );
       }
     });
 
     if (exibindoLoadingAlunos && !apenasPaginas) {
-      html += renderizarBlocoLoadingAlunos();
+      partesHtml.push(renderizarBlocoLoadingAlunos());
     }
 
-    listaEl.innerHTML = html;
+    listaEl.innerHTML = partesHtml.join('');
   }
 
   function atualizarDestaque() {
@@ -934,19 +898,16 @@ window.CommandPalette = window.CommandPalett = (() => {
 
     sessionStorage.setItem('erp_acao_rapida_aluno', JSON.stringify(aluno));
 
-    // 1. Executa função customizada definida na rota do PAGINAS_ERP (ex: emitir Dossiê PDF)
     if (typeof subacao.executar === 'function') {
       await subacao.executar(aluno);
       return;
     }
 
-    // 2. Abertura da Ficha Completa
     if (subacao.rota === 'ficha-aluno') {
       navegarParaFicha(aluno);
       return;
     }
 
-    // 3. Navegação direta para a rota configurada (com hashDestino customizado ou padrão)
     const destino = typeof subacao.hashDestino === 'function'
       ? subacao.hashDestino(aluno)
       : `#${subacao.rota}?mat=${encodeURIComponent(aluno.matricula || '')}`;
@@ -974,6 +935,11 @@ window.CommandPalette = window.CommandPalett = (() => {
   }
 
   function abrir(modoInicial = '') {
+    if (fecharTimer) {
+      clearTimeout(fecharTimer);
+      fecharTimer = null;
+    }
+
     criarDOM();
     alunoSubmenuAtivo = null;
     termoAntesSubmenu = '';
@@ -1012,27 +978,47 @@ window.CommandPalette = window.CommandPalett = (() => {
     if (!modalEl) return;
     alunoSubmenuAtivo = null;
     modalEl.classList.remove('show');
-    setTimeout(() => {
+    if (fecharTimer) clearTimeout(fecharTimer);
+    fecharTimer = setTimeout(() => {
       modalEl.style.display = 'none';
+      fecharTimer = null;
     }, 180);
   }
 
+  function alternar() {
+    const agora = Date.now();
+    if (agora - ultimoToggleAt < 220) return;
+    ultimoToggleAt = agora;
+
+    const estaVisivel = modalEl && modalEl.classList.contains('show') && modalEl.style.display === 'flex';
+    if (estaVisivel) fechar();
+    else abrir('');
+  }
+
   function init() {
-    if (document.body.dataset.cmdPaletteReady) return;
-    document.body.dataset.cmdPaletteReady = 'true';
+    if (listenerRegistrado || window._nexusCmdPaletteKeydownBound) return;
+    listenerRegistrado = true;
+    window._nexusCmdPaletteKeydownBound = true;
 
     document.addEventListener('keydown', (e) => {
-      if ((e.ctrlKey || e.metaKey) && !e.shiftKey && e.key.toLowerCase() === 'k') {
+      if (e.repeat) return;
+
+      const tecla = String(e.key || '').toLowerCase();
+      const ctrlOuCmd = e.ctrlKey || e.metaKey;
+
+      if (ctrlOuCmd && !e.altKey && !e.shiftKey && tecla === 'k') {
         e.preventDefault();
-        if (modalEl && modalEl.style.display === 'flex') fechar();
-        else abrir('');
+        e.stopImmediatePropagation();
+        alternar();
+        return;
       }
 
-      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key.toLowerCase() === 'p') {
+      if (ctrlOuCmd && !e.altKey && e.shiftKey && tecla === 'p') {
         e.preventDefault();
+        e.stopImmediatePropagation();
         abrir('>');
       }
-    });
+    }, true);
   }
 
   if (document.readyState === 'loading') {
@@ -1045,6 +1031,7 @@ window.CommandPalette = window.CommandPalett = (() => {
     init,
     abrir,
     fechar,
+    alternar,
     destacarIndice,
     selecionarPorIndice,
     alternarFavorito,

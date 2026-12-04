@@ -461,7 +461,7 @@ async function carregarRotaAtual() {
       : Promise.resolve(typeof pagina.render === 'function' ? pagina.render() : '');
 
     const promessaScripts = (Array.isArray(pagina.scripts) && pagina.scripts.length > 0 && window.ScriptLoader)
-      ? ScriptLoader.carregarSequencia(pagina.scripts, { versao: '5' })
+      ? ScriptLoader.carregarSequencia(pagina.scripts, { versao: '15' })
       : Promise.resolve();
 
     const [html] = await Promise.all([promessaHtml, promessaScripts]);

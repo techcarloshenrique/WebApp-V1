@@ -7,6 +7,10 @@ window.AlunosPage = window.AlunosPage || (() => {
   let cachePaginas = {};
   let alunoAtualFicha = null;
   let carregamentoInicialFeito = false;
+  let alunoSelecionado = null;
+  let selecaoTabelaRegistrada = false;
+  let toolbarInstancia = null;
+  let filtrosAlunos = null;
 
   function escapeHTML(str) {
     return String(str ?? '')
@@ -18,9 +22,27 @@ window.AlunosPage = window.AlunosPage || (() => {
   }
 
   function init() {
-    carregamentoInicialFeito = false;
-    window.AlunoDrawer?.init();
+    const tbody = document.getElementById('aluno-tbody');
+    if (!tbody) {
+      requestAnimationFrame(init);
+      return;
+    }
 
+    carregamentoInicialFeito = false;
+    alunoSelecionado = null;
+
+    montarToolbar();
+    registrarDelegacaoSelecaoTabela();
+
+    // Carrega as opções de Série, Turma e Turno em paralelo, sem travar a tabela
+    carregarOpcoesFiltrosSistema().then(() => {
+      if (filtrosAlunos && window._filtrosPendentesAlunos) {
+        Object.entries(window._filtrosPendentesAlunos).forEach(([campoId, val]) => {
+          filtrosAlunos.definirValor(campoId, val, false);
+        });
+        delete window._filtrosPendentesAlunos;
+      }
+    });
 
     const btnPrev = document.getElementById('aluno-btn-prev');
     const btnNext = document.getElementById('aluno-btn-next');
@@ -48,6 +70,18 @@ window.AlunosPage = window.AlunosPage || (() => {
         if (turnoEl) turnoEl.value = estado.turno || '';
         if (statusEl) statusEl.value = estado.status || '';
 
+        const inputTb = document.querySelector('#toolbar-alunos .nexus-tb__input');
+        if (inputTb && estado.busca) inputTb.value = estado.busca;
+
+        if (estado.filtros) {
+          window._filtrosPendentesAlunos = estado.filtros;
+          if (filtrosAlunos) {
+            Object.entries(estado.filtros).forEach(([campoId, val]) => {
+              filtrosAlunos.definirValor(campoId, val, false);
+            });
+          }
+        }
+
         if (Array.isArray(estado.listaAtual) && estado.listaAtual.length > 0) {
           alunosPagina = estado.listaAtual;
           totalRegistros = estado.totalRegistros ?? alunosPagina.length;
@@ -67,6 +101,308 @@ window.AlunosPage = window.AlunosPage || (() => {
 
     carregarLista(true);
   }
+
+
+  function registrarDelegacaoSelecaoTabela() {
+    if (selecaoTabelaRegistrada) return;
+    selecaoTabelaRegistrada = true;
+
+    document.addEventListener('click', (e) => {
+      const tbody = document.getElementById('aluno-tbody');
+      if (!tbody || !tbody.contains(e.target)) return;
+
+      const row = e.target.closest('tr');
+      if (!row) return;
+
+      const idx = row.dataset.idx !== undefined
+        ? Number(row.dataset.idx)
+        : Array.from(tbody.rows).indexOf(row);
+
+      const aluno = alunosPagina[idx];
+      if (!aluno) return;
+
+      definirAlunoSelecionado(aluno, row);
+    }, true);
+
+    document.addEventListener('dblclick', (e) => {
+      const tbody = document.getElementById('aluno-tbody');
+      if (!tbody || !tbody.contains(e.target)) return;
+
+      const row = e.target.closest('tr');
+      if (!row) return;
+
+      const idx = row.dataset.idx !== undefined
+        ? Number(row.dataset.idx)
+        : Array.from(tbody.rows).indexOf(row);
+
+      if (alunosPagina[idx]) irParaFicha(idx);
+    }, true);
+  }
+
+  function definirAlunoSelecionado(aluno, trElemento = null) {
+    const tbody = document.getElementById('aluno-tbody');
+    if (tbody) {
+      tbody.querySelectorAll('tr').forEach((row) => {
+        row.classList.remove('is-selected');
+        row.style.backgroundColor = '';
+        row.style.boxShadow = '';
+      });
+    }
+
+    if (aluno && alunoSelecionado && String(alunoSelecionado.id || alunoSelecionado.matricula) === String(aluno.id || aluno.matricula)) {
+      alunoSelecionado = null;
+    } else {
+      alunoSelecionado = aluno || null;
+      if (trElemento && alunoSelecionado) {
+        trElemento.classList.add('is-selected');
+        trElemento.style.backgroundColor = 'rgba(37, 99, 235, 0.14)';
+        trElemento.style.boxShadow = 'inset 4px 0 0 var(--erp-primary, #2563eb)';
+      }
+    }
+
+    const temSelecao = Boolean(alunoSelecionado);
+    if (toolbarInstancia) {
+      toolbarInstancia.setEstadoBotao('resumo', { desabilitado: !temSelecao });
+      toolbarInstancia.setEstadoBotao('ficha', { desabilitado: !temSelecao });
+      toolbarInstancia.setEstadoBotao('editar', { desabilitado: !temSelecao });
+      toolbarInstancia.setEstadoBotao('excluir', { desabilitado: !temSelecao });
+    }
+  }
+
+  function exportarListaAlunos(formato) {
+    if (!alunosPagina.length) {
+      if (typeof Toast !== 'undefined') Toast.aviso('Aviso', 'Não há estudantes listados para exportar.');
+      return;
+    }
+
+    if (formato.includes('PDF') || formato.includes('Impressão')) {
+      window.print();
+      return;
+    }
+
+    const cabecalho = ['Matrícula', 'Nome', 'Série', 'Turma', 'Turno', 'Telefone', 'E-mail', 'Status'];
+    const linhas = alunosPagina.map((a) => [
+      a.matricula || '',
+      a.nome || '',
+      a.serie || '',
+      a.turma || '',
+      a.turno || '',
+      a.telefone || '',
+      a.email || '',
+      a.status || ''
+    ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'));
+
+    const csv = '\uFEFF' + [cabecalho.join(';'), ...linhas].join('\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `alunos_nexus_${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+    URL.revokeObjectURL(url);
+  }
+  function montarToolbar() {
+    if (!window.ToolbarManager) return;
+
+
+    const perfisPagina = window.PAGINAS_ERP?.alunos?.perfis || [];
+
+    toolbarInstancia = ToolbarManager.criar('#toolbar-alunos', {
+      id: 'toolbar-alunos',
+      modo: 'bloco',
+      seletorDensidade: true,
+      busca: {
+        placeholder: 'Buscar por nome, matrícula ou CPF e pressione Enter... (Alt+F)',
+        apenasNoEnter: true,
+        onSearch: (termo) => {
+          const buscaEl = document.getElementById('aluno-filtro-busca');
+          if (buscaEl) buscaEl.value = termo;
+          aplicarFiltros();
+        }
+      },
+      acoes: [
+        {
+          id: 'novo',
+          label: 'Novo',
+          variante: 'primary',
+          perfis: perfisPagina,
+          onClick: () => abrirModal(null)
+        },
+        '|',
+        {
+          id: 'filtrar',
+          onClick: () => {
+            filtrosAlunos?.alternarVisibilidade();
+          }
+        },
+
+        '|',
+        {
+          id: 'resumo',
+          label: 'Resumo',
+          variante: 'ghost',
+          desabilitado: true,
+          icone: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+          onClick: () => {
+            if (alunoSelecionado) abrirDrawerResumo(alunoSelecionado);
+          }
+        },
+        {
+          id: 'editar',
+          desabilitado: true,
+          perfis: perfisPagina,
+          onClick: () => {
+            if (alunoSelecionado) abrirModal(alunoSelecionado);
+          }
+        },
+        {
+          id: 'excluir',
+          desabilitado: true,
+          perfis: perfisPagina,
+          onClick: () => {
+            if (alunoSelecionado) excluir(alunoSelecionado.id, alunoSelecionado.nome);
+          }
+        },
+        '|',
+        {
+          id: 'exportar',
+          opcoes: ['CSV (.csv)', 'Excel (.xlsx)', 'Lista para Impressão (PDF)'],
+          onSelect: (formato) => exportarListaAlunos(formato)
+        },
+        {
+          id: 'imprimir',
+          somenteIcone: true,
+          onClick: () => window.print()
+        },
+        {
+          id: 'atualizar',
+          somenteIcone: true,
+          onClick: () => carregarLista(true, true)
+        }
+      ],
+      onChangeSize: (novoTamanho) => {
+        filtrosAlunos?.setTamanho(novoTamanho);
+      }
+    });
+
+    if (window.FilterBarManager) {
+      filtrosAlunos = FilterBarManager.criar('#filtros-alunos', {
+        modo: 'bloco',
+        recolhivel: true,
+        abertoInicial: false,
+        toolbarVinculada: toolbarInstancia,
+        aplicarManual: true,
+        campos: [
+          { id: 'serie', label: 'Série', tipo: 'select', opcoes: [] },
+          { id: 'turma', label: 'Turma', tipo: 'select', opcoes: [] },
+          { id: 'turno', label: 'Turno', tipo: 'select', opcoes: [] },
+          { id: 'apenasAtivos', label: 'Apenas Ativos', tipo: 'boolean', valorInicial: false }
+        ],
+        onChange: () => {
+          aplicarFiltros();
+        }
+      });
+    }
+  }
+
+  function init() {
+    
+      const tbody = document.getElementById('aluno-tbody');
+      if (!tbody) {
+        requestAnimationFrame(init);
+        return;
+      }
+
+      carregamentoInicialFeito = false;
+      alunoSelecionado = null;
+
+      montarToolbar();
+      registrarDelegacaoSelecaoTabela();
+
+      if (typeof carregarOpcoesFiltrosSistema === 'function') {
+        carregarOpcoesFiltrosSistema().then(() => {
+          if (filtrosAlunos && window._filtrosPendentesAlunos) {
+            Object.entries(window._filtrosPendentesAlunos).forEach(([campoId, val]) => {
+              filtrosAlunos.definirValor(campoId, val, false);
+            });
+            delete window._filtrosPendentesAlunos;
+          }
+        });
+      }
+
+      const btnPrev = document.getElementById('aluno-btn-prev');
+      const btnNext = document.getElementById('aluno-btn-next');
+      const btnLast = document.getElementById('aluno-btn-last');
+
+      if (btnPrev) btnPrev.onclick = () => mudarPagina(paginaAtual - 1);
+      if (btnNext) btnNext.onclick = () => mudarPagina(paginaAtual + 1);
+      if (btnLast) btnLast.onclick = () => mudarPagina(totalPaginas);
+
+      paginaAtual = 1;
+      cachePaginas = {};
+      const select = document.getElementById('aluno-itens-pagina');
+      if (select) itensPorPagina = Number(select.value || 10);
+
+      carregarLista(true);
+   
+  }
+
+
+  function converterListaConfig(valorBruto) {
+    if (Array.isArray(valorBruto)) {
+      return valorBruto.map((v) => String(v).trim()).filter(Boolean);
+    }
+    return String(valorBruto || '')
+      .split(',')
+      .map((item) => item.trim())
+      .filter(Boolean);
+  }
+
+  async function carregarOpcoesFiltrosSistema() {
+    if (!filtrosAlunos) return;
+
+    try {
+      const CACHE_KEY = 'erp_sistema_config_filtros_alunos';
+      let mapaConfig = null;
+
+      try {
+        const cacheRaw = sessionStorage.getItem(CACHE_KEY);
+        if (cacheRaw) mapaConfig = JSON.parse(cacheRaw);
+      } catch (e) {
+        mapaConfig = null;
+      }
+
+      if (!mapaConfig) {
+        const res = await erpApiGet({ recurso: 'sistema_config' }, { silencioso: true });
+        if (res && res.success && res.data) {
+          if (Array.isArray(res.data)) {
+            mapaConfig = {};
+            res.data.forEach((linha) => {
+              if (linha && linha.chave) mapaConfig[String(linha.chave).trim()] = linha.valor;
+            });
+          } else if (typeof res.data === 'object') {
+            mapaConfig = res.data;
+          }
+          if (mapaConfig) sessionStorage.setItem(CACHE_KEY, JSON.stringify(mapaConfig));
+        }
+      }
+
+      if (!mapaConfig) return;
+
+      const series = converterListaConfig(mapaConfig.series_disponiveis);
+      const turmas = converterListaConfig(mapaConfig.turmas_disponiveis);
+      const turnos = converterListaConfig(mapaConfig.turnos_disponiveis);
+
+      if (series.length) filtrosAlunos.atualizarOpcoes('serie', series);
+      if (turmas.length) filtrosAlunos.atualizarOpcoes('turma', turmas);
+      if (turnos.length) filtrosAlunos.atualizarOpcoes('turno', turnos);
+    } catch (err) {
+      // Falha silenciosa para não interromper o carregamento da tabela de alunos
+    }
+  }
+
+
+
 
   async function carregarLista(forcar = false, isManual = false) {
     if (forcar) cachePaginas = {};
@@ -93,12 +429,12 @@ window.AlunosPage = window.AlunosPage || (() => {
     }
 
     if (typeof TableSkeleton !== 'undefined') {
-      TableSkeleton.render('aluno-tbody', itensPorPagina || 10, ['short', 'text', 'short', 'short', 'short', 'badge', 'actions']);
+      TableSkeleton.render('aluno-tbody', itensPorPagina || 10, ['short', 'text', 'short', 'short', 'short', 'badge']);
     }
 
-    const busca = (document.getElementById('aluno-filtro-busca')?.value || '').trim();
-    const turno = (document.getElementById('aluno-filtro-turno')?.value || '').trim();
-    const status = (document.getElementById('aluno-filtro-status')?.value || '').trim();
+    const inputTb = document.querySelector('#toolbar-alunos .nexus-tb__input');
+    const busca = (inputTb?.value ?? document.getElementById('aluno-filtro-busca')?.value ?? '').trim();
+    const f = filtrosAlunos?.obterValores() || {};
 
     try {
       const res = await erpApiGet({
@@ -106,15 +442,17 @@ window.AlunosPage = window.AlunosPage || (() => {
         pagina: paginaAtual,
         itensPorPagina,
         busca,
-        turno,
-        status
+        serie: f.serie || '',
+        turma: f.turma || '',
+        turno: f.turno || '',
+        status: f.apenasAtivos ? 'ativo' : ''
       });
 
       if (!res || !res.success) {
         if (!res?.authError && !res?.accessDenied && typeof Toast !== 'undefined') {
           Toast.erro('Erro ao Listar', res?.error || 'Falha ao carregar alunos.');
         }
-        tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#ef4444; padding:20px;">Erro ao carregar lista de estudantes.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#ef4444; padding:20px;">Erro ao carregar lista de estudantes.</td></tr>';
         if (isManual && typeof ButtonManager !== 'undefined') {
           ButtonManager.feedback('btn-aluno-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
         }
@@ -140,10 +478,11 @@ window.AlunosPage = window.AlunosPage || (() => {
         ButtonManager.reset('btn-aluno-atualizar');
       }
     } catch (err) {
+      console.error('[AlunosPage] Erro real em carregarLista:', err);
       if (typeof Toast !== 'undefined') {
         Toast.erro('Erro de Conexão', 'Não foi possível buscar os estudantes.');
       }
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:#ef4444; padding:20px;">Falha de conexão com o servidor.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:#ef4444; padding:20px;">Falha de conexão com o servidor.</td></tr>';
       if (isManual && typeof ButtonManager !== 'undefined') {
         ButtonManager.feedback('btn-aluno-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
       }
@@ -156,185 +495,195 @@ window.AlunosPage = window.AlunosPage || (() => {
       }
     }
   }
+  function atualizarControlesPaginacao() {
+    const infoEl = document.getElementById('aluno-paginacao-info') || document.querySelector('.erp-pagination-info');
+    const paginaEl = document.getElementById('aluno-pagina-atual') || document.querySelector('.erp-pagination-page');
+
+    const inicio = totalRegistros === 0 ? 0 : (paginaAtual - 1) * itensPorPagina + 1;
+    const fim = Math.min(paginaAtual * itensPorPagina, totalRegistros);
+
+    if (infoEl) infoEl.textContent = `Exibindo ${inicio}–${fim} de ${totalRegistros} registros`;
+    if (paginaEl) paginaEl.textContent = `Página ${paginaAtual} de ${totalPaginas}`;
+
+    const btnFirst = document.getElementById('aluno-btn-first');
+    const btnPrev = document.getElementById('aluno-btn-prev');
+    const btnNext = document.getElementById('aluno-btn-next');
+    const btnLast = document.getElementById('aluno-btn-last');
+
+    if (btnFirst) btnFirst.disabled = paginaAtual <= 1;
+    if (btnPrev) btnPrev.disabled = paginaAtual <= 1;
+    if (btnNext) btnNext.disabled = paginaAtual >= totalPaginas;
+    if (btnLast) btnLast.disabled = paginaAtual >= totalPaginas;
+  }
 
   function renderizarTabela() {
     const tbody = document.getElementById('aluno-tbody');
     if (!tbody) return;
 
+    definirAlunoSelecionado(null);
+    atualizarControlesPaginacao();
+
     if (!alunosPagina.length) {
-      tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--erp-muted); padding:20px;">Nenhum aluno encontrado.</td></tr>';
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--erp-muted); padding:20px;">Nenhum aluno encontrado.</td></tr>';
       return;
     }
 
     tbody.innerHTML = alunosPagina.map((a, idx) => {
       const badgeClass = String(a.status).toLowerCase() === 'ativo' ? 'ativo' : 'inativo';
       const serieTurma = [a.serie, a.turma].filter(Boolean).join(' - ') || '-';
-      const nomeSeguro = String(a.nome || '').replace(/'/g, "\\'");
 
       return `
-        <tr data-idx="${idx}" style="cursor:pointer;" title="Clique para pré-visualização rápida">
+        <tr data-idx="${idx}" style="cursor:pointer;" title="Clique para selecionar · Duplo clique para abrir ficha">
           <td><strong>${escapeHTML(a.matricula)}</strong></td>
           <td>${escapeHTML(a.nome)}</td>
           <td style="min-width: 100px;">${escapeHTML(serieTurma)}</td>
           <td>${escapeHTML(a.turno || '-')}</td>
           <td>${escapeHTML(a.telefone || a.email || '-')}</td>
           <td><span class="erp-badge ${badgeClass}">${escapeHTML(a.status)}</span></td>
-          <td style="text-align:right; white-space:nowrap;">
-            <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); AlunosPage.editar(${idx})">Editar</button>
-            <button type="button" class="erp-btn sm danger" onclick="event.stopPropagation(); AlunosPage.excluir('${escapeHTML(a.id)}', '${nomeSeguro}')">Excluir</button>
-          </td>
         </tr>
       `;
     }).join('');
-
-    tbody.onclick = (e) => {
-      if (e.target.closest('button')) return;
-      const row = e.target.closest('tr[data-idx]');
-      if (!row) return;
-
-      const idx = Number(row.dataset.idx);
-      const aluno = alunosPagina[idx];
-      if (!aluno) return;
-
-      DrawerManager.abrir({
-        id: 'drawer-resumo-aluno',
-        arquivo: '../pages/drawers/drawer-aluno.html',
-        titulo: 'Resumo Rápido do Estudante',
-        tamanho: 'md',
-        dados: aluno,
-        onOpen: async (bodyEl, footerEl, dadosAluno) => {
-          if (typeof TableSkeleton !== 'undefined' && TableSkeleton.initStyles) {
-            TableSkeleton.initStyles();
-          }
-
-          const loadingEl = bodyEl.querySelector('[data-campo="loading"]');
-          const conteudoEl = bodyEl.querySelector('[data-campo="conteudo"]');
-          if (loadingEl) loadingEl.style.display = 'none';
-          if (conteudoEl) conteudoEl.style.display = 'block';
-
-
-          const setCampo = (campo, valor) => {
-            const el = bodyEl.querySelector(`[data-campo="${campo}"]`);
-            if (el) el.textContent = valor;
-          };
-
-          const nome = dadosAluno.nome || 'Estudante';
-          const mat = String(dadosAluno.matricula || '').trim();
-          const partes = nome.trim().split(/\s+/);
-          const iniciais = partes.length > 1
-            ? (partes[0][0] + partes.at(-1)[0]).toUpperCase()
-            : partes[0].slice(0, 2).toUpperCase();
-
-          setCampo('iniciais', iniciais);
-          setCampo('nome', nome);
-          setCampo('matricula', mat || '-');
-          setCampo('status', dadosAluno.status || 'Ativo');
-          setCampo('turma_completa', `${dadosAluno.serie || '-'} · ${dadosAluno.turma || '-'} (${dadosAluno.turno || '-'})`);
-          setCampo('filiacao', `${dadosAluno.filiacao1 || dadosAluno.filicaco1 || '-'}${dadosAluno.filiacao2 ? ' / ' + dadosAluno.filiacao2 : ''}`);
-          setCampo('whatsapp', dadosAluno.whatsapp || dadosAluno.telefone || 'Não cadastrado');
-
-          // Alerta NEE
-          const alertaNee = bodyEl.querySelector('[data-campo="alerta_nee"]');
-          if (alertaNee) {
-            const temNee = dadosAluno.nee && !['não', 'nao', 'nenhuma', '-'].includes(String(dadosAluno.nee).trim().toLowerCase());
-            alertaNee.style.display = temNee ? 'block' : 'none';
-            if (temNee) alertaNee.textContent = `⚠️ Atenção Pedagógica / NEE: ${dadosAluno.nee}`;
-          }
-
-          // Botão WhatsApp direto
-          const linkWhatsEl = bodyEl.querySelector('[data-campo="link_whatsapp"]');
-          let foneLimpo = String(dadosAluno.whatsapp || dadosAluno.telefone || '').replace(/\D/g, '');
-          if (foneLimpo.length === 10 || foneLimpo.length === 11) foneLimpo = '55' + foneLimpo;
-          if (linkWhatsEl && foneLimpo.length >= 12) {
-            const msg = encodeURIComponent(`Olá! Entramos em contato pela coordenação escolar referente ao(à) estudante ${nome}.`);
-            linkWhatsEl.href = `https://wa.me{foneLimpo}?text=${msg}`;
-            linkWhatsEl.style.display = 'inline-flex';
-          }
-
-          // Botão Ficha Completa
-          const linkFicha = footerEl.querySelector('[data-campo="link_ficha"]');
-          if (linkFicha) {
-            linkFicha.href = `#ficha-aluno?mat=${encodeURIComponent(mat)}`;
-            linkFicha.onclick = (ev) => {
-              ev.preventDefault();
-              DrawerManager.fechar();
-              AlunosPage.irParaFicha(idx);
-            };
-          }
-
-          // Busca silenciosa de Frequência e Ocorrências em paralelo
-          if (mat) {
-            const [resFreq, resOcorr] = await Promise.all([
-              erpApiGet({ recurso: 'frequencia', matricula: mat, itensPorPagina: 50 }, { silencioso: true }).catch(() => ({ data: [] })),
-              erpApiGet({ recurso: 'ocorrencias', busca: mat, itensPorPagina: 10 }, { silencioso: true }).catch(() => ({ data: [] }))
-            ]);
-
-            const freqs = (Array.isArray(resFreq.data) ? resFreq.data : (resFreq.itens || []))
-              .filter(f => String(f.matricula || '').trim().toLowerCase() === mat.toLowerCase());
-
-            let p = 0, f = 0, fj = 0, a = 0;
-            freqs.forEach(item => {
-              const st = String(item.status || '').toUpperCase();
-              if (st === 'PRESENTE') p++;
-              else if (st === 'FALTA') f++;
-              else if (st === 'FALTA_JUSTIFICADA') fj++;
-              else if (st === 'ATRASO') a++;
-            });
-
-            const totalAulas = p + f + fj + a;
-            const pct = totalAulas > 0 ? (((p + fj + a) / totalAulas) * 100).toFixed(1) : '100.0';
-            const pctEl = bodyEl.querySelector('[data-campo="freq_percentual"]');
-            if (pctEl) {
-              pctEl.textContent = `${pct}%`;
-              pctEl.style.color = Number(pct) < 75 ? '#dc2626' : (Number(pct) < 85 ? '#d97706' : '#16a34a');
-            }
-
-            setCampo('freq_presencas', p);
-            setCampo('freq_faltas', f);
-            setCampo('freq_justificadas', fj);
-            setCampo('freq_atrasos', a);
-
-            const ocorrs = (Array.isArray(resOcorr.data) ? resOcorr.data : (resOcorr.itens || []))
-              .filter(o => String(o.matricula || '').trim().toLowerCase() === mat.toLowerCase());
-
-            setCampo('total_ocorrencias', ocorrs.length);
-            const listaOcorrEl = bodyEl.querySelector('[data-campo="lista_ocorrencias"]');
-            if (listaOcorrEl) {
-              listaOcorrEl.style.opacity = '1';
-              listaOcorrEl.innerHTML = ocorrs.length
-                ? ocorrs.slice(0, 3).map(o => {
-                    const dt = String(o.data_ocorrencia || '').slice(0, 10).split('-').reverse().join('/') || '-';
-                    return `
-                      <div style="padding: 0.45rem 0; border-bottom: 1px solid var(--border-color, #e2e8f0);">
-                        <div style="display: flex; justify-content: space-between; font-weight: 600;">
-                          <span>${escapeHTML(o.tipo || 'Ocorrência')} (${escapeHTML(o.gravidade || '-')})</span>
-                          <span style="opacity: 0.7; font-weight: 400;">${dt}</span>
-                        </div>
-                        <div style="opacity: 0.85; margin-top: 0.15rem;">${escapeHTML(o.descricao || 'Sem descrição.')}</div>
-                      </div>
-                    `;
-                  }).join('')
-                : '<span style="opacity: 0.7;">Nenhuma ocorrência registrada para este estudante.</span>';
-            }
-          }
-        }
-      });
-
-    };
   }
 
+  function abrirDrawerResumo(aluno) {
+    if (typeof DrawerManager === 'undefined') return;
+    const idx = alunosPagina.indexOf(aluno);
 
+    DrawerManager.abrir({
+      id: 'drawer-resumo-aluno',
+      arquivo: '../pages/drawers/drawer-aluno.html',
+      titulo: 'Resumo Rápido do Estudante',
+      tamanho: 'md',
+      dados: aluno,
+      onOpen: async (bodyEl, footerEl, dadosAluno) => {
+        if (typeof TableSkeleton !== 'undefined' && TableSkeleton.initStyles) {
+          TableSkeleton.initStyles();
+        }
 
+        const loadingEl = bodyEl.querySelector('[data-campo="loading"]');
+        const conteudoEl = bodyEl.querySelector('[data-campo="conteudo"]');
+        if (loadingEl) loadingEl.style.display = 'none';
+        if (conteudoEl) conteudoEl.style.display = 'block';
+
+        const setCampo = (campo, valor) => {
+          const el = bodyEl.querySelector(`[data-campo="${campo}"]`);
+          if (el) el.textContent = valor;
+        };
+
+        const nome = dadosAluno.nome || 'Estudante';
+        const mat = String(dadosAluno.matricula || '').trim();
+        const partes = nome.trim().split(/\s+/);
+        const iniciais = partes.length > 1
+          ? (partes[0][0] + partes.at(-1)[0]).toUpperCase()
+          : partes[0].slice(0, 2).toUpperCase();
+
+        setCampo('iniciais', iniciais);
+        setCampo('nome', nome);
+        setCampo('matricula', mat || '-');
+        setCampo('status', dadosAluno.status || 'Ativo');
+        setCampo('turma_completa', `${dadosAluno.serie || '-'} · ${dadosAluno.turma || '-'} (${dadosAluno.turno || '-'})`);
+        setCampo('filiacao', `${dadosAluno.filiacao1 || dadosAluno.filicaco1 || '-'}${dadosAluno.filiacao2 ? ' / ' + dadosAluno.filiacao2 : ''}`);
+        setCampo('whatsapp', dadosAluno.whatsapp || dadosAluno.telefone || 'Não cadastrado');
+
+        const alertaNee = bodyEl.querySelector('[data-campo="alerta_nee"]');
+        if (alertaNee) {
+          const temNee = dadosAluno.nee && !['não', 'nao', 'nenhuma', '-'].includes(String(dadosAluno.nee).trim().toLowerCase());
+          alertaNee.style.display = temNee ? 'block' : 'none';
+          if (temNee) alertaNee.textContent = `⚠️ Atenção Pedagógica / NEE: ${dadosAluno.nee}`;
+        }
+
+        const linkWhatsEl = bodyEl.querySelector('[data-campo="link_whatsapp"]');
+        let foneLimpo = String(dadosAluno.whatsapp || dadosAluno.telefone || '').replace(/\D/g, '');
+        if (foneLimpo.length === 10 || foneLimpo.length === 11) foneLimpo = '55' + foneLimpo;
+        if (linkWhatsEl && foneLimpo.length >= 12) {
+          const msg = encodeURIComponent(`Olá! Entramos em contato pela coordenação escolar referente ao(à) estudante ${nome}.`);
+          linkWhatsEl.href = `https://wa.me{foneLimpo}?text=${msg}`;
+          linkWhatsEl.style.display = 'inline-flex';
+        }
+
+        const linkFicha = footerEl.querySelector('[data-campo="link_ficha"]');
+        if (linkFicha) {
+          linkFicha.href = `#ficha-aluno?mat=${encodeURIComponent(mat)}`;
+          linkFicha.onclick = (ev) => {
+            ev.preventDefault();
+            DrawerManager.fechar();
+            if (idx !== -1) AlunosPage.irParaFicha(idx);
+          };
+        }
+
+        if (mat) {
+          const [resFreq, resOcorr] = await Promise.all([
+            erpApiGet({ recurso: 'frequencia', matricula: mat, itensPorPagina: 50 }, { silencioso: true }).catch(() => ({ data: [] })),
+            erpApiGet({ recurso: 'ocorrencias', busca: mat, itensPorPagina: 10 }, { silencioso: true }).catch(() => ({ data: [] }))
+          ]);
+
+          const freqs = (Array.isArray(resFreq.data) ? resFreq.data : (resFreq.itens || []))
+            .filter(f => String(f.matricula || '').trim().toLowerCase() === mat.toLowerCase());
+
+          let p = 0, f = 0, fj = 0, a = 0;
+          freqs.forEach(item => {
+            const st = String(item.status || '').toUpperCase();
+            if (st === 'PRESENTE') p++;
+            else if (st === 'FALTA') f++;
+            else if (st === 'FALTA_JUSTIFICADA') fj++;
+            else if (st === 'ATRASO') a++;
+          });
+
+          const totalAulas = p + f + fj + a;
+          const pct = totalAulas > 0 ? (((p + fj + a) / totalAulas) * 100).toFixed(1) : '100.0';
+          const pctEl = bodyEl.querySelector('[data-campo="freq_percentual"]');
+          if (pctEl) {
+            pctEl.textContent = `${pct}%`;
+            pctEl.style.color = Number(pct) < 75 ? '#dc2626' : (Number(pct) < 85 ? '#d97706' : '#16a34a');
+          }
+
+          setCampo('freq_presencas', p);
+          setCampo('freq_faltas', f);
+          setCampo('freq_justificadas', fj);
+          setCampo('freq_atrasos', a);
+
+          const ocorrs = (Array.isArray(resOcorr.data) ? resOcorr.data : (resOcorr.itens || []))
+            .filter(o => String(o.matricula || '').trim().toLowerCase() === mat.toLowerCase());
+
+          setCampo('total_ocorrencias', ocorrs.length);
+          const listaOcorrEl = bodyEl.querySelector('[data-campo="lista_ocorrencias"]');
+          if (listaOcorrEl) {
+            listaOcorrEl.style.opacity = '1';
+            listaOcorrEl.innerHTML = ocorrs.length
+              ? ocorrs.slice(0, 3).map(o => {
+                  const dt = String(o.data_ocorrencia || '').slice(0, 10).split('-').reverse().join('/') || '-';
+                  return `
+                    <div style="padding: 0.45rem 0; border-bottom: 1px solid var(--border-color, #e2e8f0);">
+                      <div style="display: flex; justify-content: space-between; font-weight: 600;">
+                        <span>${escapeHTML(o.tipo || 'Ocorrência')} (${escapeHTML(o.gravidade || '-')})</span>
+                        <span style="opacity: 0.7; font-weight: 400;">${dt}</span>
+                      </div>
+                      <div style="opacity: 0.85; margin-top: 0.15rem;">${escapeHTML(o.descricao || 'Sem descrição.')}</div>
+                    </div>
+                  `;
+                }).join('')
+              : '<span style="opacity: 0.7;">Nenhuma ocorrência registrada para este estudante.</span>';
+          }
+        }
+      }
+    });
+  }
   function aplicarFiltros() {
+    carregamentoInicialFeito = true;
     paginaAtual = 1;
     carregarLista(true);
   }
 
   function limparFiltros() {
-    ['aluno-filtro-busca', 'aluno-filtro-turno', 'aluno-filtro-status'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.value = '';
-    });
+    carregamentoInicialFeito = true;
+    const buscaEl = document.getElementById('aluno-filtro-busca');
+    if (buscaEl) buscaEl.value = '';
+
+    const inputTb = document.querySelector('#toolbar-alunos .nexus-tb__input');
+    if (inputTb) inputTb.value = '';
+
+    if (filtrosAlunos) filtrosAlunos.limpar(false);
+
     paginaAtual = 1;
     carregarLista(true);
   }
@@ -364,9 +713,8 @@ window.AlunosPage = window.AlunosPage || (() => {
       totalRegistros,
       totalPaginas,
       listaAtual: alunosPagina,
-      busca: document.getElementById('aluno-filtro-busca')?.value || '',
-      turno: document.getElementById('aluno-filtro-turno')?.value || '',
-      status: document.getElementById('aluno-filtro-status')?.value || ''
+      busca: document.querySelector('#toolbar-alunos .nexus-tb__input')?.value || document.getElementById('aluno-filtro-busca')?.value || '',
+      filtros: filtrosAlunos?.obterValores() || {}
     };
 
     sessionStorage.setItem('erp_alunos_estado_lista', JSON.stringify(estadoLista));
@@ -397,6 +745,7 @@ window.AlunosPage = window.AlunosPage || (() => {
     if (!alunoAtualFicha) return;
     window.print();
   }
+
   async function abrirModal(aluno = null) {
     const turnoBruto = String(aluno?.turno || '').trim().toLowerCase();
     const mapaTurnos = { manhã: 'Manhã', manha: 'Manhã', tarde: 'Tarde', noite: 'Noite', integral: 'Integral' };
@@ -447,7 +796,6 @@ window.AlunosPage = window.AlunosPage || (() => {
     }
     await abrirModal(aluno);
   }
-
   async function executarSalvamento(dadosForm = null) {
     const inputId = document.getElementById('aluno-id');
     const id = dadosForm?.id ?? (inputId ? inputId.value : '');
@@ -554,7 +902,6 @@ window.AlunosPage = window.AlunosPage || (() => {
   }
 
   async function excluir(id, nome) {
-
     const confirmado = await ModalManager.confirmar({
       titulo: 'Excluir Estudante',
       mensagem: `Deseja realmente excluir o aluno "${nome}"?`,
@@ -562,7 +909,6 @@ window.AlunosPage = window.AlunosPage || (() => {
       perigo: true
     });
     if (!confirmado) return;
-
 
     if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Excluindo aluno...');
     try {
@@ -615,7 +961,6 @@ window.AlunosPage = window.AlunosPage || (() => {
           <td><span class="erp-skeleton-box" style="width: 65px; height: 15px;"></span></td>
           <td><span class="erp-skeleton-box" style="width: 115px; height: 15px;"></span></td>
           <td><span class="erp-skeleton-box" style="width: 60px; height: 22px; border-radius: 99px;"></span></td>
-          <td style="text-align:right;"><span class="erp-skeleton-box" style="width: 110px; height: 26px; border-radius: 6px;"></span></td>
         `;
       }
     }
@@ -637,6 +982,7 @@ window.AlunosPage = window.AlunosPage || (() => {
     editar,
     salvar,
     salvarAluno: salvar,
-    excluir
+    excluir,
+    selecionarAluno: definirAlunoSelecionado
   };
 })();

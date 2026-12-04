@@ -56,7 +56,7 @@ const PAGINAS_ERP = {
       }
     },
     arquivo: '../pages/alunos.html',
-    scripts: ['js/alunosPage.js', 'js/alunoDrawer.js'],
+    scripts: ['js/alunosPage.js'],
     init: () => window.AlunosPage?.init?.()
   },
 
