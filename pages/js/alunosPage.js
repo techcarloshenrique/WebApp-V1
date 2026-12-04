@@ -19,6 +19,8 @@ window.AlunosPage = window.AlunosPage || (() => {
 
   function init() {
     carregamentoInicialFeito = false;
+    window.AlunoDrawer?.init();
+
 
     const btnPrev = document.getElementById('aluno-btn-prev');
     const btnNext = document.getElementById('aluno-btn-next');
@@ -154,54 +156,174 @@ window.AlunosPage = window.AlunosPage || (() => {
       }
     }
   }
+
   function renderizarTabela() {
     const tbody = document.getElementById('aluno-tbody');
     if (!tbody) return;
 
     if (!alunosPagina.length) {
       tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; color:var(--erp-muted); padding:20px;">Nenhum aluno encontrado.</td></tr>';
-    } else {
-      tbody.innerHTML = alunosPagina.map((a, idx) => {
-        const badgeClass = String(a.status).toLowerCase() === 'ativo' ? 'ativo' : 'inativo';
-        const serieTurma = [a.serie, a.turma].filter(Boolean).join(' - ') || '-';
-        const nomeSeguro = String(a.nome || '').replace(/'/g, "\\'");
-
-        return `
-          <tr onclick="AlunosPage.irParaFicha(${idx})" style="cursor:pointer;" title="Clique para abrir a ficha completa">
-            <td><strong>${escapeHTML(a.matricula)}</strong></td>
-            <td>${escapeHTML(a.nome)}</td>
-            <td style="min-width: 100px;">${escapeHTML(serieTurma)}</td>
-            <td>${escapeHTML(a.turno || '-')}</td>
-            <td>${escapeHTML(a.telefone || a.email || '-')}</td>
-            <td><span class="erp-badge ${badgeClass}">${escapeHTML(a.status)}</span></td>
-            <td style="text-align:right; white-space:nowrap;">
-              <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); AlunosPage.editar(${idx})">Editar</button>
-              <button type="button" class="erp-btn sm danger" onclick="event.stopPropagation(); AlunosPage.excluir('${escapeHTML(a.id)}', '${nomeSeguro}')">Excluir</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+      return;
     }
 
-    const inicio = (paginaAtual - 1) * itensPorPagina;
-    const de = totalRegistros === 0 ? 0 : inicio + 1;
-    const ate = Math.min(inicio + alunosPagina.length, totalRegistros);
+    tbody.innerHTML = alunosPagina.map((a, idx) => {
+      const badgeClass = String(a.status).toLowerCase() === 'ativo' ? 'ativo' : 'inativo';
+      const serieTurma = [a.serie, a.turma].filter(Boolean).join(' - ') || '-';
+      const nomeSeguro = String(a.nome || '').replace(/'/g, "\\'");
 
-    const infoEl = document.getElementById('aluno-paginacao-info');
-    if (infoEl) infoEl.textContent = `Exibindo ${de}–${ate} de ${totalRegistros} registros`;
+      return `
+        <tr data-idx="${idx}" style="cursor:pointer;" title="Clique para pré-visualização rápida">
+          <td><strong>${escapeHTML(a.matricula)}</strong></td>
+          <td>${escapeHTML(a.nome)}</td>
+          <td style="min-width: 100px;">${escapeHTML(serieTurma)}</td>
+          <td>${escapeHTML(a.turno || '-')}</td>
+          <td>${escapeHTML(a.telefone || a.email || '-')}</td>
+          <td><span class="erp-badge ${badgeClass}">${escapeHTML(a.status)}</span></td>
+          <td style="text-align:right; white-space:nowrap;">
+            <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); AlunosPage.editar(${idx})">Editar</button>
+            <button type="button" class="erp-btn sm danger" onclick="event.stopPropagation(); AlunosPage.excluir('${escapeHTML(a.id)}', '${nomeSeguro}')">Excluir</button>
+          </td>
+        </tr>
+      `;
+    }).join('');
 
-    const pagEl = document.getElementById('aluno-pagina-atual');
-    if (pagEl) pagEl.textContent = `Página ${paginaAtual} de ${totalPaginas}`;
+    tbody.onclick = (e) => {
+      if (e.target.closest('button')) return;
+      const row = e.target.closest('tr[data-idx]');
+      if (!row) return;
 
-    ['aluno-btn-first', 'aluno-btn-prev'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.disabled = paginaAtual <= 1;
-    });
-    ['aluno-btn-next', 'aluno-btn-last'].forEach((id) => {
-      const el = document.getElementById(id);
-      if (el) el.disabled = paginaAtual >= totalPaginas;
-    });
+      const idx = Number(row.dataset.idx);
+      const aluno = alunosPagina[idx];
+      if (!aluno) return;
+
+      DrawerManager.abrir({
+        id: 'drawer-resumo-aluno',
+        arquivo: '../pages/drawers/drawer-aluno.html',
+        titulo: 'Resumo Rápido do Estudante',
+        tamanho: 'md',
+        dados: aluno,
+        onOpen: async (bodyEl, footerEl, dadosAluno) => {
+          if (typeof TableSkeleton !== 'undefined' && TableSkeleton.initStyles) {
+            TableSkeleton.initStyles();
+          }
+
+          const loadingEl = bodyEl.querySelector('[data-campo="loading"]');
+          const conteudoEl = bodyEl.querySelector('[data-campo="conteudo"]');
+          if (loadingEl) loadingEl.style.display = 'none';
+          if (conteudoEl) conteudoEl.style.display = 'block';
+
+
+          const setCampo = (campo, valor) => {
+            const el = bodyEl.querySelector(`[data-campo="${campo}"]`);
+            if (el) el.textContent = valor;
+          };
+
+          const nome = dadosAluno.nome || 'Estudante';
+          const mat = String(dadosAluno.matricula || '').trim();
+          const partes = nome.trim().split(/\s+/);
+          const iniciais = partes.length > 1
+            ? (partes[0][0] + partes.at(-1)[0]).toUpperCase()
+            : partes[0].slice(0, 2).toUpperCase();
+
+          setCampo('iniciais', iniciais);
+          setCampo('nome', nome);
+          setCampo('matricula', mat || '-');
+          setCampo('status', dadosAluno.status || 'Ativo');
+          setCampo('turma_completa', `${dadosAluno.serie || '-'} · ${dadosAluno.turma || '-'} (${dadosAluno.turno || '-'})`);
+          setCampo('filiacao', `${dadosAluno.filiacao1 || dadosAluno.filicaco1 || '-'}${dadosAluno.filiacao2 ? ' / ' + dadosAluno.filiacao2 : ''}`);
+          setCampo('whatsapp', dadosAluno.whatsapp || dadosAluno.telefone || 'Não cadastrado');
+
+          // Alerta NEE
+          const alertaNee = bodyEl.querySelector('[data-campo="alerta_nee"]');
+          if (alertaNee) {
+            const temNee = dadosAluno.nee && !['não', 'nao', 'nenhuma', '-'].includes(String(dadosAluno.nee).trim().toLowerCase());
+            alertaNee.style.display = temNee ? 'block' : 'none';
+            if (temNee) alertaNee.textContent = `⚠️ Atenção Pedagógica / NEE: ${dadosAluno.nee}`;
+          }
+
+          // Botão WhatsApp direto
+          const linkWhatsEl = bodyEl.querySelector('[data-campo="link_whatsapp"]');
+          let foneLimpo = String(dadosAluno.whatsapp || dadosAluno.telefone || '').replace(/\D/g, '');
+          if (foneLimpo.length === 10 || foneLimpo.length === 11) foneLimpo = '55' + foneLimpo;
+          if (linkWhatsEl && foneLimpo.length >= 12) {
+            const msg = encodeURIComponent(`Olá! Entramos em contato pela coordenação escolar referente ao(à) estudante ${nome}.`);
+            linkWhatsEl.href = `https://wa.me{foneLimpo}?text=${msg}`;
+            linkWhatsEl.style.display = 'inline-flex';
+          }
+
+          // Botão Ficha Completa
+          const linkFicha = footerEl.querySelector('[data-campo="link_ficha"]');
+          if (linkFicha) {
+            linkFicha.href = `#ficha-aluno?mat=${encodeURIComponent(mat)}`;
+            linkFicha.onclick = (ev) => {
+              ev.preventDefault();
+              DrawerManager.fechar();
+              AlunosPage.irParaFicha(idx);
+            };
+          }
+
+          // Busca silenciosa de Frequência e Ocorrências em paralelo
+          if (mat) {
+            const [resFreq, resOcorr] = await Promise.all([
+              erpApiGet({ recurso: 'frequencia', matricula: mat, itensPorPagina: 50 }, { silencioso: true }).catch(() => ({ data: [] })),
+              erpApiGet({ recurso: 'ocorrencias', busca: mat, itensPorPagina: 10 }, { silencioso: true }).catch(() => ({ data: [] }))
+            ]);
+
+            const freqs = (Array.isArray(resFreq.data) ? resFreq.data : (resFreq.itens || []))
+              .filter(f => String(f.matricula || '').trim().toLowerCase() === mat.toLowerCase());
+
+            let p = 0, f = 0, fj = 0, a = 0;
+            freqs.forEach(item => {
+              const st = String(item.status || '').toUpperCase();
+              if (st === 'PRESENTE') p++;
+              else if (st === 'FALTA') f++;
+              else if (st === 'FALTA_JUSTIFICADA') fj++;
+              else if (st === 'ATRASO') a++;
+            });
+
+            const totalAulas = p + f + fj + a;
+            const pct = totalAulas > 0 ? (((p + fj + a) / totalAulas) * 100).toFixed(1) : '100.0';
+            const pctEl = bodyEl.querySelector('[data-campo="freq_percentual"]');
+            if (pctEl) {
+              pctEl.textContent = `${pct}%`;
+              pctEl.style.color = Number(pct) < 75 ? '#dc2626' : (Number(pct) < 85 ? '#d97706' : '#16a34a');
+            }
+
+            setCampo('freq_presencas', p);
+            setCampo('freq_faltas', f);
+            setCampo('freq_justificadas', fj);
+            setCampo('freq_atrasos', a);
+
+            const ocorrs = (Array.isArray(resOcorr.data) ? resOcorr.data : (resOcorr.itens || []))
+              .filter(o => String(o.matricula || '').trim().toLowerCase() === mat.toLowerCase());
+
+            setCampo('total_ocorrencias', ocorrs.length);
+            const listaOcorrEl = bodyEl.querySelector('[data-campo="lista_ocorrencias"]');
+            if (listaOcorrEl) {
+              listaOcorrEl.style.opacity = '1';
+              listaOcorrEl.innerHTML = ocorrs.length
+                ? ocorrs.slice(0, 3).map(o => {
+                    const dt = String(o.data_ocorrencia || '').slice(0, 10).split('-').reverse().join('/') || '-';
+                    return `
+                      <div style="padding: 0.45rem 0; border-bottom: 1px solid var(--border-color, #e2e8f0);">
+                        <div style="display: flex; justify-content: space-between; font-weight: 600;">
+                          <span>${escapeHTML(o.tipo || 'Ocorrência')} (${escapeHTML(o.gravidade || '-')})</span>
+                          <span style="opacity: 0.7; font-weight: 400;">${dt}</span>
+                        </div>
+                        <div style="opacity: 0.85; margin-top: 0.15rem;">${escapeHTML(o.descricao || 'Sem descrição.')}</div>
+                      </div>
+                    `;
+                  }).join('')
+                : '<span style="opacity: 0.7;">Nenhuma ocorrência registrada para este estudante.</span>';
+            }
+          }
+        }
+      });
+
+    };
   }
+
+
 
   function aplicarFiltros() {
     paginaAtual = 1;
@@ -432,13 +554,15 @@ window.AlunosPage = window.AlunosPage || (() => {
   }
 
   async function excluir(id, nome) {
-    const ok = await ModalAlert.confirmar(
-      'Excluir Aluno',
-      `Deseja realmente excluir o aluno "${nome}"?`,
-      'Sim, excluir',
-      'Cancelar'
-    );
-    if (!ok) return;
+
+    const confirmado = await ModalManager.confirmar({
+      titulo: 'Excluir Estudante',
+      mensagem: `Deseja realmente excluir o aluno "${nome}"?`,
+      textoConfirmar: 'Sim, excluir',
+      perigo: true
+    });
+    if (!confirmado) return;
+
 
     if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Excluindo aluno...');
     try {

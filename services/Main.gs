@@ -138,7 +138,7 @@ function dispararWhatsAppMetaCloud(dadosOcorrencia, telefone, contexto = {}) {
 // ==================== GET ====================
 function doGet(e) {
 
-  const recurso = e?.parameter?.recurso || 'usuarios';
+    const recurso = e?.parameter?.recurso || 'usuarios';
 
     // 1. Rota PÚBLICA para validação de documentos (sem exigir token de login)
     if (recurso === 'validar_documento') {
@@ -149,16 +149,6 @@ function doGet(e) {
         return jsonResponse({ success: false, error: err.message });
       }
     }
-
-    // 2. Rota PÚBLICA para Portal do Responsável (Consulta Rápida Somente Leitura)
-    if (recurso === 'consulta_portal_responsavel') {
-      try {
-        return PortalResponsavelService.consultar(e?.parameter || {});
-      } catch (err) {
-        return jsonResponse({ success: false, error: err.message });
-      }
-    }
-
 
   const tokenRecebido = e?.parameter?.token || '';
   const usuarioToken = obterUsuarioAutenticado(e);
@@ -172,7 +162,6 @@ function doGet(e) {
           error: 'Acesso negado à lixeira do sistema.'
         });
       }
-      
 
       const resultado = LixeiraService.listar({
         pagina: e?.parameter?.pagina,
@@ -303,7 +292,7 @@ function doGet(e) {
       return jsonResponse({ success: true, ...AtendimentosService.listar(e.parameter) });
     }
 
-
+  
 
     return jsonResponse({ success: false, error: 'Recurso inválido.' });
   } catch (err) {
@@ -407,6 +396,32 @@ function doPost(e) {
 
       case 'lixeira_excluir_definitivo':
         return jsonResponse({ success: true, ...LixeiraService.excluirDefinitivo(body.id, usuarioToken.login, tokenRecebido) });
+
+      case 'expurgar_lixeira': {
+        if (!usuarioTemPermissao(usuarioToken, 'telas', 'lixeira') && !usuarioTemPermissao(usuarioToken, 'telas', 'logs')) {
+          LogsService.registrar(usuarioToken.login, 'EXPURGO_LIXEIRA', 'NEGADO', 'Sem permissão para expurgar lixeira', tokenRecebido);
+          return jsonResponse({
+            success: false,
+            accessDenied: true,
+            error: 'Acesso negado para executar expurgo.'
+          });
+        }
+
+        const dias = body?.dias_retencao || 30;
+        const resExpurgo = LixeiraService.limparLixeiraExpirada(dias);
+
+        if (resExpurgo.success) {
+          LogsService.registrar(
+            usuarioToken.login,
+            'EXPURGO_LIXEIRA',
+            'SUCESSO',
+            `Expurgo manual executado (${resExpurgo.removidos} removido(s), retenção ${dias}d)`,
+            tokenRecebido
+          );
+        }
+
+        return jsonResponse(resExpurgo);
+      }
 
 
       case 'criar_config_relatorio':

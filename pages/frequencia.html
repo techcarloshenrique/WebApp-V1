@@ -1,0 +1,281 @@
+<section class="erp-page-container" id="page-frequencia">
+  <!-- Cabeçalho -->
+  <div class="erp-page-header" style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 1rem; margin-bottom: 1.5rem;">
+    <div>
+      <h1 class="erp-page-title" style="margin: 0; font-size: 1.5rem; font-weight: 700;">Controle de Frequência</h1>
+      <p class="erp-page-subtitle" style="margin: 0.25rem 0 0; opacity: 0.75; font-size: 0.9rem;">
+        Lançamento de chamada diária, consulta de histórico e monitoramento de evasão (Busca Ativa).
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+      <button type="button" id="btn-freq-atualizar" class="erp-btn btn-secondary" title="Atualizar dados">
+        ↻ Atualizar
+      </button>
+      <button type="button" id="btn-freq-salvar-topo" class="erp-btn btn-primary" data-shortcut-save>
+        💾 Salvar Chamada (Ctrl+S)
+      </button>
+    </div>
+  </div>
+
+  <!-- Navegação por Abas -->
+  <div class="freq-tabs" style="display: flex; gap: 0.5rem; border-bottom: 1px solid var(--border-color, #e2e8f0); margin-bottom: 1.25rem; overflow-x: auto;">
+    <button type="button" class="freq-tab-btn active" data-tab="chamada" style="padding: 0.65rem 1.1rem; border: none; background: transparent; font-weight: 600; cursor: pointer; border-bottom: 2px solid var(--primary-color, #2563eb); color: var(--primary-color, #2563eb);">
+      📋 Lançar Chamada
+    </button>
+    <button type="button" class="freq-tab-btn" data-tab="historico" style="padding: 0.65rem 1.1rem; border: none; background: transparent; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; opacity: 0.75;">
+      🕒 Histórico de Registros
+    </button>
+    <button type="button" class="freq-tab-btn" data-tab="busca-ativa" style="padding: 0.65rem 1.1rem; border: none; background: transparent; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; opacity: 0.75;">
+      🚨 Busca Ativa <span id="badge-busca-ativa" style="background: #ef4444; color: #fff; font-size: 0.72rem; padding: 0.1rem 0.45rem; border-radius: 999px; margin-left: 0.35rem;">0</span>
+    </button>
+    <!-- Botão para adicionar dentro de <div class="freq-tabs"> -->
+    <button type="button" class="freq-tab-btn" data-tab="leitor" style="padding: 0.65rem 1.1rem; border: none; background: transparent; font-weight: 500; cursor: pointer; border-bottom: 2px solid transparent; opacity: 0.75;">
+      📷 Leitor QR / Matrícula
+    </button>
+
+  </div>
+
+  <!-- ================= ABA 1: LANÇAMENTO DE CHAMADA ================= -->
+  <div id="tab-freq-chamada" class="freq-tab-panel">
+    <!-- Filtros da Chamada -->
+    <div class="erp-card" style="padding: 1rem; margin-bottom: 1rem; border-radius: 10px; border: 1px solid var(--border-color, #e2e8f0); background: var(--card-bg, #ffffff);">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; align-items: end;">
+        <div>
+          <label for="freq-data" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem;">Data da Aula *</label>
+          <input type="date" id="freq-data" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+        </div>
+
+        <div>
+          <label for="freq-turno" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem;">Turno</label>
+          <select id="freq-turno" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+            <option value="">Todos os Turnos</option>
+            <option value="Manhã">Manhã</option>
+            <option value="Tarde">Tarde</option>
+            <option value="Noite">Noite</option>
+            <option value="Integral">Integral</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="freq-serie" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem;">Série / Ano</label>
+          <select id="freq-serie" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+            <option value="">Todas as Séries</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="freq-turma" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem;">Turma</label>
+          <select id="freq-turma" class="form-control" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+            <option value="">Todas as Turmas</option>
+          </select>
+        </div>
+
+        <div>
+          <label for="freq-disciplina" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem;">Disciplina / Período</label>
+          <input type="text" id="freq-disciplina" value="Geral" placeholder="Ex: Geral, Matemática..." style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+        </div>
+      </div>
+
+      <!-- Barra de Ações Rápidas e Resumo -->
+      <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; margin-top: 1rem; padding-top: 0.85rem; border-top: 1px solid var(--border-color, #e2e8f0);">
+        <div style="display: flex; gap: 0.5rem; flex-wrap: wrap; align-items: center;">
+          <input type="search" id="freq-busca-aluno" placeholder="Filtrar aluno na lista..." style="padding: 0.45rem 0.75rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1); min-width: 210px;">
+          <button type="button" id="btn-marcar-todos-presentes" class="erp-btn btn-sm btn-secondary" style="font-size: 0.82rem;">
+            ✅ Todos Presentes
+          </button>
+          <span id="freq-status-existente" style="font-size: 0.8rem; color: #059669; font-weight: 600; display: none;">
+            ● Chamada já registrada para esta data/disciplina (modo edição)
+          </span>
+        </div>
+
+        <div id="freq-resumo-contadores" style="display: flex; gap: 0.75rem; font-size: 0.82rem; font-weight: 600;">
+          <span style="color: #16a34a;">Presentes: <strong id="cnt-presente">0</strong></span>
+          <span style="color: #dc2626;">Faltas: <strong id="cnt-falta">0</strong></span>
+          <span style="color: #2563eb;">Justificadas: <strong id="cnt-justificada">0</strong></span>
+          <span style="color: #d97706;">Atrasos: <strong id="cnt-atraso">0</strong></span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Tabela de Chamada -->
+    <div class="erp-card" style="border-radius: 10px; border: 1px solid var(--border-color, #e2e8f0); background: var(--card-bg, #ffffff); overflow: hidden;">
+      <div style="overflow-x: auto;">
+        <table class="erp-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border-color, #e2e8f0); background: var(--table-header-bg, rgba(148,163,184,0.08)); font-size: 0.82rem;">
+              <th style="padding: 0.75rem 1rem;">Matrícula</th>
+              <th style="padding: 0.75rem 1rem;">Estudante</th>
+              <th style="padding: 0.75rem 1rem;">Turma / Turno</th>
+              <!-- Localize esta linha no <thead> da #tbody-freq-chamada e substitua: -->
+              <th style="padding: 0.75rem 1rem; width: 220px; min-width: 220px;">Situação</th>
+              <th style="padding: 0.75rem 1rem; min-width: 200px;">Observação / Justificativa</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-freq-chamada">
+            <tr>
+              <td colspan="5" style="padding: 2rem; text-align: center; opacity: 0.65;">Carregando lista de alunos ativos...</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div style="padding: 0.9rem 1rem; border-top: 1px solid var(--border-color, #e2e8f0); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+        <span id="freq-total-listados" style="font-size: 0.85rem; opacity: 0.75;">0 aluno(s) exibido(s)</span>
+        <button type="button" id="btn-freq-salvar-rodape" class="erp-btn btn-primary">
+          💾 Salvar Chamada
+        </button>
+      </div>
+    </div>
+  </div>
+  <!-- ================= ABA 2: HISTÓRICO DE REGISTROS ================= -->
+  <div id="tab-freq-historico" class="freq-tab-panel" style="display: none;">
+    <div class="erp-card" style="padding: 1rem; margin-bottom: 1rem; border-radius: 10px; border: 1px solid var(--border-color, #e2e8f0); background: var(--card-bg, #ffffff);">
+      <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 0.75rem; align-items: end;">
+        <div>
+          <label for="hist-freq-data" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem;">Data</label>
+          <input type="date" id="hist-freq-data" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+        </div>
+        <div>
+          <label for="hist-freq-status" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem;">Status</label>
+          <select id="hist-freq-status" style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+            <option value="">Todos</option>
+            <option value="PRESENTE">Presente</option>
+            <option value="FALTA">Falta</option>
+            <option value="FALTA_JUSTIFICADA">Falta Justificada</option>
+            <option value="ATRASO">Atraso</option>
+          </select>
+        </div>
+        <div>
+          <label for="hist-freq-busca" style="display: block; font-size: 0.8rem; font-weight: 600; margin-bottom: 0.3rem;">Aluno / Matrícula / Turma</label>
+          <input type="search" id="hist-freq-busca" placeholder="Buscar no histórico..." style="width: 100%; padding: 0.5rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+        </div>
+        <div style="display: flex; gap: 0.5rem;">
+          <button type="button" id="btn-hist-freq-filtrar" class="btn btn-primary" style="flex: 1;">🔍 Filtrar</button>
+          <button type="button" id="btn-hist-freq-limpar" class="btn btn-secondary">Limpar</button>
+        </div>
+      </div>
+    </div>
+
+    <div class="erp-card" style="border-radius: 10px; border: 1px solid var(--border-color, #e2e8f0); background: var(--card-bg, #ffffff); overflow: hidden;">
+      <div style="overflow-x: auto;">
+        <table class="erp-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border-color, #e2e8f0); background: var(--table-header-bg, rgba(148,163,184,0.08)); font-size: 0.82rem;">
+              <th style="padding: 0.75rem 1rem;">Data</th>
+              <th style="padding: 0.75rem 1rem;">Estudante</th>
+              <th style="padding: 0.75rem 1rem;">Série / Turma</th>
+              <th style="padding: 0.75rem 1rem;">Disciplina</th>
+              <th style="padding: 0.75rem 1rem;">Status</th>
+              <th style="padding: 0.75rem 1rem;">Justificativa</th>
+              <th style="padding: 0.75rem 1rem;">Lançado por</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-freq-historico"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= ABA 3: BUSCA ATIVA ================= -->
+  <div id="tab-freq-busca-ativa" class="freq-tab-panel" style="display: none;">
+    <div class="erp-card" style="padding: 1rem; margin-bottom: 1rem; border-radius: 10px; border: 1px solid var(--border-color, #e2e8f0); background: var(--card-bg, #ffffff); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem;">
+      <div style="display: flex; align-items: center; gap: 0.6rem;">
+        <label for="busca-ativa-min" style="font-size: 0.85rem; font-weight: 600;">Alerta a partir de:</label>
+        <input type="number" id="busca-ativa-min" value="3" min="1" max="50" style="width: 75px; padding: 0.4rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+        <span style="font-size: 0.85rem;">faltas não justificadas</span>
+      </div>
+      <button type="button" id="btn-recarregar-busca-ativa" class="btn btn-secondary btn-sm">↻ Recalcular Alertas</button>
+    </div>
+
+    <div class="erp-card" style="border-radius: 10px; border: 1px solid var(--border-color, #e2e8f0); background: var(--card-bg, #ffffff); overflow: hidden;">
+      <div style="overflow-x: auto;">
+        <table class="erp-table" style="width: 100%; border-collapse: collapse; text-align: left;">
+          <thead>
+            <tr style="border-bottom: 1px solid var(--border-color, #e2e8f0); background: var(--table-header-bg, rgba(148,163,184,0.08)); font-size: 0.82rem;">
+              <th style="padding: 0.75rem 1rem;">Matrícula</th>
+              <th style="padding: 0.75rem 1rem;">Estudante</th>
+              <th style="padding: 0.75rem 1rem;">Série / Turma / Turno</th>
+              <th style="padding: 0.75rem 1rem;">Faltas Acumuladas</th>
+              <th style="padding: 0.75rem 1rem;">Última Falta</th>
+              <th style="padding: 0.75rem 1rem;">Ações</th>
+            </tr>
+          </thead>
+          <tbody id="tbody-freq-busca-ativa"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+  <!-- ================= ABA 4: LEITOR QR CODE / MATRÍCULA ================= -->
+<div id="tab-freq-leitor" class="freq-tab-panel" style="display: none;">
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 1rem;">
+    
+    <!-- Painel Esquerdo: Captura -->
+    <div class="erp-card" style="padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border-color, #e2e8f0); background: var(--card-bg, #ffffff);">
+      <h3 style="margin: 0 0 0.35rem; font-size: 1.05rem; font-weight: 700;">Registro Rápido de Entrada</h3>
+      <p style="margin: 0 0 1rem; font-size: 0.84rem; opacity: 0.75;">
+        Aponte o QR Code da carteirinha para a câmera ou digite/bipe a matrícula abaixo.
+      </p>
+
+      <!-- Configuração rápida -->
+      <div style="display: flex; gap: 0.75rem; margin-bottom: 1rem; flex-wrap: wrap;">
+        <div style="flex: 1; min-width: 140px;">
+          <label for="leitor-freq-data" style="display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 0.25rem;">Data do Registro</label>
+          <input type="date" id="leitor-freq-data" style="width: 100%; padding: 0.45rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+        </div>
+        <div style="flex: 1; min-width: 140px;">
+          <label for="leitor-freq-status" style="display: block; font-size: 0.78rem; font-weight: 600; margin-bottom: 0.25rem;">Situação Padrão</label>
+          <select id="leitor-freq-status" style="width: 100%; padding: 0.45rem; border-radius: 6px; border: 1px solid var(--border-color, #cbd5e1);">
+            <option value="PRESENTE">✅ Presente (Entrada normal)</option>
+            <option value="ATRASO">⏰ Atraso (Após horário)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Campo de Matrícula / Leitor USB -->
+      <form id="form-leitor-matricula" style="display: flex; gap: 0.5rem; margin-bottom: 1rem;">
+        <input type="text" id="input-leitor-matricula" placeholder="Digite ou bipe a matrícula..." autocomplete="off"
+          style="flex: 1; padding: 0.65rem 0.85rem; border-radius: 8px; border: 2px solid var(--primary-color, #2563eb); font-size: 1rem; font-family: monospace;">
+        <button type="submit" class="btn btn-primary" style="width: auto; padding: 0 1.1rem;">
+          Registrar
+        </button>
+      </form>
+
+      <!-- Área da Câmera QR Code -->
+      <div style="border-top: 1px solid var(--border-color, #e2e8f0); padding-top: 1rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.65rem;">
+          <span style="font-size: 0.82rem; font-weight: 600;">📷 Câmera QR Code</span>
+          <button type="button" id="btn-toggle-camera-qr" class="btn btn-sm btn-secondary" style="width: auto;">
+            Ativar Câmera
+          </button>
+        </div>
+
+        <div id="container-camera-qr" style="display: none; position: relative; border-radius: 10px; overflow: hidden; background: #0f172a; min-height: 240px;">
+          <video id="video-qr-frequencia" playsinline muted style="width: 100%; max-height: 280px; object-fit: cover; display: block;"></video>
+          <div style="position: absolute; inset: 20%; border: 2px dashed rgba(255,255,255,0.75); border-radius: 12px; pointer-events: none;"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Painel Direito: Feedback e Histórico da Sessão -->
+    <div class="erp-card" style="padding: 1.25rem; border-radius: 10px; border: 1px solid var(--border-color, #e2e8f0); background: var(--card-bg, #ffffff); display: flex; flex-direction: column;">
+      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.85rem;">
+        <h3 style="margin: 0; font-size: 1.05rem; font-weight: 700;">Últimas Leituras</h3>
+        <span id="contador-leituras-sessao" style="font-size: 0.8rem; font-weight: 700; padding: 0.2rem 0.6rem; border-radius: 99px; background: rgba(22,163,74,0.14); color: #16a34a;">
+          0 registrado(s)
+        </span>
+      </div>
+
+      <!-- Card de Destaque do Último Aluno Lido -->
+      <div id="feedback-ultima-leitura" style="padding: 1rem; border-radius: 8px; border: 1px dashed var(--border-color, #cbd5e1); text-align: center; opacity: 0.7; margin-bottom: 1rem;">
+        Aguardando primeira leitura de matrícula ou QR Code...
+      </div>
+
+      <!-- Lista Cronológica -->
+      <div id="lista-leituras-recentes" style="flex: 1; overflow-y: auto; max-height: 280px; display: flex; flex-direction: column; gap: 0.45rem;"></div>
+    </div>
+
+  </div>
+</div>
+
+</section>

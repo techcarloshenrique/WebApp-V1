@@ -56,8 +56,26 @@ const PAGINAS_ERP = {
       }
     },
     arquivo: '../pages/alunos.html',
-    scripts: ['js/alunosPage.js'],
+    scripts: ['js/alunosPage.js', 'js/alunoDrawer.js'],
     init: () => window.AlunosPage?.init?.()
+  },
+
+  frequencia: {
+    titulo: 'Controle de Frequência',
+    nomeCurto: 'Frequências',
+    desc: 'Lançamento de chamada diária, histórico e alertas de busca ativa',
+    icone: 'calendar-check',
+    keywords: ['frequencia', 'chamada', 'falta', 'presenca', 'busca ativa'],
+    perfis: ['admin', 'editor'],
+    acaoAluno: {
+      ordem: 1,
+      titulo: 'Abrir Ficha Completa',
+      desc: 'Visualizar prontuário, dados cadastrais e histórico',
+      atalho: 'Enter'
+    },
+    arquivo: '../pages/frequencia.html',
+    scripts: ['js/frequenciaPage.js'],
+    init: () => window.FrequenciaPage?.init()
   },
 
   ocorrencias: {
