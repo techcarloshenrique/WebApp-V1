@@ -77,3 +77,38 @@ Além de navegar para telas (#alunos, #ocorrencias), adicione comandos que execu
 4. Operação Escolar e Relatórios
 
 • Emissão em Lote (Batch PDF) com ImpressaoManager: Permitir selecionar múltiplos alunos (ou uma turma inteira) para gerar Declarações de Escolaridade ou Boletins em um único documento A4 multipágina, gerando um código NX-... individual no rodapé de cada página para validação no portal público.
+
+
+
+6. Centro de Notificações e Pendências do Dia (Sino no Header)
+
+• Alertas proativos no topo do painel.html: Um ícone de sino com contador consolidando automaticamente pendências operacionais do dia (ex: "3 turmas do turno Manhã ainda sem chamada hoje", "2 alunos entraram em alerta de Busca Ativa", "1 ocorrência grave aguardando retorno"), levando direto para a tela correspondente ao clicar.
+
+
+7. Experiência Mobile / Tablet em Sala de Aula
+
+• Modo Cartões (Cards Responsivos) em telas pequenas: Em celulares ou tablets usados pelos professores em sala, transformar automaticamente as linhas da tabela de chamada em cartões verticais com botões grandes otimizados para o polegar e barra fixa de Salvar Chamada na base da tela.
+
+
+modalmanager
+
+
+Exemplos de Uso nas Páginas
+
+• Confirmação de Exclusão (perigo):javascript
+const ok = await ModalManager.confirmar({
+  titulo: 'Mover para a Lixeira?',
+  mensagem: 'O registro ficará em quarentena por 30 dias antes do expurgo definitivo.',
+  variante: 'perigo',
+  textoConfirmar: 'Sim, excluir'
+});
+Use o código com cuidado.
+• Exclusão com Motivo Obrigatório (prompt para LixeiraService):javascript
+const motivo = await ModalManager.prompt({
+  titulo: 'Excluir Ocorrência',
+  mensagem: 'Informe o motivo da exclusão para registro na auditoria:',
+  variante: 'aviso',
+  placeholder: 'Ex: Registro duplicado...',
+  obrigatorio: true
+});
+if (motivo === null) return;
