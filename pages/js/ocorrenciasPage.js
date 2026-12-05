@@ -1,4 +1,7 @@
 const OcorrenciasPage = (() => {
+  const STORAGE_KEY_ESTADO = 'erp_ocorrencias_estado_lista';
+  const STORAGE_KEY_PRINT_LISTA = 'erp_print_ocorrencias_lista';
+
   let ocorrenciasPagina = [];
   let resultadosBuscaAlunos = [];
   let alunosSelecionados = [];
@@ -8,7 +11,60 @@ const OcorrenciasPage = (() => {
   let totalPaginas = 1;
   let cachePaginas = {};
   let salvandoEmAndamento = false;
-  let carregamentoInicialFeito = false;
+  let termoBuscaAtual = '';
+  let ordenacao = { campo: null, direcao: 'none' };
+
+  let toolbarMgr = null;
+  let filterBarMgr = null;
+  let columnMgr = null;
+  let contextMenuMgr = null;
+
+  const COLUNAS_CONFIG = [
+    {
+      id: 'data_ocorrencia',
+      titulo: 'Data',
+      campo: 'data_ocorrencia',
+      fixa: true,
+      skeleton: 'short',
+      extratorTexto: (o) => formatarDataBR(o.data_ocorrencia)
+    },
+    {
+      id: 'aluno_nome',
+      titulo: 'Aluno Principal',
+      campo: 'aluno_nome',
+      fixa: true,
+      skeleton: 'text',
+      exportValue: (o) => `${o.aluno_nome || '-'} (Mat: ${o.matricula || '-'})`
+    },
+    {
+      id: 'envolvidos',
+      titulo: 'Envolvidos',
+      campo: 'envolvidos',
+      skeleton: 'text',
+      extratorTexto: (o) => String(o.envolvidos || '').trim() || 'Nenhum'
+    },
+    { id: 'serie', titulo: 'Série', campo: 'serie', skeleton: 'short' },
+    { id: 'turma', titulo: 'Turma', campo: 'turma', skeleton: 'short' },
+    { id: 'turno', titulo: 'Turno', campo: 'turno', skeleton: 'short' },
+    { id: 'tipo', titulo: 'Tipo', campo: 'tipo', skeleton: 'short' },
+    { id: 'gravidade', titulo: 'Gravidade', campo: 'gravidade', skeleton: 'badge' },
+    {
+      id: 'status',
+      titulo: 'Status',
+      campo: 'status',
+      fixa: true,
+      skeleton: 'badge',
+      extratorTexto: (o) => formatarLabelStatus(o.status)
+    },
+    {
+      id: 'acoes',
+      titulo: 'Ações',
+      campo: 'acoes',
+      fixa: true,
+      skeleton: 'actions',
+      naoExportar: true
+    }
+  ];
 
   function escapeHTML(str) {
     return String(str ?? '')
@@ -19,21 +75,50 @@ const OcorrenciasPage = (() => {
       .replace(/'/g, '&#39;');
   }
 
+  function formatarDataBR(dataISO) {
+    if (!dataISO) return '-';
+    const partes = String(dataISO).split('T').at(0).split('-');
+    if (partes.length === 3) return `${partes.at(2)}/${partes.at(1)}/${partes.at(0)}`;
+    return dataISO;
+  }
+
+  function formatarLabelStatus(status) {
+    const s = String(status || '').toLowerCase();
+    const labels = {
+      aberta: 'Aberta',
+      em_acompanhamento: 'Em Acompanhamento',
+      resolvida: 'Resolvida'
+    };
+    return labels[s] || status || '-';
+  }
+
+  function obterColunasVisiveis() {
+    if (columnMgr && typeof columnMgr.getColunasAtivas === 'function') {
+      const idsAtivos = columnMgr.getColunasAtivas();
+      return COLUNAS_CONFIG.filter((c) => idsAtivos.includes(c.id));
+    }
+    return COLUNAS_CONFIG;
+  }
+
   async function init() {
-    paginaAtual = 1;
     cachePaginas = {};
     const select = document.getElementById('ocorrencia-itens-pagina');
     if (select) itensPorPagina = Number(select.value || 10);
 
+    const btnFirst = document.getElementById('ocorrencia-btn-first');
     const btnPrev = document.getElementById('ocorrencia-btn-prev');
     const btnNext = document.getElementById('ocorrencia-btn-next');
     const btnLast = document.getElementById('ocorrencia-btn-last');
 
+    if (btnFirst) btnFirst.onclick = () => mudarPagina(1);
     if (btnPrev) btnPrev.onclick = () => mudarPagina(paginaAtual - 1);
     if (btnNext) btnNext.onclick = () => mudarPagina(paginaAtual + 1);
     if (btnLast) btnLast.onclick = () => mudarPagina(totalPaginas);
 
-    carregarLista(true);
+    inicializarGerenciadoresModulares();
+    registrarAtalhosTeclado();
+    vincularEventosOrdenacao();
+    restaurarEstadoSessao();
 
     const alunoPreSelecionadoRaw = sessionStorage.getItem('erp_nova_ocorrencia_aluno');
     if (alunoPreSelecionadoRaw) {
@@ -42,18 +127,563 @@ const OcorrenciasPage = (() => {
         const aluno = JSON.parse(alunoPreSelecionadoRaw);
         await abrirModal();
         if (aluno && aluno.nome) {
-          alunosSelecionados = [{
-            matricula: aluno.matricula || '',
-            nome: aluno.nome || '',
-            serie: aluno.serie || '',
-            turma: aluno.turma || '',
-            turno: aluno.turno || ''
-          }];
-          renderizarChipsAlunos();
+          definirAlunoPrincipal(aluno);
         }
       } catch (e) {
-        // Ignora erro caso o JSON esteja inválido
+        // Ignora erro de JSON inválido
       }
+    }
+  }
+
+  function inicializarGerenciadoresModulares() {
+    const elToolbar = document.getElementById('ocorrencia-toolbar-container');
+    const elFilterBar = document.getElementById('ocorrencia-filterbar-container');
+
+    if (typeof TableColumnManager !== 'undefined') {
+      columnMgr = new TableColumnManager({
+        id: 'ocorrencias',
+        colunas: COLUNAS_CONFIG,
+        onChange: () => renderizarTabela()
+      });
+    }
+
+    if (elFilterBar && typeof FilterBarManager !== 'undefined') {
+      filterBarMgr = new FilterBarManager({
+        id: 'ocorrencias',
+        container: '#ocorrencia-filterbar-container',
+        abertoInicial: false,
+        persistir: true,
+        campos: [
+          {
+            id: 'turno',
+            label: 'Turno',
+            tipo: 'select',
+            opcoes: [
+              { value: 'Manhã', label: 'Manhã' },
+              { value: 'Tarde', label: 'Tarde' },
+              { value: 'Noite', label: 'Noite' },
+              { value: 'Integral', label: 'Integral' }
+            ]
+          },
+          {
+            id: 'tipo',
+            label: 'Tipo',
+            tipo: 'select',
+            opcoes: [
+              { value: 'Disciplinar', label: 'Disciplinar' },
+              { value: 'Pedagógica', label: 'Pedagógica' },
+              { value: 'Elogio / Mérito', label: 'Elogio / Mérito' },
+              { value: 'Atraso / Saída', label: 'Atraso / Saída' }
+            ]
+          },
+          {
+            id: 'gravidade',
+            label: 'Gravidade',
+            tipo: 'select',
+            opcoes: [
+              { value: 'Leve', label: 'Leve' },
+              { value: 'Média', label: 'Média' },
+              { value: 'Grave', label: 'Grave' },
+              { value: 'Positiva', label: 'Positiva' }
+            ]
+          },
+          {
+            id: 'status',
+            label: 'Status',
+            tipo: 'select',
+            opcoes: [
+              { value: 'aberta', label: 'Aberta' },
+              { value: 'em_acompanhamento', label: 'Em Acompanhamento' },
+              { value: 'resolvida', label: 'Resolvida' }
+            ]
+          }
+        ],
+        onApply: () => {
+          atualizarBadgeFiltros();
+          paginaAtual = 1;
+          carregarLista(true);
+        },
+        onClear: () => {
+          atualizarBadgeFiltros();
+        }
+      });
+    }
+
+    if (elToolbar && typeof ToolbarManager !== 'undefined') {
+      const botoesToolbar = [
+        {
+          id: 'btn-occ-nova',
+          label: 'Nova Ocorrência',
+          icone: 'plus',
+          variante: 'primary',
+          perfis: ['ADMIN', 'COORDENACAO', 'SECRETARIA', 'PROFESSOR'],
+          onClick: () => abrirModal()
+        },
+        {
+          id: 'btn-occ-filtrar',
+          action: 'filtrar',
+          label: 'Filtros',
+          icone: 'filter',
+          onClick: () => filterBarMgr?.toggle()
+        },
+        {
+          id: 'btn-occ-atualizar',
+          label: 'Atualizar',
+          icone: 'refresh',
+          onClick: () => carregarLista(true, true)
+        }
+      ];
+
+      if (columnMgr && typeof columnMgr.renderBotao === 'function') {
+        botoesToolbar.push({
+          id: 'btn-occ-colunas',
+          elementoCustomizado: columnMgr.renderBotao()
+        });
+      }
+
+      botoesToolbar.push(
+        {
+          id: 'btn-occ-csv',
+          label: 'Exportar CSV',
+          icone: 'download',
+          somenteIcone: true,
+          onClick: () => exportarCSV()
+        },
+        {
+          id: 'btn-occ-imprimir',
+          label: 'Imprimir Listagem',
+          icone: 'printer',
+          somenteIcone: true,
+          onClick: () => imprimirListagemCompleta()
+        }
+      );
+
+      toolbarMgr = new ToolbarManager({
+        container: '#ocorrencia-toolbar-container',
+        modo: 'bloco',
+        buscaPlaceholder: 'Buscar por aluno, matrícula ou envolvidos...',
+        valorBuscaInicial: termoBuscaAtual,
+        onSearch: (termo) => {
+          termoBuscaAtual = termo.trim();
+          paginaAtual = 1;
+          carregarLista(true);
+        },
+        botoes: botoesToolbar
+      });
+    }
+
+    if (typeof ContextMenuManager !== 'undefined') {
+      contextMenuMgr = new ContextMenuManager({
+        seletorAlvo: '#ocorrencia-tbody',
+        seletorItem: 'tr[data-idx]',
+        itens: [
+          {
+            label: 'Imprimir Termo Individual',
+            icone: 'printer',
+            onClick: (tr) => imprimirTermo(Number(tr.dataset.idx))
+          },
+          {
+            label: 'Editar Ocorrência',
+            icone: 'edit',
+            perfis: ['ADMIN', 'COORDENACAO', 'SECRETARIA', 'PROFESSOR'],
+            onClick: (tr) => {
+              const item = ocorrenciasPagina[Number(tr.dataset.idx)];
+              if (item) editar(item.id);
+            }
+          },
+          '|',
+          {
+            label: 'Excluir Ocorrência',
+            icone: 'trash',
+            variante: 'perigo',
+            perfis: ['ADMIN', 'COORDENACAO'],
+            onClick: (tr) => {
+              const item = ocorrenciasPagina[Number(tr.dataset.idx)];
+              if (item) excluir(item.id, item.aluno_nome || '');
+            }
+          }
+        ]
+      });
+    }
+
+    atualizarBadgeFiltros();
+  }
+
+  function atualizarBadgeFiltros() {
+    if (!toolbarMgr || !filterBarMgr) return;
+    const qtd = typeof filterBarMgr.contarAtivos === 'function' ? filterBarMgr.contarAtivos() : 0;
+    if (typeof toolbarMgr.atualizarBadge === 'function') {
+      toolbarMgr.atualizarBadge('filtrar', qtd);
+    }
+  }
+
+  function registrarAtalhosTeclado() {
+    if (typeof KeyboardShortcutsManager === 'undefined') return;
+    KeyboardShortcutsManager.registrar([
+      { teclas: 'Alt + N', descricao: 'Nova ocorrência', acao: () => abrirModal() },
+      { teclas: 'Alt + F', descricao: 'Abrir/fechar filtros', acao: () => filterBarMgr?.toggle() },
+      { teclas: 'Alt + R', descricao: 'Atualizar lista', acao: () => carregarLista(true, true) }
+    ]);
+  }
+
+  function obterFiltrosAtivos() {
+    if (filterBarMgr && typeof filterBarMgr.getValores === 'function') {
+      const vals = filterBarMgr.getValores();
+      return {
+        busca: termoBuscaAtual,
+        turno: (vals.turno || '').trim(),
+        tipo: (vals.tipo || '').trim(),
+        gravidade: (vals.gravidade || '').trim(),
+        status: (vals.status || '').trim()
+      };
+    }
+    return {
+      busca: (document.getElementById('ocorrencia-filtro-busca')?.value || termoBuscaAtual || '').trim(),
+      turno: (document.getElementById('ocorrencia-filtro-turno')?.value || '').trim(),
+      tipo: (document.getElementById('ocorrencia-filtro-tipo')?.value || '').trim(),
+      gravidade: (document.getElementById('ocorrencia-filtro-gravidade')?.value || '').trim(),
+      status: (document.getElementById('ocorrencia-filtro-status')?.value || '').trim()
+    };
+  }
+
+  async function carregarLista(forcar = false, isManual = false) {
+    if (forcar) cachePaginas = {};
+    const tbody = document.getElementById('ocorrencia-tbody');
+    if (!tbody) return;
+
+    if (!forcar && cachePaginas[paginaAtual]) {
+      const emCache = cachePaginas[paginaAtual];
+      ocorrenciasPagina = emCache.data;
+      totalRegistros = emCache.total;
+      totalPaginas = emCache.totalPaginas;
+      renderizarTabela();
+      return;
+    }
+
+    if (isManual && typeof ButtonManager !== 'undefined') {
+      ButtonManager.loading('btn-occ-atualizar', 'Atualizando...');
+    }
+
+    if (typeof TableSkeleton !== 'undefined') {
+      const mapaSkeleton = obterColunasVisiveis().map((c) => c.skeleton || 'text');
+      TableSkeleton.render('ocorrencia-tbody', itensPorPagina || 10, mapaSkeleton);
+    }
+
+    const filtros = obterFiltrosAtivos();
+
+    try {
+      const res = await erpApiGet({
+        recurso: 'ocorrencias',
+        pagina: paginaAtual,
+        itensPorPagina,
+        ...filtros
+      });
+
+      if (!res.success) {
+        if (!res.authError && !res.accessDenied) {
+          if (typeof Toast !== 'undefined') Toast.erro('Erro ao Listar', res.error || 'Falha ao carregar ocorrências.');
+          else await ModalAlert.erro('Erro ao Listar', res.error || 'Falha ao carregar ocorrências.');
+        }
+        if (isManual && typeof ButtonManager !== 'undefined') {
+          ButtonManager.feedback('btn-occ-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
+        }
+        return;
+      }
+
+      ocorrenciasPagina = res.data || [];
+      totalRegistros = res.total ?? ocorrenciasPagina.length;
+      paginaAtual = res.paginaAtual || 1;
+      totalPaginas = res.totalPaginas || 1;
+
+      cachePaginas[paginaAtual] = { data: ocorrenciasPagina, total: totalRegistros, totalPaginas };
+      salvarEstadoSessao();
+      renderizarTabela();
+
+      if (typeof ButtonManager !== 'undefined') {
+        ButtonManager.reset('btn-occ-atualizar');
+      }
+    } catch (err) {
+      if (typeof Toast !== 'undefined') Toast.erro('Erro de Conexão', err.message || 'Não foi possível buscar as ocorrências.');
+      else await ModalAlert.erro('Erro de Conexão', err.message || 'Não foi possível buscar as ocorrências.');
+
+      if (isManual && typeof ButtonManager !== 'undefined') {
+        ButtonManager.feedback('btn-occ-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
+      }
+    }
+  }
+
+  function aplicarOrdenacaoLista(lista) {
+    const { campo, direcao } = ordenacao;
+    if (!campo || direcao === 'none') return [...lista];
+
+    return [...lista].sort((a, b) => {
+      const valA = String(a[campo] ?? '');
+      const valB = String(b[campo] ?? '');
+      const comp = valA.localeCompare(valB, 'pt-BR', { numeric: true });
+      return direcao === 'asc' ? comp : -comp;
+    });
+  }
+
+  function vincularEventosOrdenacao() {
+    const tbody = document.getElementById('ocorrencia-tbody');
+    const tabela = tbody?.closest('table');
+    const thead = tabela?.querySelector('thead');
+    if (!thead) return;
+
+    thead.addEventListener('click', (e) => {
+      const th = e.target.closest('th[data-campo]');
+      if (!th) return;
+      const campo = th.dataset.campo;
+      if (!campo || campo === 'acoes') return;
+
+      if (ordenacao.campo !== campo) {
+        ordenacao = { campo, direcao: 'asc' };
+      } else if (ordenacao.direcao === 'asc') {
+        ordenacao = { campo, direcao: 'desc' };
+      } else {
+        ordenacao = { campo: null, direcao: 'none' };
+      }
+
+      renderizarTabela();
+    });
+  }
+
+  function renderizarBadgeGravidade(gravidade) {
+    const g = String(gravidade || '').toLowerCase();
+    let bg = 'rgba(100,116,139,0.16)';
+    let color = '#64748b';
+
+    if (g === 'leve') {
+      bg = 'rgba(245,158,11,0.16)';
+      color = '#d97706';
+    } else if (g === 'média' || g === 'media') {
+      bg = 'rgba(249,115,22,0.16)';
+      color = '#ea580c';
+    } else if (g === 'grave') {
+      bg = 'rgba(239,68,68,0.16)';
+      color = '#dc2626';
+    } else if (g === 'positiva') {
+      bg = 'rgba(16,185,129,0.16)';
+      color = '#059669';
+    }
+
+    return `<span class="erp-badge" style="background:${bg}; color:${color};">${escapeHTML(gravidade || '-')}</span>`;
+  }
+
+  function renderizarBadgeStatus(status) {
+    const s = String(status || '').toLowerCase();
+    const classe = s === 'resolvida' ? 'ativo' : 'inativo';
+    return `<span class="erp-badge ${classe}">${escapeHTML(formatarLabelStatus(status))}</span>`;
+  }
+
+  function renderizarTabela() {
+    const tbody = document.getElementById('ocorrencia-tbody');
+    if (!tbody) return;
+
+    const tabela = tbody.closest('table');
+    const thead = tabela?.querySelector('thead');
+    const colunasVisiveis = obterColunasVisiveis();
+
+    if (thead) {
+      thead.innerHTML = `
+        <tr>
+          ${colunasVisiveis
+            .map((col) => {
+              if (col.id === 'acoes') {
+                return `<th style="text-align:right;">${escapeHTML(col.titulo)}</th>`;
+              }
+              const ativa = ordenacao.campo === col.campo;
+              const seta = !ativa
+                ? '⇅'
+                : ordenacao.direcao === 'asc'
+                  ? '▲'
+                  : ordenacao.direcao === 'desc'
+                    ? '▼'
+                    : '⇅';
+              return `<th data-campo="${col.campo}" style="cursor:pointer; user-select:none;">${escapeHTML(col.titulo)} <span style="opacity:0.65; font-size:0.8em;">${seta}</span></th>`;
+            })
+            .join('')}
+        </tr>
+      `;
+    }
+
+    const dadosOrdenados = aplicarOrdenacaoLista(ocorrenciasPagina);
+
+    if (!dadosOrdenados.length) {
+      tbody.innerHTML = `<tr><td colspan="${colunasVisiveis.length}" style="text-align:center; padding:24px; color:var(--erp-muted);">Nenhuma ocorrência exibida. Utilize a busca, aplique filtros ou clique em <strong>Atualizar</strong>.</td></tr>`;
+    } else {
+      tbody.innerHTML = dadosOrdenados
+        .map((o) => {
+          const idxOriginal = ocorrenciasPagina.indexOf(o);
+          const nomeSeguro = String(o.aluno_nome || '').replace(/'/g, "\\'");
+          const envolvidosTexto = String(o.envolvidos || '').trim();
+
+          const celulas = colunasVisiveis
+            .map((col) => {
+              switch (col.id) {
+                case 'data_ocorrencia':
+                  return `<td style="white-space:nowrap;">${formatarDataBR(o.data_ocorrencia)}</td>`;
+                case 'aluno_nome':
+                  return `
+                    <td style="min-width: 240px; max-width: 320px; white-space: normal;">
+                      <strong style="display: block; line-height: 1.35;">${escapeHTML(o.aluno_nome || '-')}</strong>
+                      <small style="display: block; margin-top: 2px; color: var(--erp-muted);">Mat: ${escapeHTML(o.matricula || '-')}</small>
+                    </td>
+                  `;
+                case 'envolvidos':
+                  return `
+                    <td style="min-width: 240px; max-width: 320px; white-space: normal;">
+                      ${envolvidosTexto ? escapeHTML(envolvidosTexto) : '<span style="color:var(--erp-muted); font-size:0.85rem;">Nenhum</span>'}
+                    </td>
+                  `;
+                case 'gravidade':
+                  return `<td>${renderizarBadgeGravidade(o.gravidade)}</td>`;
+                case 'status':
+                  return `<td>${renderizarBadgeStatus(o.status)}</td>`;
+                case 'acoes':
+                  return `
+                    <td style="text-align:right; white-space:nowrap;">
+                      <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); OcorrenciasPage.editar('${escapeHTML(o.id)}')">Editar</button>
+                      <button type="button" class="erp-btn sm danger" onclick="event.stopPropagation(); OcorrenciasPage.excluir('${escapeHTML(o.id)}', '${nomeSeguro}')">Excluir</button>
+                    </td>
+                  `;
+                default:
+                  return `<td>${escapeHTML(o[col.campo] || '-')}</td>`;
+              }
+            })
+            .join('');
+
+          return `
+            <tr
+              data-idx="${idxOriginal}"
+              onclick="OcorrenciasPage.imprimirTermo(${idxOriginal})"
+              title="Clique na linha para imprimir o Termo de Ocorrência"
+              style="cursor:pointer; transition:background 0.15s;"
+              onmouseover="this.style.background='var(--erp-control-bg)'"
+              onmouseout="this.style.background='transparent'"
+            >
+              ${celulas}
+            </tr>
+          `;
+        })
+        .join('');
+    }
+
+    atualizarControlesPaginacao();
+  }
+
+  function atualizarControlesPaginacao() {
+    const inicio = (paginaAtual - 1) * itensPorPagina;
+    const de = totalRegistros === 0 ? 0 : inicio + 1;
+    const ate = Math.min(inicio + ocorrenciasPagina.length, totalRegistros);
+
+    const infoEl = document.getElementById('ocorrencia-paginacao-info');
+    if (infoEl) infoEl.textContent = `Exibindo ${de}–${ate} de ${totalRegistros} registros`;
+
+    const pagEl = document.getElementById('ocorrencia-pagina-atual');
+    if (pagEl) pagEl.textContent = `Página ${paginaAtual} de ${totalPaginas}`;
+
+    ['ocorrencia-btn-first', 'ocorrencia-btn-prev'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = paginaAtual <= 1;
+    });
+    ['ocorrencia-btn-next', 'ocorrencia-btn-last'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = paginaAtual >= totalPaginas;
+    });
+  }
+
+  function salvarEstadoSessao() {
+    sessionStorage.setItem(
+      STORAGE_KEY_ESTADO,
+      JSON.stringify({
+        ocorrenciasPagina,
+        paginaAtual,
+        itensPorPagina,
+        totalRegistros,
+        totalPaginas,
+        termoBuscaAtual
+      })
+    );
+  }
+
+  function restaurarEstadoSessao() {
+    const raw = sessionStorage.getItem(STORAGE_KEY_ESTADO);
+    if (!raw) {
+      renderizarTabela();
+      return;
+    }
+
+    try {
+      const salvo = JSON.parse(raw);
+      ocorrenciasPagina = salvo.ocorrenciasPagina || [];
+      paginaAtual = salvo.paginaAtual || 1;
+      itensPorPagina = salvo.itensPorPagina || 10;
+      totalRegistros = salvo.totalRegistros || 0;
+      totalPaginas = salvo.totalPaginas || 1;
+      termoBuscaAtual = salvo.termoBuscaAtual || '';
+
+      if (toolbarMgr && termoBuscaAtual && typeof toolbarMgr.setBusca === 'function') {
+        toolbarMgr.setBusca(termoBuscaAtual);
+      }
+      renderizarTabela();
+    } catch (e) {
+      renderizarTabela();
+    }
+  }
+
+  function exportarCSV() {
+    if (typeof NexusExportUtils === 'undefined') return;
+    const colunasExportaveis = COLUNAS_CONFIG.filter((c) => !c.naoExportar);
+    NexusExportUtils.baixarCSV({
+      dados: aplicarOrdenacaoLista(ocorrenciasPagina),
+      colunas: colunasExportaveis,
+      columnManager: columnMgr,
+      nomeArquivo: 'ocorrencias_escolares'
+    });
+  }
+
+  async function imprimirListagemCompleta() {
+    if (typeof NexusExportUtils === 'undefined') return;
+
+    const filtros = obterFiltrosAtivos();
+    if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.mostrar('Preparando impressão...');
+
+    try {
+      const res = await erpApiGet({
+        recurso: 'ocorrencias',
+        todos: 'true',
+        ...filtros
+      });
+
+      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
+
+      if (!res.success || !res.data?.length) {
+        if (typeof Toast !== 'undefined') Toast.aviso('Sem Registros', 'Nenhuma ocorrência encontrada para impressão.');
+        return;
+      }
+
+      const dadosCompletos = aplicarOrdenacaoLista(res.data);
+      const colunasAtivas = obterColunasVisiveis()
+        .filter((c) => !c.naoExportar)
+        .map((c) => c.id);
+
+      // Substitua a chamada atual por esta:
+      await NexusExportUtils.abrirImpressao(
+        '../pages/imprimir-ocorrencias.html',
+        STORAGE_KEY_PRINT_LISTA,
+        {
+          registros: dadosCompletos,
+          filtrosAplicados: filtros,
+          colunasAtivas,
+          colunasDefinicao: COLUNAS_CONFIG.filter((c) => !c.naoExportar),
+          ordenacao
+        }
+      );
+
+    } catch (err) {
+      if (typeof LoadingOverlay !== 'undefined') LoadingOverlay.ocultar();
+      if (typeof Toast !== 'undefined') Toast.erro('Erro', 'Falha ao obter registros para impressão.');
     }
   }
 
@@ -138,9 +768,6 @@ const OcorrenciasPage = (() => {
       await executarPesquisa();
     }
   }
-
-
-
 
   function selecionarAluno(indice) {
     const aluno = resultadosBuscaAlunos.at(indice);
@@ -242,205 +869,6 @@ const OcorrenciasPage = (() => {
     }];
     renderizarChipsAlunos();
   }
-  async function carregarLista(forcar = false, isManual = false) {
-    if (forcar) cachePaginas = {};
-    if (!document.getElementById('ocorrencia-tbody')) return;
-
-    if (!forcar && cachePaginas[paginaAtual]) {
-      const emCache = cachePaginas[paginaAtual];
-      ocorrenciasPagina = emCache.data;
-      totalRegistros = emCache.total;
-      totalPaginas = emCache.totalPaginas;
-      renderizarTabela();
-      return;
-    }
-
-    const isPrimeiroAcesso = !carregamentoInicialFeito;
-
-    // 1. Overlay bloqueia a tela APENAS no primeiro acesso (F5)
-    if (isPrimeiroAcesso && typeof LoadingOverlay !== 'undefined') {
-      LoadingOverlay.mostrar('Carregando ocorrências...');
-    }
-
-    // 2. ButtonManager trava e anima o botão APENAS no clique manual em "Atualizar"
-    if (isManual && typeof ButtonManager !== 'undefined') {
-      ButtonManager.loading('btn-occ-atualizar', 'Atualizando...');
-    }
-
-    // 3. Skeleton sempre aparece na tabela enquanto busca os dados
-    if (typeof TableSkeleton !== 'undefined') {
-      TableSkeleton.render('ocorrencia-tbody', itensPorPagina || 10, ['short', 'text', 'text', 'short', 'short', 'short', 'short', 'badge', 'badge', 'actions']);
-    }
-
-    const busca = (document.getElementById('ocorrencia-filtro-busca')?.value || '').trim();
-    const turno = (document.getElementById('ocorrencia-filtro-turno')?.value || '').trim();
-    const tipo = (document.getElementById('ocorrencia-filtro-tipo')?.value || '').trim();
-    const gravidade = (document.getElementById('ocorrencia-filtro-gravidade')?.value || '').trim();
-    const status = (document.getElementById('ocorrencia-filtro-status')?.value || '').trim();
-
-    try {
-      const res = await erpApiGet({
-        recurso: 'ocorrencias',
-        pagina: paginaAtual,
-        itensPorPagina,
-        busca,
-        turno,
-        tipo,
-        gravidade,
-        status
-      });
-
-      if (!res.success) {
-        if (!res.authError && !res.accessDenied) {
-          if (typeof Toast !== 'undefined') Toast.erro('Erro ao Listar', res.error || 'Falha ao carregar ocorrências.');
-          else await ModalAlert.erro('Erro ao Listar', res.error || 'Falha ao carregar ocorrências.');
-        }
-        if (isManual && typeof ButtonManager !== 'undefined') {
-          ButtonManager.feedback('btn-occ-atualizar', { tipo: 'error', texto: 'Falhou', duracao: 1600 });
-        }
-        return;
-      }
-
-      ocorrenciasPagina = res.data || [];
-      totalRegistros = res.total ?? ocorrenciasPagina.length;
-      paginaAtual = res.paginaAtual || 1;
-      totalPaginas = res.totalPaginas || 1;
-
-      cachePaginas[paginaAtual] = { data: ocorrenciasPagina, total: totalRegistros, totalPaginas };
-      renderizarTabela();
-
-      ButtonManager.reset('btn-occ-atualizar');
-
-    } catch (err) {
-      if (typeof Toast !== 'undefined') Toast.erro('Erro de Conexão', err.message || 'Não foi possível buscar as ocorrências.');
-      else await ModalAlert.erro('Erro de Conexão', err.message || 'Não foi possível buscar as ocorrências.');
-
-      if (isManual && typeof ButtonManager !== 'undefined') {
-        ButtonManager.feedback('btn-occ-atualizar', {
-          tipo: 'error',
-          texto: 'Falhou',
-          duracao: 1600
-        });
-      }
-    } finally {
-      if (isPrimeiroAcesso) {
-        carregamentoInicialFeito = true;
-        if (typeof LoadingOverlay !== 'undefined') {
-          LoadingOverlay.ocultar();
-        }
-      }
-    }
-  }
-
-
-
-
-
-  function formatarDataBR(dataISO) {
-    if (!dataISO) return '-';
-    const partes = String(dataISO).split('T').at(0).split('-');
-    if (partes.length === 3) return `${partes.at(2)}/${partes.at(1)}/${partes.at(0)}`;
-    return dataISO;
-  }
-
-  function renderizarBadgeGravidade(gravidade) {
-    const g = String(gravidade || '').toLowerCase();
-    let bg = 'rgba(100,116,139,0.16)';
-    let color = '#64748b';
-
-    if (g === 'leve') {
-      bg = 'rgba(245,158,11,0.16)';
-      color = '#d97706';
-    } else if (g === 'média' || g === 'media') {
-      bg = 'rgba(249,115,22,0.16)';
-      color = '#ea580c';
-    } else if (g === 'grave') {
-      bg = 'rgba(239,68,68,0.16)';
-      color = '#dc2626';
-    } else if (g === 'positiva') {
-      bg = 'rgba(16,185,129,0.16)';
-      color = '#059669';
-    }
-
-    return `<span class="erp-badge" style="background:${bg}; color:${color};">${escapeHTML(gravidade || '-')}</span>`;
-  }
-
-  function renderizarBadgeStatus(status) {
-    const s = String(status || '').toLowerCase();
-    const labels = {
-      aberta: 'Aberta',
-      em_acompanhamento: 'Em Acompanhamento',
-      resolvida: 'Resolvida'
-    };
-    const classe = s === 'resolvida' ? 'ativo' : 'inativo';
-    return `<span class="erp-badge ${classe}">${escapeHTML(labels[s] || status || '-')}</span>`;
-  }
-
-  function renderizarTabela() {
-    const tbody = document.getElementById('ocorrencia-tbody');
-    if (!tbody) return;
-
-    if (!ocorrenciasPagina.length) {
-      tbody.innerHTML = '<tr><td colspan="10" style="text-align:center; color:var(--erp-muted);">Nenhuma ocorrência encontrada.</td></tr>';
-    } else {
-      tbody.innerHTML = ocorrenciasPagina.map((o, idx) => {
-        const nomeSeguro = String(o.aluno_nome || '').replace(/'/g, "\\'");
-        const envolvidosTexto = String(o.envolvidos || '').trim();
-
-        return `
-          <tr
-            onclick="OcorrenciasPage.imprimirTermo(${idx})"
-            title="Clique na linha para imprimir o Termo de Ocorrência"
-            style="cursor:pointer; transition:background 0.15s;"
-            onmouseover="this.style.background='var(--erp-control-bg)'"
-            onmouseout="this.style.background='transparent'"
-          >
-            <td style="white-space:nowrap;">${formatarDataBR(o.data_ocorrencia)}</td>
-            <td style="min-width: 240px; max-width: 320px; white-space: normal;">
-              <strong style="display: block; line-height: 1.35;">
-                ${escapeHTML(o.aluno_nome || '-')}
-              </strong>
-              <small style="display: block; margin-top: 2px; color: var(--erp-muted);">
-                Mat: ${escapeHTML(o.matricula || '-')}
-              </small>
-            </td>
-            <td style="min-width: 240px; max-width: 320px; white-space: normal;">
-              ${envolvidosTexto ? escapeHTML(envolvidosTexto) : '<span style="color:var(--erp-muted); font-size:0.85rem;">Nenhum</span>'}
-            </td>
-            <td>${escapeHTML(o.serie || '-')}</td>
-            <td>${escapeHTML(o.turma || '-')}</td>
-            <td>${escapeHTML(o.turno || '-')}</td>
-            <td>${escapeHTML(o.tipo || '-')}</td>
-            <td>${renderizarBadgeGravidade(o.gravidade)}</td>
-            <td>${renderizarBadgeStatus(o.status)}</td>
-            <td style="text-align:right; white-space:nowrap;">
-              <button type="button" class="erp-btn sm edit" onclick="event.stopPropagation(); OcorrenciasPage.editar('${escapeHTML(o.id)}')">Editar</button>
-              <button type="button" class="erp-btn sm danger" onclick="event.stopPropagation(); OcorrenciasPage.excluir('${escapeHTML(o.id)}', '${nomeSeguro}')">Excluir</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
-    }
-
-    const inicio = (paginaAtual - 1) * itensPorPagina;
-    const de = totalRegistros === 0 ? 0 : inicio + 1;
-    const ate = Math.min(inicio + ocorrenciasPagina.length, totalRegistros);
-
-    const infoEl = document.getElementById('ocorrencia-paginacao-info');
-    if (infoEl) infoEl.textContent = `Exibindo ${de}–${ate} de ${totalRegistros} registros`;
-
-    const pagEl = document.getElementById('ocorrencia-pagina-atual');
-    if (pagEl) pagEl.textContent = `Página ${paginaAtual} de ${totalPaginas}`;
-
-    ['ocorrencia-btn-first', 'ocorrencia-btn-prev'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.disabled = paginaAtual <= 1;
-    });
-    ['ocorrencia-btn-next', 'ocorrencia-btn-last'].forEach(id => {
-      const el = document.getElementById(id);
-      if (el) el.disabled = paginaAtual >= totalPaginas;
-    });
-  }
 
   function aplicarFiltros() {
     paginaAtual = 1;
@@ -448,6 +876,10 @@ const OcorrenciasPage = (() => {
   }
 
   function limparFiltros() {
+    if (filterBarMgr && typeof filterBarMgr.limpar === 'function') {
+      filterBarMgr.limpar();
+      return;
+    }
     ['ocorrencia-filtro-busca', 'ocorrencia-filtro-turno', 'ocorrencia-filtro-tipo', 'ocorrencia-filtro-gravidade', 'ocorrencia-filtro-status']
       .forEach(id => {
         const el = document.getElementById(id);
@@ -584,6 +1016,7 @@ const OcorrenciasPage = (() => {
       modal.classList.add('show');
     });
   }
+
   function fecharModal(limparOrigem = true) {
     const modal = document.getElementById('modal-ocorrencia');
     if (!modal) return;
@@ -779,6 +1212,8 @@ const OcorrenciasPage = (() => {
     salvar,
     excluir,
     definirAlunoPrincipal,
-    imprimirTermo
+    imprimirTermo,
+    exportarCSV,
+    imprimirListagemCompleta
   };
 })();

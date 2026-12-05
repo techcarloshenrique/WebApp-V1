@@ -12,6 +12,10 @@ window.AlunosPage = window.AlunosPage || (() => {
   let toolbarInstancia = null;
   let filtrosAlunos = null;
   let colunasAlunos = null;
+  let ordenacaoAtual = { coluna: null, direcao: 'asc' };
+  const urlImpressao = '../pages/relatorios/imprimir-lista-alunos.html';
+  const perfisPagina = window.PAGINAS_ERP?.alunos?.perfis || [];
+  
 
   function escapeHTML(str) {
     return String(str ?? '')
@@ -28,6 +32,13 @@ window.AlunosPage = window.AlunosPage || (() => {
       requestAnimationFrame(init);
       return;
     }
+
+    // Limpa o cache de opções de filtros se o usuário atualizou a página (F5)
+    const navEntry = performance.getEntriesByType?.('navigation')?.[0];
+    if (navEntry && navEntry.type === 'reload') {
+      sessionStorage.removeItem('erp_sistema_config_filtros_alunos');
+    }
+
 
     carregamentoInicialFeito = false;
     alunoSelecionado = null;
@@ -146,6 +157,97 @@ window.AlunosPage = window.AlunosPage || (() => {
 
       if (alunosPagina[idx]) irParaFicha(idx);
     }, true);
+
+    ContextMenuManager.registrar({
+      id: 'ctx-pagina-alunos',
+      target: '.erp-card',
+      titulo: 'Ações da Página',
+      itens: () => [
+        { label: 'Novo Aluno', atalho: 'Alt+N', onClick: () => abrirModal(null) },
+        { label: 'Atualizar Lista', onClick: () => carregarLista(true, true) },
+        '|',
+        { label: 'Imprimir Listagem Filtrada', onClick: () => abrirImpressaoFiltrada() }
+      ]
+    });
+
+    if (window.ContextMenuManager) {
+      ContextMenuManager.registrar({
+        id: 'ctx-tabela-alunos',
+        target: '#aluno-tbody',
+        seletorItem: 'tr[data-idx]',
+        obterContexto: (tr) => {
+          const idx = Number(tr.dataset.idx);
+          const aluno = alunosPagina[idx];
+          return aluno ? { aluno, idx, tr } : null;
+        },
+        onBeforeOpen: ({ aluno, tr }) => {
+          // Destaca visualmente a linha clicada com o botão direito
+          if (!alunoSelecionado || String(alunoSelecionado.id || alunoSelecionado.matricula) !== String(aluno.id || aluno.matricula)) {
+            definirAlunoSelecionado(aluno, tr);
+          }
+        },
+        titulo: ({ aluno }) => `${aluno.nome} (${aluno.matricula || '-'})`,
+        itens: ({ aluno, idx }) => {
+          const foneBruto = String(aluno.whatsapp || aluno.telefone || '').split(/[,;/]+/)[0] || '';
+          let foneLimpo = foneBruto.replace(/\D/g, '');
+          if (foneLimpo.length === 10 || foneLimpo.length === 11) foneLimpo = '55' + foneLimpo;
+
+          return [
+            {
+              label: 'Abrir Ficha Completa',
+              atalho: '2× Clique',
+              perfis: perfisPagina,
+              icone: '<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/>',
+              onClick: () => irParaFicha(idx)
+            },
+            {
+              label: 'Resumo Rápido',
+              perfis: perfisPagina,
+              icone: '<path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/>',
+              onClick: () => abrirDrawerResumo(aluno)
+            },
+            '|',
+            {
+              label: 'Enviar WhatsApp',
+              perfis: perfisPagina,
+              variante: 'success',
+              desabilitado: foneLimpo.length < 12,
+              icone: '<path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/>',
+              onClick: () => {
+                const msg = encodeURIComponent(`Olá! Entramos em contato pela secretaria escolar referente ao(à) estudante ${aluno.nome}.`);
+                window.open(`https://wa.me{foneLimpo}?text=${msg}`, '_blank');
+              }
+            },
+            {
+              label: 'Copiar Matrícula',
+              perfis: perfisPagina,
+              icone: '<rect x="9" y="9" width="13" height="13" rx="2" ry="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
+              onClick: () => {
+                navigator.clipboard?.writeText(String(aluno.matricula || ''));
+                if (typeof Toast !== 'undefined') Toast.info('Copiado', `Matrícula ${aluno.matricula} copiada.`);
+              }
+            },
+            '|',
+            {
+              label: 'Editar Cadastro',
+              perfis: perfisPagina,
+              icone: '<path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>',
+              onClick: () => abrirModal(aluno)
+            },
+            {
+              label: 'Excluir Estudante',
+              perfis: perfisPagina,
+              variante: 'danger',
+              icone: '<polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/>',
+              onClick: () => excluir(aluno.id, aluno.nome)
+            }
+          ];
+        }
+      });
+    }
+
+
+
   }
 
   function definirAlunoSelecionado(aluno, trElemento = null) {
@@ -178,51 +280,169 @@ window.AlunosPage = window.AlunosPage || (() => {
     }
   }
 
-  function exportarListaAlunos(formato) {
-    if (!alunosPagina.length) {
-      if (typeof Toast !== 'undefined') Toast.aviso('Aviso', 'Não há estudantes listados para exportar.');
-      return;
+  async function obterListaCompletaParaSaida(mensagemLoading = 'Preparando registros...') {
+    const inputTb = document.querySelector('#toolbar-alunos .nexus-tb__input');
+    const termoBusca = (inputTb?.value ?? document.getElementById('aluno-filtro-busca')?.value ?? '').trim();
+    const f = filtrosAlunos?.obterValores() || {};
+
+    // Reúne o que já está em cache na memória
+    const mapaCache = new Map();
+    Object.values(cachePaginas).forEach((pag) => {
+      (pag.data || []).forEach((a) => {
+        const chave = String(a.id || a.matricula || Math.random());
+        mapaCache.set(chave, a);
+      });
+    });
+
+    let listaCompleta = Array.from(mapaCache.values());
+
+    // Se existem mais registros no total do que os carregados nas páginas visitadas, busca tudo no servidor
+    if (totalRegistros > listaCompleta.length || listaCompleta.length === 0) {
+      if (typeof LoadingOverlay !== 'undefined') {
+        LoadingOverlay.mostrar(mensagemLoading);
+      }
+
+      try {
+        const res = await erpApiGet({
+          recurso: 'alunos',
+          todos: true,
+          pagina: 1,
+          itensPorPagina: Math.max(totalRegistros, 9999),
+          busca: termoBusca,
+          serie: f.serie || '',
+          turma: f.turma || '',
+          turno: f.turno || '',
+          status: f.apenasAtivos ? 'ativo' : ''
+        });
+
+        if (res && res.success && Array.isArray(res.data)) {
+          listaCompleta = res.data;
+        } else {
+          if (typeof Toast !== 'undefined') {
+            Toast.erro('Erro ao Exportar', res?.error || 'Não foi possível carregar a lista completa.');
+          }
+          return null;
+        }
+      } catch (err) {
+        if (typeof Toast !== 'undefined') {
+          Toast.erro('Erro de Conexão', 'Falha ao buscar todos os alunos no servidor.');
+        }
+        return null;
+      } finally {
+        if (typeof LoadingOverlay !== 'undefined') {
+          LoadingOverlay.ocultar();
+        }
+      }
     }
 
-    if (formato.includes('PDF') || formato.includes('Impressão')) {
-      window.print();
-      return;
-    }
-
-    const cabecalho = ['Matrícula', 'Nome', 'Série', 'Turma', 'Turno', 'Telefone', 'E-mail', 'Status'];
-    const linhas = alunosPagina.map((a) => [
-      a.matricula || '',
-      a.nome || '',
-      a.serie || '',
-      a.turma || '',
-      a.turno || '',
-      a.telefone || '',
-      a.email || '',
-      a.status || ''
-    ].map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';'));
-
-    const csv = '\uFEFF' + [cabecalho.join(';'), ...linhas].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `alunos_nexus_${new Date().toISOString().slice(0, 10)}.csv`;
-    link.click();
-    URL.revokeObjectURL(url);
+    return {
+      alunos: listaCompleta,
+      busca: termoBusca,
+      filtros: f
+    };
   }
+
+  function extrairValorTextoColuna(aluno, colId) {
+    switch (colId) {
+      case 'matricula':
+        return String(aluno.matricula || '');
+      case 'nome':
+        return String(aluno.nome || '');
+      case 'cpf':
+        return String(aluno.cpf || '');
+      case 'serie_turma':
+        return [aluno.serie, aluno.turma].filter(Boolean).join(' - ');
+      case 'turno':
+        return String(aluno.turno || '');
+      case 'filiacao':
+        return [aluno.filiacao1 || aluno.filicaco1, aluno.filiacao2].filter(Boolean).join(' / ');
+      case 'nee':
+        return String(aluno.nee || '');
+      case 'contato': {
+        const bruto = String(aluno.whatsapp || aluno.telefone || aluno.email || '').trim();
+        return bruto.split(/[,;/]+/).map((n) => formatarNumeroTelefone(n)).filter(Boolean).join(' / ');
+      }
+      case 'status':
+        return String(aluno.status || '');
+      default:
+        return String(aluno[colId] ?? '');
+    }
+  }
+
+  async function exportarListaAlunos(formato) {
+    if (formato.includes('PDF') || formato.includes('Impressão')) {
+      await abrirImpressaoFiltrada();
+      return;
+    }
+
+    const resultado = await obterListaCompletaParaSaida(
+      `Exportando ${totalRegistros || 'todos os'} estudantes...`
+    );
+    if (!resultado) return;
+
+    const listaOrdenada = typeof ordenarListaAlunos === 'function'
+      ? ordenarListaAlunos(resultado.alunos)
+      : resultado.alunos;
+
+    const colsAtivas = colunasAlunos
+      ? colunasAlunos.obterColunasVisiveis()
+      : [
+          { id: 'matricula', label: 'Matrícula' },
+          { id: 'nome', label: 'Nome' },
+          { id: 'serie_turma', label: 'Série / Turma' },
+          { id: 'turno', label: 'Turno' },
+          { id: 'contato', label: 'Contato' },
+          { id: 'status', label: 'Status' }
+        ];
+
+    NexusExportUtils.baixarCSV({
+      registros: listaOrdenada,
+      colunas: colsAtivas,
+      extratorTexto: extrairValorTextoColuna,
+      nomeArquivo: 'alunos_nexus'
+    });
+  }
+
+  async function abrirImpressaoFiltrada() {
+    const resultado = await obterListaCompletaParaSaida(
+      `Preparando ${totalRegistros || 'todos os'} registros para impressão...`
+    );
+    if (!resultado) return;
+
+    if (!resultado.alunos.length) {
+      if (typeof Toast !== 'undefined') {
+        Toast.aviso('Aviso', 'Nenhum estudante encontrado para imprimir com os filtros atuais.');
+      }
+      return;
+    }
+
+    const colunasAtivasIds = colunasAlunos
+      ? colunasAlunos.obterColunasVisiveis().map((c) => c.id)
+      : ['matricula', 'nome', 'serie_turma', 'turno', 'contato', 'status'];
+
+    await NexusExportUtils.abrirImpressao({
+      url: typeof urlImpressao !== 'undefined' ? urlImpressao : '../pages/imprimir-alunos.html',
+      storageKey: 'erp_print_alunos',
+      payload: {
+        alunos: resultado.alunos,
+        filtros: resultado.filtros || {},
+        colunasAtivas: colunasAtivasIds
+      }
+    });
+  }
+
+
+
   function montarToolbar() {
     if (!window.ToolbarManager) return;
     if(!window.TableColumnManager) return;
-
-
-    const perfisPagina = window.PAGINAS_ERP?.alunos?.perfis || [];
 
     toolbarInstancia = ToolbarManager.criar('#toolbar-alunos', {
       id: 'toolbar-alunos',
       modo: 'bloco',
       seletorDensidade: true,
       busca: {
-        placeholder: 'Buscar por nome, matrícula ou CPF e pressione Enter... (Alt+F)',
+        placeholder: 'Buscar nome, matrícula ou CPF... (Alt+F)',
         apenasNoEnter: true,
         onSearch: (termo) => {
           const buscaEl = document.getElementById('aluno-filtro-busca');
@@ -296,7 +516,7 @@ window.AlunosPage = window.AlunosPage || (() => {
         }
       ],
       onChangeSize: (novoTamanho) => {
-        filtrosAlunos?.setTamanho(novoTamanho);
+        //filtrosAlunos?.setTamanho(novoTamanho);
       }
     });
 
@@ -315,9 +535,27 @@ window.AlunosPage = window.AlunosPage || (() => {
         ],
         onChange: () => {
           aplicarFiltros();
+        },
+        // Dentro de montarToolbar() -> FilterBarManager.criar(...)
+        onClear: () => {
+          delete window._filtrosPendentesAlunos;
+
+          // Atualiza o cache da tabela no sessionStorage para remover os filtros antigos
+          try {
+            const salvoRaw = sessionStorage.getItem('erp_alunos_estado_lista');
+            if (salvoRaw) {
+              const estado = JSON.parse(salvoRaw);
+              estado.filtros = {};
+              sessionStorage.setItem('erp_alunos_estado_lista', JSON.stringify(estado));
+            }
+          } catch (e) {
+            sessionStorage.removeItem('erp_alunos_estado_lista');
+          }
         }
+
       });
     }
+
 
     if (window.TableColumnManager) {
       colunasAlunos = TableColumnManager.criar({
@@ -379,7 +617,7 @@ window.AlunosPage = window.AlunosPage || (() => {
             id: 'contato',
             label: 'Contato',
             visivel: true,
-            render: (a) => escapeHTML(a.whatsapp || a.telefone || a.email || '-')
+            render: (a) => renderizarContatoAluno(a)
           },
           {
             id: 'status',
@@ -413,46 +651,120 @@ window.AlunosPage = window.AlunosPage || (() => {
   async function carregarOpcoesFiltrosSistema() {
     if (!filtrosAlunos) return;
 
+    const CACHE_KEY = 'erp_sistema_config_filtros_alunos';
+    let mapaConfig = null;
+
+    // 1. Verifica se já existe cache válido na sessão antes de ativar o skeleton
     try {
-      const CACHE_KEY = 'erp_sistema_config_filtros_alunos';
-      let mapaConfig = null;
-
-      try {
-        const cacheRaw = sessionStorage.getItem(CACHE_KEY);
-        if (cacheRaw) mapaConfig = JSON.parse(cacheRaw);
-      } catch (e) {
-        mapaConfig = null;
+      const cacheRaw = sessionStorage.getItem(CACHE_KEY);
+      if (cacheRaw) {
+        const parsed = JSON.parse(cacheRaw);
+        if (parsed && Object.keys(parsed).length > 0) {
+          mapaConfig = parsed;
+        }
       }
+    } catch (e) {
+      mapaConfig = null;
+    }
 
+    // 2. Se não houver cache (ex: após F5), ativa o skeleton enquanto busca na API
+    if (!mapaConfig && typeof filtrosAlunos.setCarregando === 'function') {
+      filtrosAlunos.setCarregando(true);
+    }
+
+    try {
       if (!mapaConfig) {
         const res = await erpApiGet({ recurso: 'sistema_config' }, { silencioso: true });
         if (res && res.success && res.data) {
+          const tempMapa = {};
+
           if (Array.isArray(res.data)) {
-            mapaConfig = {};
             res.data.forEach((linha) => {
-              if (linha && linha.chave) mapaConfig[String(linha.chave).trim()] = linha.valor;
+              if (!linha) return;
+              const chave = String(linha.chave || linha.key || linha.parametro || linha.nome || '').trim();
+              const valor = linha.valor ?? linha.value ?? linha.conteudo ?? '';
+              if (chave) tempMapa[chave] = valor;
             });
           } else if (typeof res.data === 'object') {
-            mapaConfig = res.data;
+            Object.assign(tempMapa, res.data);
           }
-          if (mapaConfig) sessionStorage.setItem(CACHE_KEY, JSON.stringify(mapaConfig));
+
+          if (Object.keys(tempMapa).length > 0) {
+            mapaConfig = tempMapa;
+            sessionStorage.setItem(CACHE_KEY, JSON.stringify(mapaConfig));
+          }
         }
       }
 
-      if (!mapaConfig) return;
+      if (mapaConfig) {
+        const series = converterListaConfig(
+          mapaConfig.series_disponiveis ?? mapaConfig.series ?? mapaConfig.lista_series
+        );
+        const turmas = converterListaConfig(
+          mapaConfig.turmas_disponiveis ?? mapaConfig.turmas ?? mapaConfig.lista_turmas
+        );
+        const turnos = converterListaConfig(
+          mapaConfig.turnos_disponiveis ?? mapaConfig.turnos ?? mapaConfig.lista_turnos
+        );
 
-      const series = converterListaConfig(mapaConfig.series_disponiveis);
-      const turmas = converterListaConfig(mapaConfig.turmas_disponiveis);
-      const turnos = converterListaConfig(mapaConfig.turnos_disponiveis);
+        if (series.length) filtrosAlunos.atualizarOpcoes('serie', series);
+        if (turmas.length) filtrosAlunos.atualizarOpcoes('turma', turmas);
+        if (turnos.length) filtrosAlunos.atualizarOpcoes('turno', turnos);
+      }
 
-      if (series.length) filtrosAlunos.atualizarOpcoes('serie', series);
-      if (turmas.length) filtrosAlunos.atualizarOpcoes('turma', turmas);
-      if (turnos.length) filtrosAlunos.atualizarOpcoes('turno', turnos);
+      // Restaura filtros pendentes da sessão, caso existam
+      if (window._filtrosPendentesAlunos) {
+        Object.entries(window._filtrosPendentesAlunos).forEach(([campoId, val]) => {
+          filtrosAlunos.definirValor(campoId, val, false);
+        });
+        delete window._filtrosPendentesAlunos;
+      }
     } catch (err) {
-      // Falha silenciosa para não interromper o carregamento da tabela de alunos
+      console.warn('[AlunosPage] Falha ao carregar opções de filtros:', err);
+    } finally {
+      // Garante que o skeleton seja ocultado ao finalizar, mesmo em caso de erro
+      if (typeof filtrosAlunos.setCarregando === 'function') {
+        filtrosAlunos.setCarregando(false);
+      }
     }
   }
 
+
+
+  function formatarNumeroTelefone(raw) {
+    const digitos = String(raw || '').replace(/\D/g, '');
+    if (digitos.length === 11) {
+      return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 7)}-${digitos.slice(7)}`;
+    }
+    if (digitos.length === 10) {
+      return `(${digitos.slice(0, 2)}) ${digitos.slice(2, 6)}-${digitos.slice(6)}`;
+    }
+    return String(raw || '').trim();
+  }
+
+  function renderizarContatoAluno(aluno) {
+    const bruto = String(aluno.whatsapp || aluno.telefone || '').trim();
+    if (!bruto) {
+      return escapeHTML(aluno.email || '-');
+    }
+
+    // Divide por vírgula, ponto e vírgula ou barra
+    const numeros = bruto
+      .split(/[,;/]+/)
+      .map((n) => formatarNumeroTelefone(n))
+      .filter(Boolean);
+
+    if (!numeros.length) {
+      return escapeHTML(aluno.email || '-');
+    }
+
+    const principalHtml = `<div>${escapeHTML(numeros[0])}</div>`;
+    const secundariosHtml = numeros.length > 1
+      ? numeros.slice(1).map((num) => `<div style="font-size: 0.6rem; color: var(--erp-muted); margin-top: 2px;">${escapeHTML(num)}</div>`).join('')
+      : '';
+
+    return `<div style="line-height: 1.25;">${principalHtml}${secundariosHtml}</div>`;
+  }
 
 
 
@@ -481,8 +793,26 @@ window.AlunosPage = window.AlunosPage || (() => {
     }
 
     if (typeof TableSkeleton !== 'undefined') {
-      TableSkeleton.render('aluno-tbody', itensPorPagina || 10, ['short', 'text', 'short', 'short', 'short', 'badge']);
+      const mapaSkeletonColunas = {
+        matricula: 'short',
+        nome: 'text',
+        cpf: 'short',
+        serie_turma: 'short',
+        turno: 'short',
+        filiacao: 'text',
+        nee: 'badge',
+        contato: 'short',
+        status: 'badge'
+      };
+
+      const colsAtivas = colunasAlunos ? colunasAlunos.obterColunasVisiveis() : [];
+      const tiposSkeleton = colsAtivas.length
+        ? colsAtivas.map((c) => mapaSkeletonColunas[c.id] || 'text')
+        : ['short', 'text', 'short', 'short', 'short', 'badge'];
+
+      TableSkeleton.render('aluno-tbody', itensPorPagina || 10, tiposSkeleton);
     }
+
 
     const inputTb = document.querySelector('#toolbar-alunos .nexus-tb__input');
     const busca = (inputTb?.value ?? document.getElementById('aluno-filtro-busca')?.value ?? '').trim();
@@ -547,6 +877,8 @@ window.AlunosPage = window.AlunosPage || (() => {
       }
     }
   }
+
+
   function atualizarControlesPaginacao() {
     const infoEl = document.getElementById('aluno-paginacao-info') || document.querySelector('.erp-pagination-info');
     const paginaEl = document.getElementById('aluno-pagina-atual') || document.querySelector('.erp-pagination-page');
@@ -598,6 +930,30 @@ window.AlunosPage = window.AlunosPage || (() => {
         </tr>
       `;
     }).join('');
+
+        // Dentro de renderizarTabela(), logo após preencher tbody.innerHTML:
+        if (!alunosPagina.length) {
+      const inputTb = document.querySelector('#toolbar-alunos .nexus-tb__input');
+      const buscaAtual = (inputTb?.value ?? document.getElementById('aluno-filtro-busca')?.value ?? '').trim();
+      const f = filtrosAlunos?.obterValores() || {};
+      const temFiltrosAtivos = Boolean(buscaAtual || f.serie || f.turma || f.turno || f.apenasAtivos);
+
+      if (typeof EmptyStateManager !== 'undefined') {
+        EmptyStateManager.renderTabela({
+          tbody: '#aluno-tbody',
+          colspan,
+          temFiltrosAtivos,
+          onLimparFiltros: () => { limparFiltros(); aplicarFiltros(); },
+          onAtualizar: () => carregarLista(true, true)
+        });
+      } else {
+        tbody.innerHTML = `<tr><td colspan="${colspan}" style="text-align:center; color:var(--erp-muted); padding:20px;">Nenhum aluno encontrado.</td></tr>`;
+      }
+      return;
+    }
+
+
+
   }
 
 
@@ -730,8 +1086,24 @@ window.AlunosPage = window.AlunosPage || (() => {
     carregarLista(true);
   }
 
+  function limparEstadoTabelaSemCarregar() {
+    alunosPagina = [];
+    paginaAtual = 1;
+    totalRegistros = 0;
+    totalPaginas = 1;
+    cachePaginas = {};
+
+    definirAlunoSelecionado(null);
+    atualizarControlesPaginacao();
+
+    const tbody = document.getElementById('aluno-tbody');
+    const colspan = colunasAlunos ? colunasAlunos.obterColunasVisiveis().length : 6;
+    if (tbody) {
+      tbody.innerHTML = `<tr><td colspan="${colspan}" style="text-align:center; color:var(--erp-muted); padding:28px;">Filtros limpos. Utilize a busca, aplique um filtro ou clique em <strong>Atualizar</strong> para listar os estudantes.</td></tr>`;
+    }
+  }
+
   function limparFiltros() {
-    carregamentoInicialFeito = true;
     const buscaEl = document.getElementById('aluno-filtro-busca');
     if (buscaEl) buscaEl.value = '';
 
@@ -739,10 +1111,9 @@ window.AlunosPage = window.AlunosPage || (() => {
     if (inputTb) inputTb.value = '';
 
     if (filtrosAlunos) filtrosAlunos.limpar(false);
-
-    paginaAtual = 1;
-    carregarLista(true);
   }
+
+
 
   function alterarTamanhoPagina() {
     itensPorPagina = Number(document.getElementById('aluno-itens-pagina')?.value || 10);
@@ -802,83 +1173,7 @@ window.AlunosPage = window.AlunosPage || (() => {
     window.print();
   }
 
-  async function abrirImpressaoFiltrada() {
-    const inputTb = document.querySelector('#toolbar-alunos .nexus-tb__input');
-    const termoBusca = (inputTb?.value ?? document.getElementById('aluno-filtro-busca')?.value ?? '').trim();
-    const f = filtrosAlunos?.obterValores() || {};
 
-    const colunasAtivasIds = colunasAlunos
-      ? colunasAlunos.obterColunasVisiveis().map((c) => c.id)
-      : ['matricula', 'nome', 'serie_turma', 'turno', 'contato', 'status'];
-
-    // Verifica se já temos todos os registros filtrados em memória (sem duplicatas por ID/matrícula)
-    const mapaCache = new Map();
-    Object.values(cachePaginas).forEach((pag) => {
-      (pag.data || []).forEach((a) => {
-        const chave = String(a.id || a.matricula || Math.random());
-        mapaCache.set(chave, a);
-      });
-    });
-
-    let listaCompleta = Array.from(mapaCache.values());
-
-    // Se existem mais registros no total do que os carregados nas páginas visitadas, busca tudo no servidor
-    if (totalRegistros > listaCompleta.length || listaCompleta.length === 0) {
-      if (typeof LoadingOverlay !== 'undefined') {
-        LoadingOverlay.mostrar(`Preparando ${totalRegistros || 'todos os'} registros para impressão...`);
-      }
-
-      try {
-        const res = await erpApiGet({
-          recurso: 'alunos',
-          todos: true,
-          pagina: 1,
-          itensPorPagina: Math.max(totalRegistros, 9999), // Fallback caso o backend use itensPorPagina
-          busca: termoBusca,
-          serie: f.serie || '',
-          turma: f.turma || '',
-          turno: f.turno || '',
-          status: f.apenasAtivos ? 'ativo' : ''
-        });
-
-        if (res && res.success && Array.isArray(res.data)) {
-          listaCompleta = res.data;
-        } else {
-          if (typeof Toast !== 'undefined') {
-            Toast.erro('Erro na Impressão', res?.error || 'Não foi possível carregar a lista completa.');
-          }
-          return;
-        }
-      } catch (err) {
-        if (typeof Toast !== 'undefined') {
-          Toast.erro('Erro de Conexão', 'Falha ao buscar todos os alunos para impressão.');
-        }
-        return;
-      } finally {
-        if (typeof LoadingOverlay !== 'undefined') {
-          LoadingOverlay.ocultar();
-        }
-      }
-    }
-
-    if (!listaCompleta.length) {
-      if (typeof Toast !== 'undefined') {
-        Toast.aviso('Aviso', 'Nenhum estudante encontrado para imprimir com os filtros atuais.');
-      }
-      return;
-    }
-
-    const payloadImpressao = {
-      alunos: listaCompleta,
-      busca: termoBusca,
-      filtros: f,
-      colunas: colunasAtivasIds,
-      ordenacao: ordenacaoAtual
-    };
-
-    sessionStorage.setItem('erp_impressao_alunos_payload', JSON.stringify(payloadImpressao));
-    window.open('../pages/relatorios/imprimir-lista-alunos.html', '_blank');
-  }
 
 
   async function abrirModal(aluno = null) {
@@ -911,6 +1206,7 @@ window.AlunosPage = window.AlunosPage || (() => {
       onSubmit: async (dadosForm) => {
         await executarSalvamento(dadosForm);
       }
+      
     });
   }
 
@@ -990,6 +1286,8 @@ window.AlunosPage = window.AlunosPage || (() => {
       }
 
       if (document.getElementById('aluno-tbody')) {
+        let indiceDestaque = 0;
+
         if (isEdicao) {
           const idx = alunosPagina.findIndex(
             (a) => (id && String(a.id) === String(id)) ||
@@ -997,10 +1295,12 @@ window.AlunosPage = window.AlunosPage || (() => {
           );
           if (idx !== -1) {
             alunosPagina[idx] = { ...alunosPagina[idx], ...alunoAtualizado };
+            indiceDestaque = idx;
           }
         } else {
           alunosPagina.unshift(alunoAtualizado);
           totalRegistros += 1;
+          indiceDestaque = 0;
         }
 
         if (cachePaginas[paginaAtual]) {
@@ -1009,7 +1309,12 @@ window.AlunosPage = window.AlunosPage || (() => {
         }
 
         renderizarTabela();
+
+        if (typeof TableRowHighlight !== 'undefined') {
+          TableRowHighlight.destacarPorIndice('#aluno-tbody', indiceDestaque);
+        }
       }
+
 
       if (typeof Toast !== 'undefined') {
         Toast.sucesso('Sucesso!', res.message || 'Dados do aluno salvos!');

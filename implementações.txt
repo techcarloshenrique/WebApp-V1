@@ -126,9 +126,49 @@ if (motivo === null) return;
 • Ordenação Clicável nos Cabeçalhos (<th>):
 	• Permitir ordenar a tabela clicando em Nome, Matrícula ou Série/Turma (A–Z / Z–A), tanto na visualização da tela quanto antes de gerar o relatório de impressão.
 
-2. Relatórios, Impressão e Comunicação
 
-• Exportação Real em Excel (.xlsx) ou PDF Direto:
-	• No AlunosPage.js, a opção 'Excel (.xlsx)' do menu Exportar atualmente gera um arquivo .csv. Integrar uma biblioteca leve no cliente (como SheetJS/XLSX) geraria planilhas reais com cabeçalho formatado e largura automática de colunas.
-• Impressão Completa Ignorando a Paginação:
-	• Como a impressão atual lê os registros em cache (cachePaginas), se a busca retornar 120 alunos divididos em 12 páginas e o usuário só visitou a página 1, apenas os 10 primeiros serão impressos. Criar um endpoint ou parâmetro todos: true exclusivo para impressão garante que todos os registros filtrados saiam no relatório.
+Se você ainda não atualizou o HTML da tabela de impressão com os IDs id="alunos-thead" e id="alunos-tfoot-td" (ou se quiser que o relatório mude automaticamente para A4 Paisagem quando houver muitas colunas marcadas), me avise e eu envio o ajuste!
+
+
+replicar essa mesma estrutura modular (Toolbar + FilterBar com badge + Colunas personalizáveis + Impressão completa) em outra tela do Nexus ERP, como Ocorrências
+
+Criar um utilitário central de saída (NexusExportUtils.js): A lógica de impressão e geração de CSV/Excel que você fez em Alunos será idêntica em Ocorrências e Frequência. Extrair a montagem do arquivo CSV com BOM (\uFEFF) e a verificação prévia de arquivo via HEAD para um arquivo único evita duplicar 80 linhas de código em cada página.
+
+// 1. Exportação CSV / Excel respeitando colunas ativas do TableColumnManager
+NexusExportUtils.baixarCSV({
+  dados: registrosFiltrados,
+  colunas: definicaoColunas,
+  columnManager: tableColumnManager,
+  nomeArquivo: 'relatorio_ocorrencias',
+});
+
+// 2. Impressão institucional segura (valida HEAD antes de abrir aba)
+NexusExportUtils.abrirImpressao({
+  url: 'pages/imprimir-ocorrencias.html',
+  storageKey: 'erp_print_ocorrencias',
+  payload: {
+    registros: todosRegistrosFiltrados,
+    filtros: filterBarManager.getValores(),
+    colunasAtivas: tableColumnManager.getColunasAtivas(),
+    ordenacao: estadoOrdenacao,
+  },
+});
+
+
+
+
+1. Experiência do Usuário (UX & Produtividade)
+
+• Detecção de Alterações Não Salvas (Dirty Form Guard) no ModalManager: Intercepta o fechamento do modal (Esc, clique no backdrop ou botão cancelar) caso algum campo tenha sido alterado pelo usuário. Exibe um diálogo de confirmação antes de descartar os dados digitados.
+
+• Estado Vazio Acionável (EmptyState Contextual): Quando uma busca ou filtro não retornar resultados, exibe um botão direto de "Limpar filtros aplicados" dentro da própria área da tabela. Isso evita que o usuário precise abrir a gaveta de filtros novamente apenas para resetar a visão.
+
+• Busca com Debounce Automático na ToolbarManager: Dispara a pesquisa automaticamente 400ms após o usuário parar de digitar, mantendo o botão de busca manual para consultas imediatas.
+
+2. Segurança, Auditoria & LGPD (Frontend + Google Apps Script)
+
+• Bloqueio de Tela por Inatividade (IdleSessionManager): Como secretarias e coordenações usam computadores compartilhados, monitora eventos de mouse/teclado e bloqueia a sessão após X minutos de ociosidade (ex: 15 min). Exige apenas a confirmação de senha/PIN para destravar sem perder o estado atual da tela.
+• Mascaramento de Dados Sensíveis (LGPD) com Toggle: Oculta parcialmente CPF, telefone e endereço na listagem geral (ex: ***.456.789-**), exibindo um ícone de olho para revelar sob demanda. Registra a visualização no log de auditoria quando dados sensíveis são revelados.
+• Trilha de Auditoria Imutável (AuditLogService.gs): Cria uma aba oculta ou protegida (Logs_Auditoria) no Google Sheets que grava automaticamente timestamp, usuario_email, perfil, acao (criar, editar, excluir, exportar_csv, imprimir) e resumo_alteracao.
+• Validação de RBAC Real no Backend (AuthMiddleware.gs): Além de ocultar botões no frontend via perfis: [...] na ToolbarManager e ContextMenuManager, valida o token/sessão e o nível de acesso do usuário dentro do doGet e doPost do Google Apps Script antes de executar qualquer leitura ou gravação.
+• Sanitização Centralizada (NexusSecurityUtils.js): Extrai a função escapeHTML() (atualmente duplicada em cada página) e adiciona validadores de entrada e proteção contra fórmulas maliciosas em exportações CSV (=, +, -, @ no início de células — CSV Injection).
