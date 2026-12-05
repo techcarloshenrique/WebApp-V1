@@ -1,0 +1,562 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Relatório Geral de Estudantes - Impressão</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 12mm 14mm;
+    }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #1e293b;
+      margin: 0;
+      padding: 20px;
+      font-size: 12.5px;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    /* Tabela invisível que reserva o espaço físico do rodapé em cada página impressa */
+    table.print-layout {
+      width: 100%;
+      border-collapse: collapse;
+    }
+    table.print-layout > tbody > tr > td,
+    table.print-layout > tfoot > tr > td {
+      border: none !important;
+      padding: 0 !important;
+    }
+    .footer-space {
+      display: none;
+    }
+
+    /* Barra superior apenas para visualização em tela */
+    .no-print-bar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      background: #f8fafc;
+      border: 1.5px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 10px 16px;
+      margin-bottom: 16px;
+    }
+    .btn-print {
+      background: #1e3a8a;
+      color: #fff;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-print:hover { background: #2563eb; }
+    .btn-close {
+      background: #e2e8f0;
+      color: #334155;
+      border: none;
+      border-radius: 6px;
+      padding: 7px 14px;
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      margin-right: 6px;
+    }
+
+    /* Cabeçalho Institucional da Escola */
+    .school-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 12px 16px;
+      margin-bottom: 16px;
+    }
+    .school-logo {
+      width: 62px;
+      height: 62px;
+      border-radius: 10px;
+      background: #1e3a8a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .school-info { flex: 1; }
+    .school-info h2 { margin: 0; font-size: 15.5px; color: #0f172a; text-transform: uppercase; }
+    .school-info .sub { margin: 2px 0 5px 0; font-size: 11px; font-weight: 600; color: #2563eb; }
+    .school-info p { margin: 2px 0; font-size: 10.8px; color: #475569; line-height: 1.35; }
+
+    /* Cabeçalho do Documento */
+    .doc-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-end;
+      border-bottom: 2px solid #1e3a8a;
+      padding-bottom: 8px;
+      margin-bottom: 14px;
+    }
+    .doc-title h1 { margin: 0; font-size: 16px; color: #0f172a; text-transform: uppercase; }
+    .doc-meta { text-align: right; font-size: 10.5px; color: #64748b; }
+
+    /* Títulos de Seção com Contador */
+    .section-title {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #1e3a8a;
+      background: #eff6ff;
+      border-left: 4px solid #2563eb;
+      padding: 5px 10px;
+      margin: 14px 0 8px 0;
+    }
+    .qtd-badge {
+      background: #1e3a8a;
+      color: #ffffff;
+      padding: 2px 8px;
+      border-radius: 99px;
+      font-size: 10.5px;
+      font-weight: 700;
+    }
+
+    /* Limite de altura na tela para não invadir o rodapé */
+    .table-limit-wrapper {
+      max-height: 430px;
+      overflow-y: auto;
+      border: 1px solid #cbd5e1;
+    }
+
+    /* Tabelas */
+    table.info-grid, table.occ-table { width: 100%; border-collapse: collapse; }
+    table.info-grid td, table.occ-table td { border: 1px solid #cbd5e1; padding: 6px 8px; vertical-align: top; }
+    .table-limit-wrapper table.occ-table { border: none; }
+    .table-limit-wrapper table.occ-table th:first-child,
+    .table-limit-wrapper table.occ-table td:first-child { border-left: none; }
+    .table-limit-wrapper table.occ-table th:last-child,
+    .table-limit-wrapper table.occ-table td:last-child { border-right: none; }
+
+    .field-label { display: block; font-size: 9px; text-transform: uppercase; color: #64748b; font-weight: 700; margin-bottom: 2px; }
+    .field-value { font-size: 11.5px; color: #0f172a; font-weight: 600; }
+
+    table.occ-table th {
+      position: sticky;
+      top: 0;
+      z-index: 2;
+      background: #f1f5f9;
+      color: #334155;
+      font-size: 10px;
+      text-transform: uppercase;
+      font-weight: 700;
+      border: 1px solid #cbd5e1;
+      border-top: none;
+      padding: 6px 8px;
+      text-align: left;
+    }
+    table.occ-table tbody tr:nth-child(even) td { background: #f8fafc; }
+    table.occ-table tfoot td {
+      background: #eff6ff;
+      color: #1e3a8a;
+      font-weight: 700;
+      font-size: 11px;
+      border-bottom: none;
+    }
+
+    .tag { display: inline-block; padding: 2px 6px; border-radius: 4px; font-size: 9.5px; font-weight: 700; text-transform: uppercase; }
+    .tag-ativo { background: #dcfce7; color: #166534; }
+    .tag-inativo { background: #fee2e2; color: #991b1b; }
+    .empty { text-align: center; color: #64748b; padding: 16px !important; font-style: italic; }
+
+    /* Assinaturas e Rodapé */
+    .signatures {
+      margin-top: 36px;
+      display: flex;
+      justify-content: space-around;
+      gap: 30px;
+    }
+    .sig-box {
+      width: 240px;
+      text-align: center;
+      border-top: 1px solid #334155;
+      padding-top: 6px;
+      font-size: 11px;
+      color: #334155;
+    }
+    .doc-footer {
+      margin-top: 24px;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 9.5px;
+      color: #94a3b8;
+      text-align: center;
+    }
+
+    @media print {
+      body { padding: 0; }
+      .no-print-bar { display: none !important; }
+
+      /* Reserva apenas a altura do rodapé eletrônico nas páginas intermediárias */
+      .footer-space {
+        display: block;
+        height: 15mm;
+      }
+
+      .table-limit-wrapper {
+        max-height: none !important;
+        overflow: visible !important;
+        border: 1px solid #cbd5e1;
+      }
+
+      table.occ-table thead { display: table-header-group; }
+      table.occ-table tfoot { display: table-row-group; }
+      table.occ-table th { position: static; }
+      tr { break-inside: avoid; page-break-inside: avoid; }
+
+      /* Assinaturas no fluxo normal: aparecem apenas no final da última página */
+      .signatures {
+        position: static;
+        margin-top: 36px;
+        padding-bottom: 6mm;
+        break-inside: avoid;
+        page-break-inside: avoid;
+      }
+
+      /* Rodapé eletrônico fixo na base de todas as páginas */
+      .doc-footer {
+        position: fixed;
+        bottom: 0;
+        left: 0;
+        right: 0;
+        height: 11mm;
+        margin: 0 !important;
+        padding-top: 6px;
+        border-top: 1px dashed #cbd5e1;
+        background: #ffffff;
+        text-align: left !important;
+        z-index: 999;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="no-print-bar">
+    <span style="font-weight: 600; color: #1e3a8a;">Pré-visualização de Impressão · NexusERP</span>
+    <div>
+      <button type="button" class="btn-close" onclick="window.close()">Fechar</button>
+      <button type="button" class="btn-print" onclick="window.print()">🖨 Imprimir / Salvar PDF</button>
+    </div>
+  </div>
+
+  <table class="print-layout">
+    <tbody>
+      <tr>
+        <td>
+          <!-- Cabeçalho Institucional da Escola -->
+          <div class="school-header">
+            <div class="school-logo">
+              <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+              </svg>
+            </div>
+            <div class="school-info">
+              <h2 id="esc-nome">E.M.T.P PROFESSOR FRANCISCO DE MELO JABORANDI</h2>
+              <div id="esc-sub" class="sub">Pré Escola • Educação Infantil • Ensino Fundamental I</div>
+              <p id="esc-end">Av. Governador Leonel Brizola, nº 198 - Conjunto São Cristóvão/Jangurussu, Fortaleza - CE • CEP: 60870-000</p>
+              <p id="esc-contato"><strong>CNPJ:</strong> 00.000.000/0001-00 • <strong>INEP:</strong> 23070013 • Tel: (85) 3000-0000</p>
+            </div>
+          </div>
+
+          <div class="doc-header">
+            <div class="doc-title"><h1>Relatório Geral de Estudantes</h1></div>
+            <div class="doc-meta"><strong>Emitido em:</strong> <span id="doc-emissao">-</span></div>
+          </div>
+
+          <div class="section-title">
+            <span>1. Parâmetros e Filtros Aplicados</span>
+          </div>
+          <table class="info-grid">
+            <tr>
+              <td style="width: 34%;"><span class="field-label">Termo de Busca</span><span id="flt-busca" class="field-value">Todos</span></td>
+              <td style="width: 22%;"><span class="field-label">Série / Turma</span><span id="flt-serie-turma" class="field-value">Todas</span></td>
+              <td style="width: 22%;"><span class="field-label">Turno</span><span id="flt-turno" class="field-value">Todos</span></td>
+              <td style="width: 22%;"><span class="field-label">Situação / Status</span><span id="flt-status" class="field-value">Todos</span></td>
+            </tr>
+          </table>
+
+          <div class="section-title">
+            <span>2. Relação de Estudantes Filtrados</span>
+            <span id="alunos-qtd-badge" class="qtd-badge">0 alunos</span>
+          </div>
+
+                    <div class="table-limit-wrapper">
+            <table class="occ-table">
+              <thead id="alunos-thead">
+                <tr>
+                  <th style="width: 34px; text-align: center;">#</th>
+                  <th>Carregando colunas...</th>
+                </tr>
+              </thead>
+              <tbody id="alunos-tbody">
+                <tr><td colspan="2" class="empty">Carregando registros do cache...</td></tr>
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td id="alunos-tfoot-td" colspan="2" style="text-align: right;">
+                    Quantidade total de alunos na lista: <span id="alunos-total-rodape">0</span>
+                  </td>
+                </tr>
+              </tfoot>
+            </table>
+          </div>
+
+
+          <div class="signatures">
+            <div class="sig-box">Secretaria Escolar</div>
+            <div class="sig-box">Coordenação Pedagógica / Direção</div>
+          </div>
+        </td>
+      </tr>
+    </tbody>
+    <tfoot>
+      <tr>
+        <td><div class="footer-space"></div></td>
+      </tr>
+    </tfoot>
+  </table>
+
+  <div class="doc-footer">
+    Documento emitido eletronicamente pelo NexusERP em <span id="footer-emissao">-</span> • Código de Controle: <strong id="footer-codigo">-</strong>
+  </div>
+    <script>
+    function escapeHTML(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function normalizarTexto(txt) {
+      return String(txt || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .trim();
+    }
+
+    function gerarCodigoControle(total) {
+      const agora = new Date();
+      const dataStr = agora.toISOString().slice(0, 10).replace(/-/g, '');
+      const hash = Math.random().toString(36).substring(2, 7).toUpperCase();
+      return `NXR-${dataStr}-${String(total).padStart(3, '0')}-${hash}`;
+    }
+
+    function preencherDadosEscola() {
+      try {
+        const raw = sessionStorage.getItem('erp_sistema_config_filtros_alunos') || localStorage.getItem('erp_sistema_config');
+        if (!raw) return;
+        const cfg = JSON.parse(raw);
+
+        if (cfg.escola_nome) document.getElementById('esc-nome').textContent = cfg.escola_nome;
+        if (cfg.escola_modalidades) document.getElementById('esc-sub').textContent = cfg.escola_modalidades;
+        if (cfg.escola_endereco) document.getElementById('esc-end').textContent = cfg.escola_endereco;
+
+        if (cfg.escola_cnpj || cfg.escola_inep || cfg.escola_telefone) {
+          document.getElementById('esc-contato').innerHTML =
+            `<strong>CNPJ:</strong> ${escapeHTML(cfg.escola_cnpj || '00.000.000/0001-00')} • ` +
+            `<strong>INEP:</strong> ${escapeHTML(cfg.escola_inep || '23070013')} • ` +
+            `Tel: ${escapeHTML(cfg.escola_telefone || '(85) 3000-0000')}`;
+        }
+      } catch (e) {
+        // Mantém os dados institucionais padrão se não houver cache
+      }
+    }
+
+    function atualizarContadores(qtd) {
+      const textoQtd = qtd === 1 ? '1 aluno' : `${qtd} alunos`;
+      document.getElementById('alunos-qtd-badge').textContent = textoQtd;
+      document.getElementById('alunos-total-rodape').textContent = textoQtd;
+      document.getElementById('footer-codigo').textContent = gerarCodigoControle(qtd);
+    }
+
+    const DEFINICOES_COLUNAS = {
+      matricula: {
+        label: 'Matrícula',
+        thStyle: 'width: 85px;',
+        render: (a) => `<strong>${escapeHTML(a.matricula || '-')}</strong>`
+      },
+      nome: {
+        label: 'Nome Completo',
+        thStyle: '',
+        render: (a) => escapeHTML(a.nome || '-')
+      },
+      cpf: {
+        label: 'CPF',
+        thStyle: 'width: 105px;',
+        render: (a) => escapeHTML(a.cpf || '-')
+      },
+      serie_turma: {
+        label: 'Série / Turma',
+        thStyle: '',
+        render: (a) => escapeHTML([a.serie, a.turma].filter(Boolean).join(' - ') || '-')
+      },
+      turno: {
+        label: 'Turno',
+        thStyle: 'width: 75px;',
+        render: (a) => escapeHTML(a.turno || '-')
+      },
+      filiacao: {
+        label: 'Filiação',
+        thStyle: '',
+        render: (a) => {
+          const pais = [a.filiacao1 || a.filicaco1, a.filiacao2].filter(Boolean).join(' / ');
+          return escapeHTML(pais || '-');
+        }
+      },
+      nee: {
+        label: 'NEE / Atenção',
+        thStyle: '',
+        render: (a) => {
+          const val = String(a.nee || '').trim();
+          const temNee = val && !['não', 'nao', 'nenhuma', '-'].includes(val.toLowerCase());
+          return temNee ? `<strong>${escapeHTML(val)}</strong>` : '-';
+        }
+      },
+      contato: {
+        label: 'Telefone / WhatsApp',
+        thStyle: '',
+        render: (a) => escapeHTML(a.whatsapp || a.telefone || a.email || '-')
+      },
+      status: {
+        label: 'Status',
+        thStyle: 'width: 70px; text-align: center;',
+        tdStyle: 'text-align: center;',
+        render: (a) => {
+          const isAtivo = normalizarTexto(a.status) === 'ativo';
+          return `<span class="tag ${isAtivo ? 'tag-ativo' : 'tag-inativo'}">${escapeHTML(a.status || '-')}</span>`;
+        }
+      }
+    };
+    function obterColunasParaImpressao(payload) {
+      if (Array.isArray(payload?.colunas) && payload.colunas.length > 0) {
+        return payload.colunas.filter((id) => DEFINICOES_COLUNAS[id]);
+      }
+
+      try {
+        const salvoRaw = localStorage.getItem('erp_table_cols_alunos');
+        if (salvoRaw) {
+          const mapa = JSON.parse(salvoRaw);
+          const ativas = Object.keys(DEFINICOES_COLUNAS).filter((id) => mapa[id] !== false);
+          if (ativas.length > 0) return ativas;
+        }
+      } catch (e) {
+        // Segue para padrão
+      }
+
+      return ['matricula', 'nome', 'serie_turma', 'turno', 'contato', 'status'];
+    }
+
+    function initImpressao() {
+      preencherDadosEscola();
+
+      const agora = new Date();
+      const dataHora = agora.toLocaleDateString('pt-BR') + ' às ' + agora.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('doc-emissao').textContent = dataHora;
+      document.getElementById('footer-emissao').textContent = dataHora;
+
+      const payloadRaw = sessionStorage.getItem('erp_impressao_alunos_payload') || localStorage.getItem('erp_impressao_alunos_payload');
+      const thead = document.getElementById('alunos-thead');
+      const tbody = document.getElementById('alunos-tbody');
+      const tfootTd = document.getElementById('alunos-tfoot-td');
+
+      let payload = {};
+      try {
+        if (payloadRaw) payload = JSON.parse(payloadRaw);
+      } catch (e) {
+        payload = {};
+      }
+
+      const colsIds = obterColunasParaImpressao(payload);
+      const totalColunasTabela = colsIds.length + 1;
+
+      if (thead) {
+        thead.innerHTML = `
+          <tr>
+            <th style="width: 34px; text-align: center;">#</th>
+            ${colsIds.map((id) => {
+              const def = DEFINICOES_COLUNAS[id];
+              return `<th style="${def.thStyle || ''}">${escapeHTML(def.label)}</th>`;
+            }).join('')}
+          </tr>
+        `;
+      }
+      if (tfootTd) tfootTd.colSpan = totalColunasTabela;
+
+      if (!payloadRaw) {
+        atualizarContadores(0);
+        tbody.innerHTML = `<tr><td colspan="${totalColunasTabela}" class="empty">Nenhum dado encontrado em cache. Retorne à tela de alunos e acione a impressão novamente.</td></tr>`;
+        return;
+      }
+
+      const listaBruta = Array.isArray(payload.alunos) ? payload.alunos : [];
+      const filtros = payload.filtros || {};
+      const termoBusca = normalizarTexto(payload.busca || '');
+
+      const filtrados = listaBruta.filter((aluno) => {
+        if (termoBusca) {
+          const alvo = normalizarTexto(`${aluno.nome} ${aluno.matricula} ${aluno.cpf}`);
+          if (!alvo.includes(termoBusca)) return false;
+        }
+        if (filtros.serie && normalizarTexto(aluno.serie) !== normalizarTexto(filtros.serie)) return false;
+        if (filtros.turma && normalizarTexto(aluno.turma) !== normalizarTexto(filtros.turma)) return false;
+        if (filtros.turno && normalizarTexto(aluno.turno) !== normalizarTexto(filtros.turno)) return false;
+        if (filtros.apenasAtivos === true && normalizarTexto(aluno.status) !== 'ativo') return false;
+        return true;
+      });
+
+      document.getElementById('flt-busca').textContent = payload.busca || 'Todos';
+      document.getElementById('flt-serie-turma').textContent = [filtros.serie, filtros.turma].filter(Boolean).join(' - ') || 'Todas';
+      document.getElementById('flt-turno').textContent = filtros.turno || 'Todos';
+      document.getElementById('flt-status').textContent = filtros.apenasAtivos ? 'Somente Ativos' : 'Todos';
+
+      atualizarContadores(filtrados.length);
+
+      if (!filtrados.length) {
+        tbody.innerHTML = `<tr><td colspan="${totalColunasTabela}" class="empty">Nenhum estudante encontrado para os filtros selecionados.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtrados.map((a, idx) => {
+        const celulasHtml = colsIds.map((id) => {
+          const def = DEFINICOES_COLUNAS[id];
+          return `<td style="${def.tdStyle || ''}">${def.render(a)}</td>`;
+        }).join('');
+
+        return `
+          <tr>
+            <td style="text-align: center;">${idx + 1}</td>
+            ${celulasHtml}
+          </tr>
+        `;
+      }).join('');
+
+      setTimeout(() => {
+        window.print();
+      }, 300);
+    }
+
+    document.addEventListener('DOMContentLoaded', initImpressao);
+  </script>

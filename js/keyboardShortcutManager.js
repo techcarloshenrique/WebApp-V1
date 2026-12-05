@@ -7,8 +7,8 @@ window.KeyboardShortcutsManager = window.KeyboardShortcutsManager || (() => {
   const DICAS_PADRAO = [
     { teclas: ['Alt', 'N'], label: 'Novo' },
     { teclas: ['Alt', 'F'], label: 'Buscar' },
+    { teclas: ['2× Clique'], label: 'Ficha' },
     { teclas: ['Ctrl', 'K'], label: 'Busca rápida' },
-    { teclas: ['2× Clique'], label: 'Ficha' }
   ];
 
   /**
@@ -216,7 +216,6 @@ window.KeyboardShortcutsManager = window.KeyboardShortcutsManager || (() => {
     const container = typeof target === 'string' ? document.querySelector(target) : target;
     if (!container) return null;
 
-    // Aceita array direto (retrocompatibilidade) ou objeto de opções { compacto, atalhos }
     const listaAtalhos = Array.isArray(opcoes) ? opcoes : opcoes?.atalhos;
     const compactoAttr = container.dataset.shortcutsCompact === 'true';
     const modoCompacto = typeof opcoes?.compacto === 'boolean'
@@ -239,9 +238,11 @@ window.KeyboardShortcutsManager = window.KeyboardShortcutsManager || (() => {
         </button>
       `;
     } else {
-      const itens = Array.isArray(listaAtalhos) && listaAtalhos.length ? listaAtalhos : DICAS_PADRAO;
+      const todosItens = Array.isArray(listaAtalhos) && listaAtalhos.length ? listaAtalhos : DICAS_PADRAO;
+      // Limita a exibição a no máximo 3 atalhos na barra
+      const itensVisiveis = todosItens.slice(0, 3);
 
-      const itensHtml = itens.map((item) => {
+      const itensHtml = itensVisiveis.map((item) => {
         const teclasHtml = item.teclas
           .map((t) => `<kbd class="nexus-kbd">${t}</kbd>`)
           .join(' + ');
@@ -257,7 +258,7 @@ window.KeyboardShortcutsManager = window.KeyboardShortcutsManager || (() => {
             title="Ver todos os atalhos"
             data-shortcuts-help
           >
-            <kbd class="nexus-kbd">Shift</kbd> + <kbd class="nexus-kbd">?</kbd>
+            <kbd class="nexus-kbd"> > </kbd>
           </button>
         </div>
       `;
@@ -272,6 +273,7 @@ window.KeyboardShortcutsManager = window.KeyboardShortcutsManager || (() => {
 
     return container;
   }
+
 
   /**
    * Define o modo padrão global (true = apenas botão "Atalhos", false = barra completa)

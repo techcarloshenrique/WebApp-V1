@@ -11,6 +11,7 @@ window.AlunosPage = window.AlunosPage || (() => {
   let selecaoTabelaRegistrada = false;
   let toolbarInstancia = null;
   let filtrosAlunos = null;
+  let colunasAlunos = null;
 
   function escapeHTML(str) {
     return String(str ?? '')
@@ -34,15 +35,16 @@ window.AlunosPage = window.AlunosPage || (() => {
     montarToolbar();
     registrarDelegacaoSelecaoTabela();
 
-    // Carrega as opções de Série, Turma e Turno em paralelo, sem travar a tabela
-    carregarOpcoesFiltrosSistema().then(() => {
-      if (filtrosAlunos && window._filtrosPendentesAlunos) {
-        Object.entries(window._filtrosPendentesAlunos).forEach(([campoId, val]) => {
-          filtrosAlunos.definirValor(campoId, val, false);
-        });
-        delete window._filtrosPendentesAlunos;
-      }
-    });
+    if (typeof carregarOpcoesFiltrosSistema === 'function') {
+      carregarOpcoesFiltrosSistema().then(() => {
+        if (filtrosAlunos && window._filtrosPendentesAlunos) {
+          Object.entries(window._filtrosPendentesAlunos).forEach(([campoId, val]) => {
+            filtrosAlunos.definirValor(campoId, val, false);
+          });
+          delete window._filtrosPendentesAlunos;
+        }
+      });
+    }
 
     const btnPrev = document.getElementById('aluno-btn-prev');
     const btnNext = document.getElementById('aluno-btn-next');
@@ -94,13 +96,20 @@ window.AlunosPage = window.AlunosPage || (() => {
       }
     }
 
+    // Inicia a tela limpa, sem disparar consulta automática ao servidor
+    alunosPagina = [];
     paginaAtual = 1;
+    totalRegistros = 0;
+    totalPaginas = 1;
     cachePaginas = {};
+
     const select = document.getElementById('aluno-itens-pagina');
     if (select) itensPorPagina = Number(select.value || 10);
 
-    carregarLista(true);
+    atualizarControlesPaginacao();
+    tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--erp-muted); padding:28px;">Utilize a busca, aplique um filtro ou clique em <strong>Atualizar</strong> para listar os estudantes.</td></tr>';
   }
+
 
 
   function registrarDelegacaoSelecaoTabela() {
@@ -203,6 +212,7 @@ window.AlunosPage = window.AlunosPage || (() => {
   }
   function montarToolbar() {
     if (!window.ToolbarManager) return;
+    if(!window.TableColumnManager) return;
 
 
     const perfisPagina = window.PAGINAS_ERP?.alunos?.perfis || [];
@@ -223,7 +233,8 @@ window.AlunosPage = window.AlunosPage || (() => {
       acoes: [
         {
           id: 'novo',
-          label: 'Novo',
+          label: 'Cadastrar Aluno',
+          somenteIcone: true,
           variante: 'primary',
           perfis: perfisPagina,
           onClick: () => abrirModal(null)
@@ -231,6 +242,7 @@ window.AlunosPage = window.AlunosPage || (() => {
         '|',
         {
           id: 'filtrar',
+          somenteIcone: true,
           onClick: () => {
             filtrosAlunos?.alternarVisibilidade();
           }
@@ -250,6 +262,7 @@ window.AlunosPage = window.AlunosPage || (() => {
         {
           id: 'editar',
           desabilitado: true,
+          somenteIcone: true,
           perfis: perfisPagina,
           onClick: () => {
             if (alunoSelecionado) abrirModal(alunoSelecionado);
@@ -258,6 +271,7 @@ window.AlunosPage = window.AlunosPage || (() => {
         {
           id: 'excluir',
           desabilitado: true,
+          somenteIcone: true,
           perfis: perfisPagina,
           onClick: () => {
             if (alunoSelecionado) excluir(alunoSelecionado.id, alunoSelecionado.nome);
@@ -266,13 +280,14 @@ window.AlunosPage = window.AlunosPage || (() => {
         '|',
         {
           id: 'exportar',
+          somenteIcone: true,
           opcoes: ['CSV (.csv)', 'Excel (.xlsx)', 'Lista para Impressão (PDF)'],
           onSelect: (formato) => exportarListaAlunos(formato)
         },
         {
           id: 'imprimir',
           somenteIcone: true,
-          onClick: () => window.print()
+          onClick: () => abrirImpressaoFiltrada()
         },
         {
           id: 'atualizar',
@@ -296,57 +311,94 @@ window.AlunosPage = window.AlunosPage || (() => {
           { id: 'serie', label: 'Série', tipo: 'select', opcoes: [] },
           { id: 'turma', label: 'Turma', tipo: 'select', opcoes: [] },
           { id: 'turno', label: 'Turno', tipo: 'select', opcoes: [] },
-          { id: 'apenasAtivos', label: 'Apenas Ativos', tipo: 'boolean', valorInicial: false }
+          { id: 'apenasAtivos', label: 'Ativos', tipo: 'boolean', valorInicial: false }
         ],
         onChange: () => {
           aplicarFiltros();
         }
       });
     }
-  }
 
-  function init() {
-    
-      const tbody = document.getElementById('aluno-tbody');
-      if (!tbody) {
-        requestAnimationFrame(init);
-        return;
-      }
-
-      carregamentoInicialFeito = false;
-      alunoSelecionado = null;
-
-      montarToolbar();
-      registrarDelegacaoSelecaoTabela();
-
-      if (typeof carregarOpcoesFiltrosSistema === 'function') {
-        carregarOpcoesFiltrosSistema().then(() => {
-          if (filtrosAlunos && window._filtrosPendentesAlunos) {
-            Object.entries(window._filtrosPendentesAlunos).forEach(([campoId, val]) => {
-              filtrosAlunos.definirValor(campoId, val, false);
-            });
-            delete window._filtrosPendentesAlunos;
+    if (window.TableColumnManager) {
+      colunasAlunos = TableColumnManager.criar({
+        id: 'alunos',
+        toolbarVinculada: toolbarInstancia,
+        colunas: [
+          {
+            id: 'matricula',
+            label: 'Matrícula',
+            fixa: true, // Nunca pode ser ocultada
+            render: (a) => `<strong>${escapeHTML(a.matricula || '-')}</strong>`
+          },
+          {
+            id: 'nome',
+            label: 'Nome',
+            fixa: true,
+            render: (a) => escapeHTML(a.nome || '-')
+          },
+          {
+            id: 'cpf',
+            label: 'CPF',
+            visivel: false, // Oculta por padrão, mas o usuário pode ativar
+            render: (a) => escapeHTML(a.cpf || '-')
+          },
+          {
+            id: 'serie_turma',
+            label: 'Série / Turma',
+            visivel: true,
+            render: (a) => escapeHTML([a.serie, a.turma].filter(Boolean).join(' - ') || '-')
+          },
+          {
+            id: 'turno',
+            label: 'Turno',
+            visivel: true,
+            render: (a) => escapeHTML(a.turno || '-')
+          },
+          {
+            id: 'filiacao',
+            label: 'Filiação',
+            visivel: false,
+            render: (a) => {
+              const pais = [a.filiacao1 || a.filicaco1, a.filiacao2].filter(Boolean).join(' / ');
+              return escapeHTML(pais || '-');
+            }
+          },
+          {
+            id: 'nee',
+            label: 'NEE / Atenção',
+            visivel: false,
+            render: (a) => {
+              const val = String(a.nee || '').trim();
+              const temNee = val && !['não', 'nao', 'nenhuma', '-'].includes(val.toLowerCase());
+              return temNee
+                ? `<span class="erp-badge" style="background:#fef3c7; color:#b45309;">⚠️ ${escapeHTML(val)}</span>`
+                : '<span style="color:var(--erp-muted);">-</span>';
+            }
+          },
+          {
+            id: 'contato',
+            label: 'Contato',
+            visivel: true,
+            render: (a) => escapeHTML(a.whatsapp || a.telefone || a.email || '-')
+          },
+          {
+            id: 'status',
+            label: 'Status',
+            visivel: true,
+            render: (a) => {
+              const badgeClass = String(a.status).toLowerCase() === 'ativo' ? 'ativo' : 'inativo';
+              return `<span class="erp-badge ${badgeClass}">${escapeHTML(a.status || '-')}</span>`;
+            }
           }
-        });
-      }
+        ],
+        onChange: () => {
+          renderizarTabela();
+        }
+      });
+    }
 
-      const btnPrev = document.getElementById('aluno-btn-prev');
-      const btnNext = document.getElementById('aluno-btn-next');
-      const btnLast = document.getElementById('aluno-btn-last');
 
-      if (btnPrev) btnPrev.onclick = () => mudarPagina(paginaAtual - 1);
-      if (btnNext) btnNext.onclick = () => mudarPagina(paginaAtual + 1);
-      if (btnLast) btnLast.onclick = () => mudarPagina(totalPaginas);
-
-      paginaAtual = 1;
-      cachePaginas = {};
-      const select = document.getElementById('aluno-itens-pagina');
-      if (select) itensPorPagina = Number(select.value || 10);
-
-      carregarLista(true);
-   
   }
-
 
   function converterListaConfig(valorBruto) {
     if (Array.isArray(valorBruto)) {
@@ -520,30 +572,34 @@ window.AlunosPage = window.AlunosPage || (() => {
     const tbody = document.getElementById('aluno-tbody');
     if (!tbody) return;
 
+    const colsAtivas = colunasAlunos ? colunasAlunos.obterColunasVisiveis() : [];
+    const tableEl = tbody.closest('table');
+    const thead = tableEl?.querySelector('thead');
+
+    if (thead && colsAtivas.length) {
+      thead.innerHTML = `<tr>${colsAtivas.map((c) => `<th>${escapeHTML(c.label)}</th>`).join('')}</tr>`;
+    }
+
     definirAlunoSelecionado(null);
     atualizarControlesPaginacao();
 
+    const colspan = colsAtivas.length || 6;
+
     if (!alunosPagina.length) {
-      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; color:var(--erp-muted); padding:20px;">Nenhum aluno encontrado.</td></tr>';
+      tbody.innerHTML = `<tr><td colspan="${colspan}" style="text-align:center; color:var(--erp-muted); padding:20px;">Nenhum aluno encontrado.</td></tr>`;
       return;
     }
 
     tbody.innerHTML = alunosPagina.map((a, idx) => {
-      const badgeClass = String(a.status).toLowerCase() === 'ativo' ? 'ativo' : 'inativo';
-      const serieTurma = [a.serie, a.turma].filter(Boolean).join(' - ') || '-';
-
+      const celulas = colsAtivas.map((col) => `<td>${col.render(a)}</td>`).join('');
       return `
         <tr data-idx="${idx}" style="cursor:pointer;" title="Clique para selecionar · Duplo clique para abrir ficha">
-          <td><strong>${escapeHTML(a.matricula)}</strong></td>
-          <td>${escapeHTML(a.nome)}</td>
-          <td style="min-width: 100px;">${escapeHTML(serieTurma)}</td>
-          <td>${escapeHTML(a.turno || '-')}</td>
-          <td>${escapeHTML(a.telefone || a.email || '-')}</td>
-          <td><span class="erp-badge ${badgeClass}">${escapeHTML(a.status)}</span></td>
+          ${celulas}
         </tr>
       `;
     }).join('');
   }
+
 
   function abrirDrawerResumo(aluno) {
     if (typeof DrawerManager === 'undefined') return;
@@ -745,6 +801,85 @@ window.AlunosPage = window.AlunosPage || (() => {
     if (!alunoAtualFicha) return;
     window.print();
   }
+
+  async function abrirImpressaoFiltrada() {
+    const inputTb = document.querySelector('#toolbar-alunos .nexus-tb__input');
+    const termoBusca = (inputTb?.value ?? document.getElementById('aluno-filtro-busca')?.value ?? '').trim();
+    const f = filtrosAlunos?.obterValores() || {};
+
+    const colunasAtivasIds = colunasAlunos
+      ? colunasAlunos.obterColunasVisiveis().map((c) => c.id)
+      : ['matricula', 'nome', 'serie_turma', 'turno', 'contato', 'status'];
+
+    // Verifica se já temos todos os registros filtrados em memória (sem duplicatas por ID/matrícula)
+    const mapaCache = new Map();
+    Object.values(cachePaginas).forEach((pag) => {
+      (pag.data || []).forEach((a) => {
+        const chave = String(a.id || a.matricula || Math.random());
+        mapaCache.set(chave, a);
+      });
+    });
+
+    let listaCompleta = Array.from(mapaCache.values());
+
+    // Se existem mais registros no total do que os carregados nas páginas visitadas, busca tudo no servidor
+    if (totalRegistros > listaCompleta.length || listaCompleta.length === 0) {
+      if (typeof LoadingOverlay !== 'undefined') {
+        LoadingOverlay.mostrar(`Preparando ${totalRegistros || 'todos os'} registros para impressão...`);
+      }
+
+      try {
+        const res = await erpApiGet({
+          recurso: 'alunos',
+          todos: true,
+          pagina: 1,
+          itensPorPagina: Math.max(totalRegistros, 9999), // Fallback caso o backend use itensPorPagina
+          busca: termoBusca,
+          serie: f.serie || '',
+          turma: f.turma || '',
+          turno: f.turno || '',
+          status: f.apenasAtivos ? 'ativo' : ''
+        });
+
+        if (res && res.success && Array.isArray(res.data)) {
+          listaCompleta = res.data;
+        } else {
+          if (typeof Toast !== 'undefined') {
+            Toast.erro('Erro na Impressão', res?.error || 'Não foi possível carregar a lista completa.');
+          }
+          return;
+        }
+      } catch (err) {
+        if (typeof Toast !== 'undefined') {
+          Toast.erro('Erro de Conexão', 'Falha ao buscar todos os alunos para impressão.');
+        }
+        return;
+      } finally {
+        if (typeof LoadingOverlay !== 'undefined') {
+          LoadingOverlay.ocultar();
+        }
+      }
+    }
+
+    if (!listaCompleta.length) {
+      if (typeof Toast !== 'undefined') {
+        Toast.aviso('Aviso', 'Nenhum estudante encontrado para imprimir com os filtros atuais.');
+      }
+      return;
+    }
+
+    const payloadImpressao = {
+      alunos: listaCompleta,
+      busca: termoBusca,
+      filtros: f,
+      colunas: colunasAtivasIds,
+      ordenacao: ordenacaoAtual
+    };
+
+    sessionStorage.setItem('erp_impressao_alunos_payload', JSON.stringify(payloadImpressao));
+    window.open('../pages/relatorios/imprimir-lista-alunos.html', '_blank');
+  }
+
 
   async function abrirModal(aluno = null) {
     const turnoBruto = String(aluno?.turno || '').trim().toLowerCase();

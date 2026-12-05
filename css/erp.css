@@ -990,6 +990,8 @@ display:block
 }
 
 .nexus-toolbar {
+  position: relative;
+  z-index: 20;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -1114,6 +1116,139 @@ display:block
   user-select: none;
   transition: background-color 0.15s ease, border-color 0.15s ease, filter 0.15s ease, opacity 0.15s ease;
 }
+
+/* Posicionamento relativo para ancorar o badge flutuante */
+.nexus-tb__btn {
+  position: relative;
+}
+
+/* Estilo base do badge (quando o botão tem texto + ícone) */
+.nexus-tb__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 99px;
+  background-color: var(--erp-primary);
+  color: #ffffff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.nexus-tb__badge[hidden] {
+  display: none;
+}
+
+/* Quando somenteIcone = true (sem .nexus-tb__label), o badge flutua no canto superior direito */
+.nexus-tb__btn:not(:has(.nexus-tb__label)) .nexus-tb__badge {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  border: 2px solid var(--erp-surface);
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+}
+
+/* Menu suspenso de seleção de colunas */
+.nexus-cols-menu {
+  min-width: 225px;
+  padding: 0.4rem;
+}
+
+.nexus-cols-menu__header {
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  color: var(--erp-muted);
+  padding: 0.35rem 0.65rem 0.45rem;
+  border-bottom: 1px solid var(--erp-border);
+  margin-bottom: 0.3rem;
+}
+
+.nexus-cols-menu__list {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.nexus-cols-menu__item {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  padding: 0.42rem 0.65rem;
+  border-radius: 6px;
+  font-size: 0.84rem;
+  color: var(--erp-text);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color 0.12s ease;
+}
+
+.nexus-cols-menu__item:hover:not(.is-locked) {
+  background: var(--erp-control-hover);
+}
+
+.nexus-cols-menu__item.is-locked {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.nexus-cols-menu__item small {
+  margin-left: auto;
+  font-size: 0.68rem;
+  color: var(--erp-muted);
+  background: var(--erp-control-bg);
+  padding: 1px 6px;
+  border-radius: 4px;
+}
+
+.nexus-cols-menu__item input[type="checkbox"] {
+  accent-color: var(--erp-primary);
+  width: 15px;
+  height: 15px;
+  cursor: pointer;
+}
+
+.nexus-cols-menu__footer {
+  border-top: 1px solid var(--erp-border);
+  margin-top: 0.35rem;
+  padding-top: 0.35rem;
+}
+
+.nexus-cols-menu__reset {
+  width: 100%;
+  background: transparent;
+  border: none;
+  border-radius: 6px;
+  padding: 0.4rem 0.65rem;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: var(--erp-primary);
+  cursor: pointer;
+  text-align: center;
+}
+
+.nexus-cols-menu__reset:hover {
+  background: rgba(37, 99, 235, 0.1);
+}
+
+
+/* Ajuste no modo responsivo mobile (onde .nexus-tb__label fica oculto via media query) */
+@media (max-width: 640px) {
+  .nexus-tb__btn .nexus-tb__badge {
+    position: absolute;
+    top: -5px;
+    right: -5px;
+    border: 2px solid var(--erp-surface);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.18);
+  }
+}
+
 
 /* Ajuste quadrado APENAS quando o botão tem um único ícone (sem label e sem seta de dropdown) */
 .nexus-tb__btn:not(:has(.nexus-tb__label)) {
@@ -1282,14 +1417,45 @@ display:block
   display: block;
 }
 
+/* Container dos filtros posicionado logo abaixo, pronto para deslizar */
 .nexus-filterbar {
+  position: relative;
+  z-index: 10;
   width: 100%;
   box-sizing: border-box;
-  transition: all 0.2s ease;
+  overflow: hidden;
+  transform-origin: top center;
+  max-height: 500px; /* Altura máxima suficiente para os filtros */
+  opacity: 1;
+  transform: translateY(0);
+  transition:
+    max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    opacity 0.24s ease,
+    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    margin-bottom 0.32s ease,
+    padding-top 0.32s ease,
+    padding-bottom 0.32s ease,
+    border-color 0.2s ease;
 }
 
+/* Estado fechado (escondido atrás da base da toolbar) */
 .nexus-filterbar.is-collapsed {
-  display: none;
+  max-height: 0 !important;
+  opacity: 0;
+  transform: translateY(-16px);
+  margin-bottom: 0 !important;
+  padding-top: 0 !important;
+  padding-bottom: 0 !important;
+  border-color: transparent !important;
+  pointer-events: none;
+}
+
+/* Pequena sobreposição visual no modo bloco para reforçar o efeito de "gaveta" */
+.nexus-fb--bloco:not(.is-collapsed) {
+  margin-top: -6px;
+  padding-top: calc(0.55rem + 6px);
+  border-top-left-radius: 4px;
+  border-top-right-radius: 4px;
 }
 
 /* Modo Bloco (faixa dedicada logo abaixo da Toolbar) */
@@ -1460,22 +1626,40 @@ display:block
     display: none !important;
   }
 }
-/* Cabeçalho de página com barra de atalhos à direita */
+/* Cabeçalho com 1/3 para as informações e 2/3 para os atalhos */
+.erp-card-header,
 .nexus-page-header {
-  display: flex;
-  align-items: flex-start;
-  justify-content: space-between;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  align-items: stretch;
   gap: 16px;
-  flex-wrap: wrap;
   margin-bottom: 16px;
 }
 
+#erp-card-header-info {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+#atalhos-pagina {
+  display: flex;
+  justify-content: flex-end;
+  align-items: stretch;
+  height: 100%;
+}
+
+/* Barra de atalhos em linha (row) com quebra automática (wrap) */
 .nexus-shortcuts-hint {
   display: flex;
-  align-items: center;
-  gap: 12px;
+  flex-direction: row;
   flex-wrap: wrap;
-  padding: 6px 12px;
+  align-items: center;
+  align-content: center; /* Centraliza as linhas verticalmente caso quebre */
+  gap: 8px 14px; /* 8px entre linhas quebradas e 14px entre itens na mesma linha */
+  height: 100%;
+  box-sizing: border-box;
+  padding: 8px 14px;
   border-radius: 8px;
   background-color: var(--erp-control-bg);
   border: 1px solid var(--erp-border);
@@ -1487,8 +1671,9 @@ display:block
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  white-space: nowrap;
+  white-space: nowrap; /* Impede que um atalho se parta ao meio na quebra */
 }
+
 
 .nexus-kbd {
   display: inline-flex;
@@ -1513,6 +1698,7 @@ display:block
   cursor: pointer;
   padding: 2px 4px;
   border-radius: 4px;
+  justify-self: start;
 }
 
 .nexus-shortcuts-hint__more:hover {
@@ -1520,6 +1706,11 @@ display:block
 }
 
 @media (max-width: 768px) {
+  .erp-card-header,
+  .nexus-page-header {
+    grid-template-columns: 1fr;
+  }
+
   .nexus-shortcuts-hint {
     display: none;
   }

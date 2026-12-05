@@ -1,11 +1,12 @@
 /**
- * Nexus ERP - FilterBarManager v1.3
+ * Nexus ERP - FilterBarManager v1.4
  * Gerenciador modular de filtros por coluna acoplado ao ecossistema do ToolbarManager.
- * Suporta: select, boolean (switch), date, text, contagem de filtros ativos, Aplicar/Limpar com diff de estado e toggle via Toolbar.
+ * Suporta: select, boolean (switch), date, text, persistência em localStorage, contagem de filtros ativos e toggle via Toolbar.
  */
 window.FilterBarManager = window.FilterBarManager || (() => {
   const instancias = new Map();
   const STORAGE_KEY_SIZE = 'erp_toolbar_size';
+  const STORAGE_PREFIX_FILTERS = 'erp_fb_saved_';
 
   function criarSvg(paths, size = 16) {
     return `<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
@@ -16,17 +17,51 @@ window.FilterBarManager = window.FilterBarManager || (() => {
     return ['sm', 'md', 'lg'].includes(salvo) ? salvo : fallback;
   }
 
+  function resolverIdInstancia(target, idExplicito) {
+    if (idExplicito) return String(idExplicito);
+    if (typeof target === 'string') {
+      const limpo = target.replace(/[^a-zA-Z0-9_-]/g, '');
+      if (limpo) return limpo;
+    }
+    return `fb-${Math.random().toString(36).slice(2, 9)}`;
+  }
+
+  function lerStorageFiltros(chave) {
+    if (!chave) return null;
+    try {
+      const raw = localStorage.getItem(chave);
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  function gravarStorageFiltros(chave, dados) {
+    if (!chave) return;
+    try {
+      localStorage.setItem(chave, JSON.stringify(dados));
+    } catch (e) {
+      // Ignora erro de cota de armazenamento
+    }
+  }
+
   function criar(target, opcoes = {}) {
     const container = typeof target === 'string' ? document.querySelector(target) : target;
     if (!container) return null;
 
+    const idResolvido = resolverIdInstancia(target, opcoes.id);
+    const persistir = opcoes.persistir !== false;
+    const storageKey = persistir ? `${STORAGE_PREFIX_FILTERS}${idResolvido}` : null;
+    const estadoSalvo = lerStorageFiltros(storageKey);
+
     const config = {
-      id: opcoes.id || `fb-${Math.random().toString(36).slice(2, 9)}`,
+      id: idResolvido,
       modo: opcoes.modo || 'bloco',
       tamanho: opcoes.tamanho || obterTamanhoSalvo('md'),
       recolhivel: opcoes.recolhivel === true,
       abertoInicial: opcoes.abertoInicial !== false,
       aplicarManual: opcoes.aplicarManual === true,
+      persistir,
       campos: Array.isArray(opcoes.campos) ? opcoes.campos : [],
       onChange: typeof opcoes.onChange === 'function' ? opcoes.onChange : null,
       onApply: typeof opcoes.onApply === 'function' ? opcoes.onApply : null,
@@ -42,10 +77,6 @@ window.FilterBarManager = window.FilterBarManager || (() => {
     const wrapper = document.createElement('div');
     wrapper.className = `nexus-filterbar nexus-fb--${config.modo} nexus-tb--${config.tamanho}`;
     wrapper.dataset.filterbarId = config.id;
-
-    if (config.recolhivel && !config.abertoInicial) {
-      wrapper.classList.add('is-collapsed');
-    }
 
     const fieldsGroup = document.createElement('div');
     fieldsGroup.className = 'nexus-fb__fields';
@@ -65,6 +96,9 @@ window.FilterBarManager = window.FilterBarManager || (() => {
       config.campos.forEach((campo) => {
         estadoAplicado[campo.id] = estado[campo.id];
       });
+      if (config.persistir) {
+        gravarStorageFiltros(storageKey, estado);
+      }
     }
 
     function possuiAlteracaoPendente() {
@@ -115,8 +149,19 @@ window.FilterBarManager = window.FilterBarManager || (() => {
 
           const btnLabel = btnFiltro.querySelector('.nexus-tb__label');
           if (btnLabel) {
-            btnLabel.textContent = ativos > 0 ? `Filtros (${ativos})` : 'Filtros';
+            btnLabel.textContent = 'Filtros';
           }
+
+          let badge = btnFiltro.querySelector('.nexus-tb__badge');
+          if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'nexus-tb__badge';
+            btnFiltro.appendChild(badge);
+          }
+
+          badge.textContent = ativos > 0 ? String(ativos) : '';
+          badge.hidden = ativos === 0;
+          btnFiltro.title = ativos > 0 ? `Filtros (${ativos} ativo${ativos > 1 ? 's' : ''})` : 'Filtros';
         }
       }
     }
@@ -133,6 +178,7 @@ window.FilterBarManager = window.FilterBarManager || (() => {
 
     function registrarAlteracaoCampo(campoId = null) {
       if (config.aplicarManual) {
+        if (config.persistir) gravarStorageFiltros(storageKey, estado);
         atualizarEstadoVisual();
         return;
       }
@@ -147,9 +193,11 @@ window.FilterBarManager = window.FilterBarManager || (() => {
       fieldWrap.className = `nexus-fb__item nexus-fb__item--${campo.tipo || 'select'}`;
       fieldWrap.dataset.fieldId = campo.id;
 
+      const possuiSalvo = estadoSalvo && Object.prototype.hasOwnProperty.call(estadoSalvo, campo.id);
+
       // 1. Tipo SELECT
       if (campo.tipo === 'select' || !campo.tipo) {
-        estado[campo.id] = campo.valorInicial ?? '';
+        estado[campo.id] = possuiSalvo ? (estadoSalvo[campo.id] ?? '') : (campo.valorInicial ?? '');
 
         const select = document.createElement('select');
         select.className = 'nexus-fb__select';
@@ -166,6 +214,7 @@ window.FilterBarManager = window.FilterBarManager || (() => {
 
           select.innerHTML = optsHtml.join('');
           select.value = estado[campo.id];
+          select.classList.toggle('is-filtered', select.value !== '');
         };
 
         preencherOpcoes(campo.opcoes);
@@ -176,14 +225,12 @@ window.FilterBarManager = window.FilterBarManager || (() => {
           registrarAlteracaoCampo(campo.id);
         });
 
-        if (estado[campo.id] !== '') select.classList.add('is-filtered');
-
         fieldWrap.appendChild(select);
         controles.set(campo.id, { el: select, tipo: 'select', preencherOpcoes });
       }
       // 2. Tipo BOOLEAN (Switch compacto)
       else if (campo.tipo === 'boolean') {
-        estado[campo.id] = Boolean(campo.valorInicial);
+        estado[campo.id] = possuiSalvo ? Boolean(estadoSalvo[campo.id]) : Boolean(campo.valorInicial);
 
         const labelSwitch = document.createElement('label');
         labelSwitch.className = 'nexus-fb__switch';
@@ -207,7 +254,7 @@ window.FilterBarManager = window.FilterBarManager || (() => {
       }
       // 3. Tipo DATE ou TEXT
       else if (campo.tipo === 'date' || campo.tipo === 'text') {
-        estado[campo.id] = campo.valorInicial ?? '';
+        estado[campo.id] = possuiSalvo ? (estadoSalvo[campo.id] ?? '') : (campo.valorInicial ?? '');
 
         const input = document.createElement('input');
         input.type = campo.tipo;
@@ -215,6 +262,7 @@ window.FilterBarManager = window.FilterBarManager || (() => {
         input.placeholder = campo.placeholder || campo.label || '';
         input.ariaLabel = campo.label || campo.id;
         input.value = estado[campo.id];
+        input.classList.toggle('is-filtered', estado[campo.id] !== '');
 
         if (campo.tipo === 'date' && campo.label) {
           input.title = campo.label;
@@ -234,6 +282,7 @@ window.FilterBarManager = window.FilterBarManager || (() => {
           input.addEventListener('input', () => {
             sincronizarInput();
             if (config.aplicarManual) {
+              if (config.persistir) gravarStorageFiltros(storageKey, estado);
               atualizarEstadoVisual();
             }
           });
@@ -256,6 +305,12 @@ window.FilterBarManager = window.FilterBarManager || (() => {
 
       fieldsGroup.appendChild(fieldWrap);
     });
+    // Se houver filtros salvos ativos ao recarregar, abre a barra automaticamente
+    const possuiFiltrosRestaurados = contarAtivos() > 0;
+    if (config.recolhivel && !config.abertoInicial && !possuiFiltrosRestaurados) {
+      wrapper.classList.add('is-collapsed');
+    }
+
     sincronizarEstadoAplicado();
 
     if (config.aplicarManual) {
@@ -317,6 +372,7 @@ window.FilterBarManager = window.FilterBarManager || (() => {
         const ctrl = controles.get(campoId);
         if (ctrl && ctrl.tipo === 'select') {
           ctrl.preencherOpcoes(novasOpcoes);
+          atualizarEstadoVisual();
         }
       },
       limpar(dispararEvento = true) {
@@ -335,6 +391,10 @@ window.FilterBarManager = window.FilterBarManager || (() => {
           }
         });
 
+        if (storageKey) {
+          localStorage.removeItem(storageKey);
+        }
+
         sincronizarEstadoAplicado();
         atualizarEstadoVisual();
 
@@ -345,12 +405,20 @@ window.FilterBarManager = window.FilterBarManager || (() => {
         }
       },
       alternarVisibilidade(forcarEstado) {
-        if (typeof forcarEstado === 'boolean') {
-          wrapper.classList.toggle('is-collapsed', !forcarEstado);
-        } else {
-          wrapper.classList.toggle('is-collapsed');
-        }
+        const deveAbrir = typeof forcarEstado === 'boolean'
+          ? forcarEstado
+          : wrapper.classList.contains('is-collapsed');
+
+        wrapper.classList.toggle('is-collapsed', !deveAbrir);
         atualizarEstadoVisual();
+
+        if (deveAbrir) {
+          setTimeout(() => {
+            const primeiroFiltro = wrapper.querySelector('select, input:not([type="checkbox"])');
+            if (primeiroFiltro) primeiroFiltro.focus();
+          }, 120);
+        }
+
         return estaVisivel();
       },
       setTamanho(novoTamanho) {

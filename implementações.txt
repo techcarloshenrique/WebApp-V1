@@ -112,3 +112,23 @@ const motivo = await ModalManager.prompt({
   obrigatorio: true
 });
 if (motivo === null) return;
+
+
+
+1. Experiências de Uso e Produtividade (UX)
+
+• Seleção Múltipla (Checkboxes na Tabela) e Ações em Lote:
+	• Atualmente, a tabela permite selecionar apenas um aluno por vez (alunoSelecionado). Adicionar uma coluna de seleção múltipla permitiria enturmar, transferir, alterar status ou gerar declarações/relatórios para 20 ou 30 alunos de uma só vez.
+• Botão "Limpar Busca" (X) e Histórico de Pesquisas Recentes:
+	• No campo de pesquisa da ToolbarManager, adicionar um botão rápido para limpar o texto digitado e exibir os últimos 3 a 5 termos pesquisados acelera muito o atendimento no balcão da secretaria.
+• Colunas Personalizáveis na Tabela:
+	• Permitir que o usuário escolha quais colunas deseja ver na listagem (ex: exibir CPF, Filiação ou NEE/Atenção Pedagógica) e salvar essa preferência no localStorage, assim como você já faz com a densidade da barra (erp_toolbar_size).
+• Ordenação Clicável nos Cabeçalhos (<th>):
+	• Permitir ordenar a tabela clicando em Nome, Matrícula ou Série/Turma (A–Z / Z–A), tanto na visualização da tela quanto antes de gerar o relatório de impressão.
+
+2. Relatórios, Impressão e Comunicação
+
+• Exportação Real em Excel (.xlsx) ou PDF Direto:
+	• No AlunosPage.js, a opção 'Excel (.xlsx)' do menu Exportar atualmente gera um arquivo .csv. Integrar uma biblioteca leve no cliente (como SheetJS/XLSX) geraria planilhas reais com cabeçalho formatado e largura automática de colunas.
+• Impressão Completa Ignorando a Paginação:
+	• Como a impressão atual lê os registros em cache (cachePaginas), se a busca retornar 120 alunos divididos em 12 páginas e o usuário só visitou a página 1, apenas os 10 primeiros serão impressos. Criar um endpoint ou parâmetro todos: true exclusivo para impressão garante que todos os registros filtrados saiam no relatório.
