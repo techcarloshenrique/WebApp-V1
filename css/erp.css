@@ -1450,6 +1450,51 @@ display:block
   pointer-events: none;
 }
 
+/* Animação shimmer para os campos em carregamento */
+@keyframes nexusFbShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.nexus-fb__skeleton {
+  display: inline-block;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--erp-border);
+  background: linear-gradient(
+    90deg,
+    var(--erp-control-bg) 25%,
+    var(--erp-control-hover) 50%,
+    var(--erp-control-bg) 75%
+  );
+  background-size: 200% 100%;
+  animation: nexusFbShimmer 1.4s infinite linear;
+}
+
+/* Ajuste de altura conforme a densidade da toolbar */
+.nexus-tb--sm .nexus-fb__skeleton { height: 30px; }
+.nexus-tb--lg .nexus-fb__skeleton { height: 42px; }
+
+/* Oculta os controles reais enquanto o skeleton estiver ativo */
+.nexus-filterbar.is-loading .nexus-fb__item,
+.nexus-filterbar.is-loading .nexus-fb__apply,
+.nexus-filterbar.is-loading .nexus-fb__clear {
+  display: none !important;
+}
+
+.nexus-filterbar:not(.is-loading) .nexus-fb__skeleton-group {
+  display: none !important;
+}
+
+.nexus-fb__skeleton-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+}
+
+
 /* Pequena sobreposição visual no modo bloco para reforçar o efeito de "gaveta" */
 .nexus-fb--bloco:not(.is-collapsed) {
   margin-top: -6px;

@@ -240,7 +240,7 @@ window.ToolbarManager = window.ToolbarManager || (() => {
       vincularAtalhosGlobais();
     }
 
-        if (config.busca) {
+    if (config.busca) {
       const searchBox = document.createElement('div');
       searchBox.className = 'nexus-tb__search';
       searchBox.innerHTML = `
@@ -248,36 +248,57 @@ window.ToolbarManager = window.ToolbarManager || (() => {
         <input type="search" class="nexus-tb__input" placeholder="${config.busca.placeholder || 'Pesquisar... (Alt+F)'}" aria-label="Pesquisar">
       `;
       const input = searchBox.querySelector('input');
-      const executarBusca = () => {
+      const iconeLupa = searchBox.querySelector('svg');
+      const tempoDebounce = config.busca.debounce ?? 400;
+      let timer = null;
+      let ultimoTermo = null;
+
+      const executarBusca = (forcar = false) => {
+        clearTimeout(timer);
+        const termo = input.value.trim();
+        if (!forcar && termo === ultimoTermo) return;
+        ultimoTermo = termo;
+
         if (typeof config.busca.onSearch === 'function') {
-          config.busca.onSearch(input.value.trim());
+          config.busca.onSearch(termo);
         }
       };
 
-      if (config.busca.apenasNoEnter) {
-        input.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            executarBusca();
-          }
-        });
+      // Tecla Enter dispara imediatamente em qualquer modo
+      input.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          executarBusca(true);
+        }
+      });
 
-        // Dispara também ao clicar no botão nativo "X" de limpar do input[type="search"]
-        input.addEventListener('search', () => {
-          if (input.value.trim() === '') {
-            executarBusca();
-          }
+      // Botão nativo "X" de limpar do input[type="search"]
+      input.addEventListener('search', () => {
+        if (input.value.trim() === '') {
+          executarBusca(true);
+        }
+      });
+
+      // Clique no ícone da lupa dispara imediatamente
+      if (iconeLupa) {
+        iconeLupa.style.cursor = 'pointer';
+        iconeLupa.addEventListener('click', () => {
+          input.focus();
+          executarBusca(true);
         });
-      } else {
-        let timer;
+      }
+
+      // Debounce automático de 400ms quando apenasNoEnter não estiver ativo
+      if (!config.busca.apenasNoEnter) {
         input.addEventListener('input', () => {
           clearTimeout(timer);
-          timer = setTimeout(executarBusca, config.busca.debounce ?? 250);
+          timer = setTimeout(() => executarBusca(false), tempoDebounce);
         });
       }
 
       wrapper.appendChild(searchBox);
     }
+
 
 
     const instancia = {
