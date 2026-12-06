@@ -11,15 +11,16 @@
    */
   function _escaparCelulaCSV(valor) {
     if (valor === null || valor === undefined) return '';
-    const texto = String(valor)
-      .replace(/\r?\n|\r/g, ' ') // Remove quebras de linha internas
-      .trim();
+    const texto = window.NexusSecurityUtils
+      ? window.NexusSecurityUtils.sanitizarCelulaCSV(valor)
+      : String(valor).replace(/\r?\n|\r/g, ' ').trim();
 
     if (texto.includes(';') || texto.includes('"')) {
       return `"${texto.replace(/"/g, '""')}"`;
     }
     return texto;
   }
+
 
   /**
    * Filtra e resolve as colunas ativas com base na configuração ou no TableColumnManager.
