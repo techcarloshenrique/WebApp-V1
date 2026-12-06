@@ -92,14 +92,30 @@ window.FilterBarManager = window.FilterBarManager || (() => {
     btnLimpar.className = 'nexus-tb__btn nexus-tb__btn--ghost nexus-fb__clear';
     btnLimpar.disabled = true;
     btnLimpar.innerHTML = `${criarSvg('<line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/>', 15)}<span class="nexus-tb__label">Limpar filtros</span>`;
-    function sincronizarEstadoAplicado() {
+
+    // Grupo com um único skeleton ocupando 100% da largura do contêiner
+    const skeletonGroup = document.createElement('div');
+    skeletonGroup.className = 'nexus-fb__skeleton-group';
+    skeletonGroup.setAttribute('aria-hidden', 'true');
+
+    const skelUnico = document.createElement('span');
+    skelUnico.className = 'nexus-fb__skeleton';
+    skelUnico.style.width = '100%';
+    skeletonGroup.appendChild(skelUnico);
+
+    wrapper.appendChild(skeletonGroup);
+
+
+    // 1. Atualize a assinatura de sincronizarEstadoAplicado
+    function sincronizarEstadoAplicado(pularGravacao = false) {
       config.campos.forEach((campo) => {
         estadoAplicado[campo.id] = estado[campo.id];
       });
-      if (config.persistir) {
+      if (config.persistir && !pularGravacao) {
         gravarStorageFiltros(storageKey, estado);
       }
     }
+
 
     function possuiAlteracaoPendente() {
       return config.campos.some((campo) => estado[campo.id] !== estadoAplicado[campo.id]);
@@ -305,7 +321,7 @@ window.FilterBarManager = window.FilterBarManager || (() => {
 
       fieldsGroup.appendChild(fieldWrap);
     });
-    // Se houver filtros salvos ativos ao recarregar, abre a barra automaticamente
+
     const possuiFiltrosRestaurados = contarAtivos() > 0;
     if (config.recolhivel && !config.abertoInicial && !possuiFiltrosRestaurados) {
       wrapper.classList.add('is-collapsed');
@@ -336,6 +352,9 @@ window.FilterBarManager = window.FilterBarManager || (() => {
       estaVisivel,
       contarAtivos,
       aplicar: aplicarAgora,
+      setCarregando(ativo) {
+        wrapper.classList.toggle('is-loading', Boolean(ativo));
+      },
       vincularToolbar(tb) {
         toolbarRef = tb;
         atualizarEstadoVisual();
@@ -375,6 +394,7 @@ window.FilterBarManager = window.FilterBarManager || (() => {
           atualizarEstadoVisual();
         }
       },
+      // 2. Atualize o método limpar dentro de const instancia = { ... }
       limpar(dispararEvento = true) {
         config.campos.forEach((campo) => {
           const ctrl = controles.get(campo.id);
@@ -391,11 +411,21 @@ window.FilterBarManager = window.FilterBarManager || (() => {
           }
         });
 
+        // Remove a chave oficial e qualquer variação residual do localStorage
         if (storageKey) {
           localStorage.removeItem(storageKey);
         }
+        Object.keys(localStorage).forEach((k) => {
+          if (k.startsWith(STORAGE_PREFIX_FILTERS) && k.includes(config.id)) {
+            localStorage.removeItem(k);
+          }
+        });
 
-        sincronizarEstadoAplicado();
+        // Atualiza estadoApplied sem regravar no localStorage
+        config.campos.forEach((campo) => {
+          estadoAplicado[campo.id] = estado[campo.id];
+        });
+
         atualizarEstadoVisual();
 
         if (dispararEvento) {
@@ -404,6 +434,8 @@ window.FilterBarManager = window.FilterBarManager || (() => {
           else if (config.onChange) config.onChange({ ...estado }, null, instancia);
         }
       },
+
+
       alternarVisibilidade(forcarEstado) {
         const deveAbrir = typeof forcarEstado === 'boolean'
           ? forcarEstado
@@ -442,6 +474,7 @@ window.FilterBarManager = window.FilterBarManager || (() => {
     instancias.set(config.id, instancia);
     return instancia;
   }
+
 
   return {
     criar,

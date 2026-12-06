@@ -93,7 +93,7 @@ const PAGINAS_ERP = {
       hashDestino: (aluno) => `#ocorrencias?acao=novo&mat=${encodeURIComponent(aluno.matricula || '')}`
     },
     arquivo: '../pages/ocorrencias.html',
-    scripts: ['js/documentoAutenticacao.js', 'js/ocorrenciasPage.js'],
+    scripts: ['js/ocorrenciasPage.js'],
     init: () => window.OcorrenciasPage?.init?.()
   },
 
