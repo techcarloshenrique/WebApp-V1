@@ -1418,24 +1418,32 @@ display:block
 }
 
 /* Container dos filtros posicionado logo abaixo, pronto para deslizar */
+/* Mantém os campos e botões alinhados em uma única linha */
 .nexus-filterbar {
-  position: relative;
-  z-index: 10;
-  width: 100%;
-  box-sizing: border-box;
-  overflow: hidden;
-  transform-origin: top center;
-  max-height: 500px; /* Altura máxima suficiente para os filtros */
-  opacity: 1;
-  transform: translateY(0);
-  transition:
-    max-height 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    opacity 0.24s ease,
-    transform 0.32s cubic-bezier(0.22, 1, 0.36, 1),
-    margin-bottom 0.32s ease,
-    padding-top 0.32s ease,
-    padding-bottom 0.32s ease,
-    border-color 0.2s ease;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+/* Reduz a largura mínima padrão dos selects da FilterBar */
+.nexus-filterbar select,
+.nexus-filterbar .nexus-fb__select,
+.nexus-filterbar .nexus-fb__control {
+  min-width: 135px;
+  max-width: 175px;
+  padding-left: 10px;
+  padding-right: 26px;
+  font-size: 0.84rem;
+}
+
+/* Deixa os botões Aplicar e Limpar mais compactos na mesma linha */
+.nexus-filterbar button,
+.nexus-filterbar .nexus-fb__actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  white-space: nowrap;
 }
 
 /* Estado fechado (escondido atrás da base da toolbar) */
@@ -1449,6 +1457,51 @@ display:block
   border-color: transparent !important;
   pointer-events: none;
 }
+
+/* Animação shimmer para os campos em carregamento */
+@keyframes nexusFbShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
+}
+
+.nexus-fb__skeleton {
+  display: inline-block;
+  height: 36px;
+  border-radius: 8px;
+  border: 1px solid var(--erp-border);
+  background: linear-gradient(
+    90deg,
+    var(--erp-control-bg) 25%,
+    var(--erp-control-hover) 50%,
+    var(--erp-control-bg) 75%
+  );
+  background-size: 200% 100%;
+  animation: nexusFbShimmer 1.4s infinite linear;
+}
+
+/* Ajuste de altura conforme a densidade da toolbar */
+.nexus-tb--sm .nexus-fb__skeleton { height: 30px; }
+.nexus-tb--lg .nexus-fb__skeleton { height: 42px; }
+
+/* Oculta os controles reais enquanto o skeleton estiver ativo */
+.nexus-filterbar.is-loading .nexus-fb__item,
+.nexus-filterbar.is-loading .nexus-fb__apply,
+.nexus-filterbar.is-loading .nexus-fb__clear {
+  display: none !important;
+}
+
+.nexus-filterbar:not(.is-loading) .nexus-fb__skeleton-group {
+  display: none !important;
+}
+
+.nexus-fb__skeleton-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  width: 100%;
+}
+
 
 /* Pequena sobreposição visual no modo bloco para reforçar o efeito de "gaveta" */
 .nexus-fb--bloco:not(.is-collapsed) {
