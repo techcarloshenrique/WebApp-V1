@@ -1,0 +1,163 @@
+
+1. Gestão Pedagógica & Acompanhamento
+
+• Conselho de Classe Digital: Uma tela por turma para registrar pareceres pedagógicos trimestrais/bimestrais, metas de aprendizagem e recomendações por estudante, vinculando automaticamente o histórico de ocorrências e faltas daquele período.
+• Plano de Ação / Acompanhamento Individual (PEI): Módulo para acompanhar estudantes com necessidades específicas ou em risco de evasão, permitindo definir responsáveis, prazos de reavaliação e evolução periódica.
+• Agendamento de Reuniões com Responsáveis: Controle de convocação e agendamento de atendimento presencial/online integrado à agenda da coordenação, gerando protocolo e comprovante de comparecimento.
+
+2. Comunicação & Automação
+
+• Disparo de Avisos e Comunicados em Lote: Envio de mensagens padronizadas via WhatsApp (usando a integração que você já possui no backend) para turmas específicas, turnos ou lista de Busca Ativa, com registro automático no histórico de atendimentos.
+• Notificação Automática de Ocorrências Graves: Ao registrar uma ocorrência de gravidade alta, oferecer um botão rápido de "Notificar Responsável Agora" que já preenche a mensagem com os dados da ocorrência e marca o status responsavel_notificado como Sim.
+
+3. Secretaria & Documentação
+
+OK - • Validação de Documentos por QR Code / Código Autenticador: Gerar um código único (hash curto) no rodapé das declarações e atas impressas, gravando-o na planilha para que qualquer pessoa possa validar a autenticidade do documento em uma página pública simples.
+• Controle de Entrega de Documentos (Checklist de Matrícula): Na ficha do estudante, um checklist rápido (RG, CPF, Certidão, Comprovante de Residência, Histórico Anterior, Foto) indicando visualmente quais documentos estão pendentes.
+• Exportação de Relatórios (CSV / Impressão Filtrada): Botão para exportar a lista filtrada de alunos, ocorrências ou protocolos da secretaria em planilha/CSV ou gerar um relatório consolidado em A4 para a direção.
+
+4. Experiência do Usuário & Segurança
+
+
+
+OK - 5. Gestão e Revogação de Documentos Emitidos
+
+Agora que o sistema grava cada declaração e ficha na aba validacao_documentos, você pode criar uma aba ou sub-tela na Secretaria para gerenciar esse histórico.
+OK - • Histórico de emissões: Tabela listando todos os códigos gerados, o aluno, o tipo de documento, a data e o usuário emissor.
+OK - • Revogação rápida: Botão para alterar o status de VÁLIDO para REVOGADO caso uma declaração tenha sido emitida com erro, invalidando-a na hora na página pública.
+
+
+5. Painel de Indicadores Pedagógicos (Dashboard Avançado)
+
+Evoluir o dashboard.html com gráficos e alertas preventivos cruzando os dados que você já coleta nas abas.
+• Radar de evasão: Ranking automático dos alunos com maior índice de faltas no mês e status de quantos já receberam atendimento à família.
+• Mapa de ocorrências: Contagem de ocorrências por turma, turno e tipo (disciplinar, pedagógica, atraso) para orientar reuniões de conselho de classe.
+
+
+
+6. Dossiê Completo do Aluno (PDF Único)
+
+Um botão na Ficha do Estudante que reúne em um único documento A4 todas as informações consolidadas do aluno.
+• Visão 360º: Inclui dados cadastrais, resumo percentual de frequência, histórico de ocorrências e todas as atas de atendimento à família em ordem cronológica, ideal para encaminhamento ao Conselho Tutelar ou transferência.
+
+############ COMMAND PALETT ##############
+
+
+
+Além de navegar para telas (#alunos, #ocorrencias), adicione comandos que executam tarefas na hora:
+• Impressão direta: Digitar declaração ou imprimir ficha abre direto o seletor de aluno e dispara o ImpressaoManager.abrir(...).
+• Utilitários do sistema: Comandos como Alternar Tema (Dark/Light), Sincronizar Dados da Escola, Validar Documento (Abrir Portal Público) ou Sair / Encerrar Sessão.
+
+
+
+1. Performance e Resiliência (Apps Script + Google Sheets)
+
+• Fila de Sincronização Offline (Background Sync / Outbox): Como o projeto já usa Service Worker (sw.js), criar um SyncQueueManager em localStorage para enfileirar lançamentos (como frequências ou ocorrências) quando a internet da escola oscilar. O sistema sincroniza automaticamente ao detectar o evento window.addEventListener('online'), exibindo um badge discreto no topo.
+• Expurgo Automático da Lixeira via Trigger (TTL): Adicionar uma função limparLixeiraExpirada() no LixeiraService.gs vinculada a um acionador diário (Time-driven trigger) do Apps Script. Ela exclui definitivamente registros na quarentena com mais de 30 ou 60 dias e grava um resumo consolidado no LogsService, evitando que a planilha cresça indefinidamente e degrade a leitura.
+• Batch Requests (erpApiBatch): Criar um endpoint recurso=batch no main.gs que recebe um array de ações em um único doPost. Isso reduz drasticamente a latência no carregamento inicial de dashboards ou telas com múltiplos selects, evitando múltiplas chamadas HTTP simultâneas ao Apps Script.
+
+2. Auditoria, Segurança e Governança
+
+• Aba "Logs e Auditoria" em Configurações (sys-auditoria.html): Aproveitar que o LogsService.registrar() já está estruturado e adicionar uma 4ª aba em sistema-config.html. Ela exibiria a trilha de auditoria paginada (quem alterou, quando, qual entidade e antes/depois) com filtros por usuário, data e ação crítica (exclusões, revogações de documentos e restaurações da lixeira).
+• Assinatura Digital com PIN Operacional: Para ações críticas (revogar documento emitido, excluir definitivamente da lixeira ou emitir histórico final), exigir a confirmação de um PIN numérico de 4 ou 6 dígitos cadastrado no perfil do usuário. Isso protege o sistema caso um secretário deixe o terminal desbloqueado na recepção.
+• Renovação Silenciosa de Sessão (Sliding Expiration): No authGuard.js e UsuariosService.gs, implementar um renovador automático de token_expira sempre que houver interação ativa do usuário faltando menos de 15 minutos para expirar. Isso evita que o usuário perca um formulário longo por expiração abrupta do token.
+
+3. Produtividade e Experiência do Usuário (UX)
+
+• Ações Rápidas Diretas no Command Palette (Ctrl+K): Expandir o commandPalette.js para que, ao selecionar um aluno, o usuário possa pressionar Tab ou → para abrir sub-ações imediatas (ex: Emitir Dossiê, Registrar Ocorrência, Ver Frequência) sem precisar carregar a ficha completa do estudante primeiro.
+• Central de Notificações Inteligentes (Sininho no Header): Criar um componente NotificationCenter alimentado por verificações leves em cache:
+	• Alertas de evasão escolar (alunos com 3+ faltas consecutivas).
+	• Documentos emitidos recentemente ou revogados.
+	• Itens prestes a expirar na lixeira.
+• Atalhos de Teclado Globais (KeyboardShortcutsManager): Padronizar atalhos como Alt+N para novo registro na tela atual, Esc para fechar o modal ativo no topo da pilha e Ctrl+S para disparar o ButtonManager de salvar nos formulários.
+	-> Atributo Opcional de Precisão: Em qualquer botão de nova tela que você criar no futuro, basta adicionar data-shortcut="novo" ou data-shortcut="salvar" caso o texto do botão seja diferente de + Novo ....
+
+
+
+4. Operação Escolar e Relatórios
+
+• Emissão em Lote (Batch PDF) com ImpressaoManager: Permitir selecionar múltiplos alunos (ou uma turma inteira) para gerar Declarações de Escolaridade ou Boletins em um único documento A4 multipágina, gerando um código NX-... individual no rodapé de cada página para validação no portal público.
+
+
+
+
+7. Experiência Mobile / Tablet em Sala de Aula
+
+• Modo Cartões (Cards Responsivos) em telas pequenas: Em celulares ou tablets usados pelos professores em sala, transformar automaticamente as linhas da tabela de chamada em cartões verticais com botões grandes otimizados para o polegar e barra fixa de Salvar Chamada na base da tela.
+
+
+modalmanager
+
+Exemplos de Uso nas Páginas
+
+• Confirmação de Exclusão (perigo):javascript
+const ok = await ModalManager.confirmar({
+  titulo: 'Mover para a Lixeira?',
+  mensagem: 'O registro ficará em quarentena por 30 dias antes do expurgo definitivo.',
+  variante: 'perigo',
+  textoConfirmar: 'Sim, excluir'
+});
+Use o código com cuidado.
+• Exclusão com Motivo Obrigatório (prompt para LixeiraService):javascript
+const motivo = await ModalManager.prompt({
+  titulo: 'Excluir Ocorrência',
+  mensagem: 'Informe o motivo da exclusão para registro na auditoria:',
+  variante: 'aviso',
+  placeholder: 'Ex: Registro duplicado...',
+  obrigatorio: true
+});
+if (motivo === null) return;
+
+
+
+1. Experiências de Uso e Produtividade (UX)
+
+• Seleção Múltipla (Checkboxes na Tabela) e Ações em Lote:
+	• Atualmente, a tabela permite selecionar apenas um aluno por vez (alunoSelecionado). Adicionar uma coluna de seleção múltipla permitiria enturmar, transferir, alterar status ou gerar declarações/relatórios para 20 ou 30 alunos de uma só vez.
+• Botão "Limpar Busca" (X) e Histórico de Pesquisas Recentes:
+	• No campo de pesquisa da ToolbarManager, adicionar um botão rápido para limpar o texto digitado e exibir os últimos 3 a 5 termos pesquisados acelera muito o atendimento no balcão da secretaria.
+
+• Ordenação Clicável nos Cabeçalhos (<th>):
+	• Permitir ordenar a tabela clicando em Nome, Matrícula ou Série/Turma (A–Z / Z–A), tanto na visualização da tela quanto antes de gerar o relatório de impressão.
+
+
+replicar essa mesma estrutura modular (Toolbar + FilterBar com badge + Colunas personalizáveis + Impressão completa) em outra tela do Nexus ERP, como Ocorrências
+
+
+// 1. Exportação CSV / Excel respeitando colunas ativas do TableColumnManager
+NexusExportUtils.baixarCSV({
+  dados: registrosFiltrados,
+  colunas: definicaoColunas,
+  columnManager: tableColumnManager,
+  nomeArquivo: 'relatorio_ocorrencias',
+});
+
+// 2. Impressão institucional segura (valida HEAD antes de abrir aba)
+NexusExportUtils.abrirImpressao({
+  url: 'pages/imprimir-ocorrencias.html',
+  storageKey: 'erp_print_ocorrencias',
+  payload: {
+    registros: todosRegistrosFiltrados,
+    filtros: filterBarManager.getValores(),
+    colunasAtivas: tableColumnManager.getColunasAtivas(),
+    ordenacao: estadoOrdenacao,
+  },
+});
+
+
+
+
+1. Experiência do Usuário (UX & Produtividade)
+
+
+• Busca com Debounce Automático na ToolbarManager: Dispara a pesquisa automaticamente 400ms após o usuário parar de digitar, mantendo o botão de busca manual para consultas imediatas.
+
+2. Segurança, Auditoria & LGPD (Frontend + Google Apps Script)
+
+• Mascaramento de Dados Sensíveis (LGPD) com Toggle: Oculta parcialmente CPF, telefone e endereço na listagem geral (ex: ***.456.789-**), exibindo um ícone de olho para revelar sob demanda. Registra a visualização no log de auditoria quando dados sensíveis são revelados.
+
+
+• Trilha de Auditoria Imutável (AuditLogService.gs): Cria uma aba oculta ou protegida (Logs_Auditoria) no Google Sheets que grava automaticamente timestamp, usuario_email, perfil, acao (criar, editar, excluir, exportar_csv, imprimir) e resumo_alteracao.
+
+
+• Sanitização Centralizada (NexusSecurityUtils.js): Extrai a função escapeHTML() (atualmente duplicada em cada página) e adiciona validadores de entrada e proteção contra fórmulas maliciosas em exportações CSV (=, +, -, @ no início de células — CSV Injection).

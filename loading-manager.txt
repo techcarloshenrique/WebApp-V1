@@ -1,0 +1,68 @@
+
+1. Estilos Visuais (opcoes.tipo)
+
+• 'spinner' (Padrão): Anel duplo giratório, ideal para carregamentos gerais de página e salvamento de formulários.
+• 'dots': Três pontos com salto sequencial, indicado para buscas rápidas e carregamentos leves dentro de cards.
+• 'bars': Quatro barras verticais em onda, recomendado para sincronização de planilhas, importações e processamento de relatórios.
+• 'pulse': Ondas circulares tipo radar, ideal para autenticação, validação de tokens, QR Code e encerramento de sessão.
+• 'progress': Barra de progresso contínua indeterminada, ideal para geração de PDFs (como o Dossiê do Aluno) e backups.
+
+2. Métodos e Formas de Uso
+
+
+A. Tela Cheia (Global)
+
+Bloqueia a interface inteira com fundo desfocado. Aceita tanto LoadingManager quanto o alias LoadingOverlay:
+javascript
+// Uso simples (usa 'spinner' por padrão)
+LoadingManager.mostrar('Carregando estudantes...');
+
+// Com estilo específico e subtítulo explicativo
+LoadingManager.mostrar('Gerando Dossiê em PDF...', {
+  tipo: 'progress',
+  subtexto: 'Compilando histórico escolar, frequência e ocorrências'
+});
+
+// Para fechar (use true se quiser forçar o fechamento imediato)
+LoadingManager.ocultar();
+LoadingManager.ocultar(true);
+Use o código com cuidado.
+
+B. Atualização Dinâmica de Mensagem (Multi-etapas)
+
+Permite mudar o texto e o subtítulo sem fechar o modal nem reiniciar a animação, ideal para processos em lote:
+javascript
+LoadingManager.mostrar('Iniciando importação...', { tipo: 'bars', subtexto: 'Etapa 1 de 3: Validando planilha' });
+
+// Durante o processo:
+LoadingManager.atualizarTexto('Gravando registros...', 'Etapa 2 de 3: Salvando 120 estudantes');
+
+// Ao finalizar:
+LoadingManager.ocultar(true);
+Use o código com cuidado.
+
+C. Carregamento Isolado em um Elemento (noElemento)
+
+Exibe o loader apenas dentro de um card, tabela ou contêiner específico (via seletor CSS ou referência DOM), mantendo o menu lateral e o restante do sistema livres para o usuário navegar:
+javascript
+// Exibe o loader apenas dentro do card de gráficos
+LoadingManager.noElemento('#card-graficos-dashboard', 'Atualizando indicadores...', {
+  tipo: 'dots',
+  subtexto: 'Buscando dados recentes'
+});
+
+// Remove o loader apenas desse card
+LoadingManager.removerDoElemento('#card-graficos-dashboard');
+Use o código com cuidado.
+
+D. Wrapper Automático (executar)
+
+Envolve qualquer função async, exibindo o loader automaticamente antes de iniciar e ocultando-o no finally (mesmo se der erro):
+javascript
+const resultado = await LoadingManager.executar(
+  async () => {
+    return await erpApiPost({ acao: 'limpar_lixeira_expirada' });
+  },
+  'Executando expurgo da lixeira...',
+  { tipo: 'bars', subtexto: 'Removendo registros com quarentena vencida' }
+);
