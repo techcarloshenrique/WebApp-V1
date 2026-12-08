@@ -1,0 +1,54 @@
+<div id="modal-revogar-documento" style="display: none; position: fixed; top: 0; left: 0; right: 0; bottom: 0; width: 100vw; height: 100vh; background: rgba(15, 23, 42, 0.65); backdrop-filter: blur(2px); z-index: 99999; align-items: center; justify-content: center; padding: 16px;">
+  <div class="erp-card" style="width: 100%; max-width: 480px; margin: 0; border-top: 4px solid #ef4444; box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.25); animation: fadeInScale 0.15s ease-out;">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+      <h3 style="margin: 0; font-size: 1.15rem; color: var(--erp-text); display: flex; align-items: center; gap: 8px;">
+        🚫 Revogar Documento Oficial
+      </h3>
+      <button type="button" onclick="DocumentosEmitidosPage.fecharModalRevogacao()" style="background: none; border: none; font-size: 1.25rem; cursor: pointer; color: var(--erp-muted); line-height: 1;">✕</button>
+    </div>
+
+    <!-- Resumo do Documento -->
+    <div style="background: rgba(239, 68, 68, 0.08); border: 1px solid rgba(239, 68, 68, 0.25); border-radius: 8px; padding: 12px; margin-bottom: 16px; font-size: 0.88rem; line-height: 1.45;">
+      <div style="color: var(--erp-text);"><strong>Documento:</strong> <span id="rev-doc-tipo">-</span> (<span id="rev-doc-codigo" style="font-family: monospace; font-weight: 700;">-</span>)</div>
+      <div style="color: var(--erp-text); margin-top: 2px;"><strong>Titular:</strong> <span id="rev-doc-titular">-</span></div>
+      <div style="color: #dc2626; font-size: 0.82rem; margin-top: 8px; font-weight: 500;">
+        ⚠️ Esta ação é irreversível. Ao ler o QR Code, o portal público passará a exibir "DOCUMENTO REVOGADO".
+      </div>
+    </div>
+
+    <form onsubmit="DocumentosEmitidosPage.confirmarRevogacao(event)">
+      <input type="hidden" id="rev-input-codigo" />
+
+      <div class="erp-field" style="margin-bottom: 12px;">
+        <label for="rev-select-motivo">Motivo da Revogação *</label>
+        <select id="rev-select-motivo" class="erp-select" onchange="DocumentosEmitidosPage.aoMudarMotivoSelect(this.value)" required>
+          <option value="" disabled selected>Selecione um motivo...</option>
+          <option value="Emitido com dados cadastrais incorretos">Emitido com dados cadastrais incorretos</option>
+          <option value="Emissão em duplicidade">Emissão em duplicidade</option>
+          <option value="Alteração de matrícula / turma do estudante">Alteração de matrícula / turma do estudante</option>
+          <option value="Solicitação cancelada pelo responsável">Solicitação cancelada pelo responsável</option>
+          <option value="OUTRO">Outro motivo (especificar abaixo)...</option>
+        </select>
+      </div>
+
+      <div class="erp-field" id="rev-wrap-motivo-custom" style="display: none; margin-bottom: 16px;">
+        <label for="rev-input-motivo-custom">Descreva o motivo *</label>
+        <input
+          type="text"
+          id="rev-input-motivo-custom"
+          class="erp-input"
+          placeholder="Digite o motivo da invalidação..."
+          maxlength="140"
+          oninput="DocumentosEmitidosPage.validarFormularioRevogacao()"
+        />
+      </div>
+
+      <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 18px;">
+        <button type="button" class="erp-btn secondary" onclick="DocumentosEmitidosPage.fecharModalRevogacao()">Cancelar</button>
+        <button type="submit" id="btn-confirmar-revogacao" class="erp-btn danger" disabled style="opacity: 0.55; cursor: not-allowed;">
+          🚫 Confirmar Revogação
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

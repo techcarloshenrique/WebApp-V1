@@ -1,0 +1,234 @@
+<style>
+  .aud-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 16px;
+  }
+
+  .aud-filters {
+    display: grid;
+    grid-template-columns: 2fr 1.2fr 1fr 1fr auto;
+    gap: 10px;
+    align-items: end;
+    background: var(--erp-control-bg, #f8fafc);
+    border: 1px solid var(--erp-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    margin-bottom: 16px;
+  }
+
+  @media (max-width: 900px) {
+    .aud-filters {
+      grid-template-columns: 1fr 1fr;
+    }
+  }
+
+  .aud-field label {
+    display: block;
+    font-size: 0.78rem;
+    font-weight: 600;
+    color: var(--erp-muted);
+    margin-bottom: 4px;
+  }
+
+  .aud-input,
+  .aud-select {
+    width: 100%;
+    padding: 7px 10px;
+    font-size: 0.86rem;
+    border: 1px solid var(--erp-border);
+    border-radius: 7px;
+    background: var(--erp-surface, #ffffff);
+    color: var(--erp-text);
+    box-sizing: border-box;
+  }
+
+  .aud-btn {
+    padding: 7px 13px;
+    font-size: 0.85rem;
+    font-weight: 600;
+    border-radius: 7px;
+    border: 1px solid var(--erp-border);
+    background: var(--erp-surface, #ffffff);
+    color: var(--erp-text);
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: opacity 0.15s, background 0.15s;
+  }
+
+  .aud-btn:hover:not(:disabled) {
+    background: var(--erp-control-bg, #f1f5f9);
+  }
+
+  .aud-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .aud-btn-primary {
+    background: var(--erp-primary, #2563eb);
+    color: #ffffff;
+    border-color: var(--erp-primary, #2563eb);
+  }
+
+  .aud-btn-primary:hover:not(:disabled) {
+    opacity: 0.92;
+    background: var(--erp-primary, #2563eb);
+  }
+
+  .aud-btn-danger {
+    color: #dc2626;
+    border-color: #fecaca;
+    background: #fef2f2;
+  }
+
+  .aud-btn-danger:hover:not(:disabled) {
+    background: #fee2e2;
+  }
+
+  .aud-table-wrap {
+    border: 1px solid var(--erp-border);
+    border-radius: 10px;
+    overflow-x: auto;
+    background: var(--erp-surface, #ffffff);
+  }
+
+  .aud-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.86rem;
+  }
+
+  .aud-table th {
+    text-align: left;
+    padding: 10px 12px;
+    font-size: 0.76rem;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+    color: var(--erp-muted);
+    background: var(--erp-control-bg, #f8fafc);
+    border-bottom: 1px solid var(--erp-border);
+  }
+
+  .aud-table td {
+    padding: 10px 12px;
+    border-bottom: 1px solid var(--erp-border);
+    color: var(--erp-text);
+    vertical-align: middle;
+  }
+
+  .aud-table tr:last-child td {
+    border-bottom: none;
+  }
+
+  .aud-table tr:hover td {
+    background: rgba(148, 163, 184, 0.06);
+  }
+
+  .aud-badge {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 999px;
+    font-size: 0.74rem;
+    font-weight: 700;
+    border: 1px solid var(--erp-border);
+    background: var(--erp-control-bg, #f1f5f9);
+    color: var(--erp-text);
+  }
+
+  .aud-badge-ok { background: #dcfce7; color: #166534; border-color: #bbf7d0; }
+  .aud-badge-warn { background: #fef3c7; color: #92400e; border-color: #fde68a; }
+  .aud-badge-err { background: #fee2e2; color: #991b1b; border-color: #fecaca; }
+  .aud-badge-info { background: #dbeafe; color: #1e40af; border-color: #bfdbfe; }
+
+  .aud-footer {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    font-size: 0.83rem;
+    color: var(--erp-muted);
+  }
+</style>
+
+<div id="tab-auditoria-wrapper">
+  <div class="aud-toolbar">
+    <div>
+      <h3 style="margin: 0; font-size: 1.08rem; color: var(--erp-text);">🛡️ Trilha de Auditoria e Logs</h3>
+      <p style="margin: 2px 0 0 0; font-size: 0.83rem; color: var(--erp-muted);">
+        Histórico de ações críticas, tentativas negadas, restaurações e expurgos automáticos.
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <button type="button" class="aud-btn aud-btn-danger" id="btn-expurgo-manual-lixeira" title="Remover definitivamente registros da lixeira com mais de 30 dias">
+        🔥 Expurgar Lixeira (+30d)
+      </button>
+      <button type="button" class="aud-btn aud-btn-primary" id="btn-atualizar-auditoria">
+        🔄 Atualizar
+      </button>
+    </div>
+  </div>
+
+    <!-- Filtros (100% compatíveis com LogsService.listar) -->
+  <div class="aud-filters" style="grid-template-columns: 2fr 1.2fr 1.2fr auto;">
+    <div class="aud-field">
+      <label for="auditoria-busca">Buscar por usuário, ação ou detalhes</label>
+      <input type="text" id="auditoria-busca" class="aud-input" placeholder="Ex: admin, EXPURGO, aluno, NX-...">
+    </div>
+
+    <div class="aud-field">
+      <label for="auditoria-filtro-status">Status</label>
+      <select id="auditoria-filtro-status" class="aud-select">
+        <option value="">Todos os status</option>
+        <option value="SUCESSO">SUCESSO</option>
+        <option value="NEGADO">NEGADO</option>
+        <option value="ERRO">ERRO</option>
+      </select>
+    </div>
+
+    <div class="aud-field">
+      <label for="auditoria-data">Data</label>
+      <input type="date" id="auditoria-data" class="aud-input">
+    </div>
+
+    <div style="display: flex; gap: 6px;">
+      <button type="button" class="aud-btn aud-btn-primary" id="btn-filtrar-auditoria">Filtrar</button>
+      <button type="button" class="aud-btn" id="btn-limpar-auditoria" title="Limpar filtros">✕</button>
+    </div>
+  </div>
+
+
+  <!-- Tabela -->
+  <div class="aud-table-wrap">
+    <table class="aud-table" id="tabela-auditoria">
+      <thead>
+        <tr>
+          <th style="width: 155px;">Data / Hora</th>
+          <th style="width: 150px;">Usuário</th>
+          <th style="width: 155px;">Ação</th>
+          <th style="width: 110px;">Status</th>
+          <th>Detalhes</th>
+          <th style="width: 75px; text-align: right;">JSON</th>
+        </tr>
+      </thead>
+      <tbody id="tbody-auditoria"></tbody>
+    </table>
+  </div>
+
+  <!-- Paginação -->
+  <div class="aud-footer">
+    <span id="auditoria-info-paginacao">Carregando registros...</span>
+    <div style="display: flex; gap: 6px;">
+      <button type="button" class="aud-btn" id="btn-auditoria-anterior" disabled>◀ Anterior</button>
+      <button type="button" class="aud-btn" id="btn-auditoria-proximo" disabled>Próxima ▶</button>
+    </div>
+  </div>
+</div>

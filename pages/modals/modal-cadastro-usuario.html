@@ -1,0 +1,85 @@
+<!-- pages/modals/modal-cadastro-usuario.html -->
+<div class="erp-modal-modern">
+  <div class="erp-modal-dialog" style="max-width: 580px; width: 100%; background: var(--erp-surface, #ffffff); border-radius: 14px; overflow: hidden;">
+    <div class="erp-modal-header" style="background: var(--erp-surface, #ffffff); border-bottom: 1px solid var(--erp-border, #e2e8f0);">
+      <div>
+        <h3>Cadastrar Novo Usuário</h3>
+        <p class="erp-modal-subtitle">Preencha os dados de acesso, perfil e PIN de autorização</p>
+      </div>
+      <button type="button" class="erp-modal-close" data-modal-close aria-label="Fechar">&times;</button>
+    </div>
+
+    <form id="form-cadastro-usuario" autocomplete="off" style="background: var(--erp-surface, #ffffff);">
+      <div class="erp-modal-body" style="background: var(--erp-surface, #ffffff); padding: 20px 24px;">
+        <div class="erp-form-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;">
+          <div class="erp-form-group">
+            <label for="usuario-login">Login <span style="color:#ef4444;">*</span></label>
+            <input type="text" id="usuario-login" name="login" class="erp-input" required placeholder="Ex: joao.silva" />
+          </div>
+
+          <div class="erp-form-group">
+            <label for="usuario-nome">Nome Completo <span style="color:#ef4444;">*</span></label>
+            <input type="text" id="usuario-nome" name="nome" class="erp-input" required placeholder="Nome completo do usuário" />
+          </div>
+
+          <div class="erp-form-group">
+            <label for="usuario-cargo">Cargo / Função</label>
+            <select id="usuario-cargo" name="cargo" class="erp-input">
+              <option value="">Selecione um cargo...</option>
+              <option value="Diretor">Diretor</option>
+              <option value="Coordenador">Coordenador</option>
+              <option value="Secretário">Secretário</option>
+              <option value="Professor">Professor</option>
+              <option value="Apoio Adm/Financeiro">Apoio Adm/Financeiro</option>
+              <option value="Outro">Outro</option>
+            </select>
+          </div>
+
+          <div class="erp-form-group">
+            <label for="usuario-senha">Senha <span id="req-usuario-senha" style="color:#ef4444;">*</span></label>
+            <input type="password" id="usuario-senha" name="senha" class="erp-input" placeholder="••••••••" />
+            <small id="hint-usuario-senha" style="display:none; color:var(--erp-muted, #64748b); font-size:11px; margin-top:4px;">
+              Deixe em branco para manter a senha atual.
+            </small>
+          </div>
+
+          <div class="erp-form-group">
+            <label for="usuario-pin">PIN de Autorização (4 a 6 dígitos)</label>
+            <input type="password" id="usuario-pin" name="pin" class="erp-input" inputmode="numeric"
+              maxlength="6" placeholder="••••" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)" />
+            <small id="hint-usuario-pin" style="display:block; color:var(--erp-muted, #64748b); font-size:11px; margin-top:4px;">
+              Usado para autorizar documentos e impressões restritas.
+            </small>
+          </div>
+
+          <div class="erp-form-group">
+            <label for="usuario-nivel">Nível de Acesso</label>
+            <select id="usuario-nivel" name="nivel" class="erp-input">
+              <option value="usuario">Usuário</option>
+              <option value="editor">Editor</option>
+              <option value="admin">Admin</option>
+            </select>
+          </div>
+
+          <div class="erp-form-group">
+            <label for="usuario-status">Status</label>
+            <select id="usuario-status" name="status" class="erp-input">
+              <option value="ativo">Ativo</option>
+              <option value="inativo">Inativo</option>
+            </select>
+          </div>
+
+          <div class="erp-form-group">
+            <label for="usuario-foto">URL ou Base64 da Foto</label>
+            <input type="text" id="usuario-foto" name="foto" class="erp-input" placeholder="https://... ou data:image/..." />
+          </div>
+        </div>
+      </div>
+
+      <div class="erp-modal-footer" style="background: var(--erp-surface, #ffffff); border-top: 1px solid var(--erp-border, #e2e8f0); padding: 14px 24px; display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="erp-btn erp-btn-secondary" data-modal-close style="padding: 8px 16px; border-radius: 8px; border: 1px solid var(--erp-border, #cbd5e1); background: var(--erp-control-bg, #f1f5f9); cursor: pointer;">Cancelar</button>
+        <button type="submit" class="erp-btn erp-btn-primary btn-salvar-modal" style="padding: 8px 18px; border-radius: 8px; border: none; background: var(--erp-primary, #2563eb); color: #ffffff; font-weight: 600; cursor: pointer;">Salvar Usuário</button>
+      </div>
+    </form>
+  </div>
+</div>

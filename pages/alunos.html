@@ -1,0 +1,77 @@
+<div id="aluno-lista-view" class="erp-card">
+  <!-- Cabeçalho Limpo -->
+  <div class="erp-card-header">
+  <div id="erp-card-header-info">
+    <h2 style="margin: 0 0 4px 0;">Cadastro de Alunos</h2>
+    <p style="margin: 0; color: var(--erp-muted); font-size: 0.9rem;">
+      Gerencie matrículas, séries, turmas, turnos e situação cadastral dos estudantes.
+    </p>
+  </div>
+  <div id="atalhos-pagina"></div>
+</div>
+
+
+    
+
+    <!-- Barra de Ferramentas Modular (100% da largura do card) -->
+    <div id="toolbar-alunos" class="nexus-toolbar-container"></div>
+    <div id="filtros-alunos" class="nexus-filterbar-container"></div>
+
+
+    <!-- Tabela de Estudantes (6 colunas - ações movidas para a Toolbar) -->
+    <div class="erp-table-wrap">
+      <table id="tabela-alunos" class="erp-table">
+        <thead>
+          <tr>
+            <th>Matrícula</th>
+            <th>Nome</th>
+            <th>Série / Turma</th>
+            <th>Turno</th>
+            <th>Contato</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="aluno-tbody">
+          <tr>
+            <td colspan="6" style="text-align: center; color: var(--erp-muted); padding: 24px;">
+              Carregando estudantes...
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Rodapé de Paginação -->
+    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--erp-border);">
+      <span id="aluno-paginacao-info" class="erp-pagination-info" style="font-size: 0.85rem; color: var(--erp-muted);">
+        Exibindo 0–0 de 0 registros
+      </span>
+
+      <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+        <select id="aluno-itens-pagina" class="erp-select" style="width: auto; height: 34px; font-size: 0.85rem;" onchange="AlunosPage.alterarTamanhoPagina()" aria-label="Itens por página">
+          <option value="10" selected>10 / pág</option>
+          <option value="15">15 / pág</option>
+          <option value="30">30 / pág</option>
+          <option value="50">50 / pág</option>
+        </select>
+
+        <button type="button" id="aluno-btn-first" class="erp-btn secondary sm" onclick="AlunosPage.mudarPagina(1)" disabled>
+          « Primeira
+        </button>
+        <button type="button" id="aluno-btn-prev" class="erp-btn secondary sm" disabled>
+          ← Anterior
+        </button>
+
+        <span id="aluno-pagina-atual" class="erp-pagination-page" style="font-size: 0.85rem; font-weight: 600; padding: 0 6px;">
+          Página 1 de 1
+        </span>
+
+        <button type="button" id="aluno-btn-next" class="erp-btn secondary sm" disabled>
+          Próxima →
+        </button>
+        <button type="button" id="aluno-btn-last" class="erp-btn secondary sm" disabled>
+          Última »
+        </button>
+      </div>
+    </div>
+  </div>

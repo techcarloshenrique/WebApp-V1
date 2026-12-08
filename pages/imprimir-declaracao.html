@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Declaração Escolar</title>
+  <style>
+    @page { size: A4 portrait; margin: 18mm 20mm; }
+    * { box-sizing: border-box; }
+    body {
+      font-family: 'Segoe UI', Arial, sans-serif;
+      color: #1e293b;
+      margin: 0;
+      padding: 20px;
+      font-size: 13.5px;
+      background: #fff;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    .school-header {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      border: 1.5px solid #cbd5e1;
+      background: #f8fafc;
+      border-radius: 8px;
+      padding: 14px 18px;
+      margin-bottom: 36px;
+    }
+    .school-logo {
+      width: 64px;
+      height: 64px;
+      border-radius: 10px;
+      background: #1e3a8a;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .school-info { flex: 1; }
+    .school-info h2 { margin: 0; font-size: 16px; color: #0f172a; text-transform: uppercase; }
+    .school-info .sub { margin: 2px 0 5px 0; font-size: 11.5px; font-weight: 600; color: #2563eb; }
+    .school-info p { margin: 2px 0; font-size: 11px; color: #475569; line-height: 1.35; }
+
+    .doc-title {
+      text-align: center;
+      margin: 28px 0 36px 0;
+    }
+    .doc-title h1 {
+      margin: 0;
+      font-size: 20px;
+      color: #0f172a;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      text-decoration: underline;
+      text-underline-offset: 6px;
+    }
+
+    .texto-declaracao {
+      text-align: justify;
+      line-height: 1.95;
+      font-size: 14.5px;
+      color: #0f172a;
+      text-indent: 42px;
+      margin-bottom: 24px;
+    }
+
+    .obs-box {
+      margin-top: 24px;
+      padding: 12px 16px;
+      background: #f8fafc;
+      border-left: 4px solid #1e3a8a;
+      border-top: 1px solid #e2e8f0;
+      border-right: 1px solid #e2e8f0;
+      border-bottom: 1px solid #e2e8f0;
+      font-size: 12.5px;
+      color: #334155;
+      line-height: 1.5;
+    }
+
+    .local-data {
+      text-align: right;
+      margin-top: 48px;
+      font-size: 14px;
+      color: #0f172a;
+    }
+
+    .signature-area {
+      margin-top: 84px;
+      display: flex;
+      justify-content: center;
+    }
+    .sig-box {
+      width: 340px;
+      text-align: center;
+      border-top: 1px solid #334155;
+      padding-top: 8px;
+      font-size: 12.5px;
+      color: #1e293b;
+      line-height: 1.4;
+    }
+
+    .doc-footer {
+      position: fixed;
+      bottom: 10mm;
+      left: 20mm;
+      right: 20mm;
+      padding-top: 8px;
+      border-top: 1px dashed #cbd5e1;
+      font-size: 9.5px;
+      color: #94a3b8;
+      text-align: center;
+    }
+  </style>
+</head>
+<body>
+  <div class="school-header">
+    <div class="school-logo">
+      <svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+        <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+      </svg>
+    </div>
+    <div class="school-info">
+      <h2 id="esc-nome">ESCOLA DE ENSINO FUNDAMENTAL E MÉDIO EXEMPLO</h2>
+      <div id="esc-sub" class="sub">Educação Infantil • Ensino Fundamental • Ensino Médio</div>
+      <p id="esc-end">Rua Exemplo, nº 123 - Fortaleza - CE</p>
+      <p id="esc-contato"><strong>CNPJ:</strong> 00.000.000/0001-00 • <strong>INEP:</strong> 23000000</p>
+    </div>
+  </div>
+
+  <div class="doc-title">
+    <h1 id="decl-titulo">DECLARAÇÃO DE MATRÍCULA</h1>
+  </div>
+
+  <div id="decl-corpo" class="texto-declaracao"></div>
+
+  <div id="decl-obs-wrap" class="obs-box" style="display:none;">
+    <strong>Observações:</strong> <span id="decl-obs"></span>
+  </div>
+
+  <div id="decl-local-data" class="local-data">Fortaleza - CE, 01 de janeiro de 2026.</div>
+
+  <div class="signature-area">
+    <div class="sig-box">
+      <strong>Secretaria Escolar / Direção</strong><br>
+      <span id="decl-emissor" style="font-size:11px; color:#64748b;">Carimbo e Assinatura</span>
+    </div>
+  </div>
+
+  <!-- Rodapé fixo na parte inferior da folha A4 -->
+  <div class="doc-footer" id="doc-footer-container" style="text-align: left;">
+    <div id="doc-footer-fallback" style="text-align: center;">
+      Documento emitido eletronicamente pelo NexusERP em <span id="doc-emissao-rodape">-</span> • Código de Controle: <span id="doc-codigo">-</span>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const raw = localStorage.getItem('erp_print_declaracao_payload');
+      if (!raw) return;
+
+      const payload = JSON.parse(raw);
+      const a = payload.aluno || {};
+      const tipo = payload.tipo || 'matricula';
+      const obs = String(payload.observacao || '').trim();
+      const emissor = payload.emissor || '';
+      const autenticacao = payload.autenticacao || null;
+      const esc = payload.escola || JSON.parse(localStorage.getItem('erp_escola') || 'null');
+
+      const agora = new Date();
+      const anoAtual = agora.getFullYear();
+      const meses = [
+        'janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho',
+        'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'
+      ];
+      const dataExtenso = `${agora.getDate()} de ${meses.at(agora.getMonth())} de ${anoAtual}`;
+
+      // 1. Preenche Cabeçalho da Escola
+      let cidadeUf = 'Fortaleza - CE';
+      if (esc && esc.nome) {
+        document.getElementById('esc-nome').textContent = esc.nome;
+        document.getElementById('esc-sub').textContent = esc.subtitulo || '';
+        document.getElementById('esc-end').textContent = esc.endereco || '';
+
+        const emailEsc = esc.email || esc['e-mail'] || '';
+        const partesContato = [
+          esc.cnpj ? `<strong>CNPJ:</strong> ${esc.cnpj}` : '',
+          esc.inep ? `<strong>INEP:</strong> ${esc.inep}` : '',
+          esc.telefone ? `Tel: ${esc.telefone}` : '',
+          emailEsc
+        ].filter(Boolean);
+        document.getElementById('esc-contato').innerHTML = partesContato.join(' &nbsp;•&nbsp; ');
+
+        const matchCidade = String(esc.endereco || '').match(/([A-Za-zÀ-ÿ\s]+-\s*[A-Z]{2})/);
+        if (matchCidade) cidadeUf = matchCidade.at(1).trim();
+
+        if (esc.logo && (esc.logo.startsWith('http') || esc.logo.startsWith('data:image'))) {
+          const logoEl = document.querySelector('.school-logo');
+          if (logoEl) {
+            logoEl.style.background = '#ffffff';
+            logoEl.style.border = '1px solid #cbd5e1';
+            logoEl.innerHTML = `<img src="${esc.logo}" alt="Logo" style="width:100%; height:100%; object-fit:contain; padding:4px;">`;
+          }
+        }
+      }
+
+      // 2. Monta textos padronizados conforme o tipo
+      const nomeAluno = `<strong>${(a.nome || 'ESTUDANTE NÃO INFORMADO').toUpperCase()}</strong>`;
+      const docCpf = a.cpf ? `, inscrito(a) no CPF sob o nº <strong>${a.cpf}</strong>` : '';
+      const docMat = a.matricula ? `, matrícula nº <strong>${a.matricula}</strong>` : '';
+      const serieTurma = [a.serie, a.turma ? `Turma ${a.turma}` : ''].filter(Boolean).join(' - ') || 'série/turma regular';
+      const cursoStr = a.curso ? ` do curso de <strong>${a.curso}</strong>` : '';
+      const turnoStr = a.turno ? `, no turno <strong>${a.turno}</strong>` : '';
+
+      const modelos = {
+        matricula: {
+          titulo: 'DECLARAÇÃO DE MATRÍCULA',
+          texto: `Declaramos, para os devidos fins que se fizerem necessários, que o(a) estudante ${nomeAluno}${docCpf}${docMat}, encontra-se regularmente matriculado(a) nesta instituição de ensino no ano letivo de <strong>${anoAtual}</strong>, cursando o(a) <strong>${serieTurma}</strong>${cursoStr}${turnoStr}.`
+        },
+        frequencia: {
+          titulo: 'DECLARAÇÃO DE FREQUÊNCIA ESCOLAR',
+          texto: `Declaramos, para fins de comprovação junto aos órgãos interessados, que o(a) estudante ${nomeAluno}${docCpf}${docMat}, está regularmente matriculado(a) e frequentando as atividades letivas desta unidade escolar no ano de <strong>${anoAtual}</strong>, na <strong>${serieTurma}</strong>${cursoStr}${turnoStr}.`
+        },
+        transferencia: {
+          titulo: 'DECLARAÇÃO PROVISÓRIA DE TRANSFERÊNCIA',
+          texto: `Declaramos, para os devidos fins, que o(a) estudante ${nomeAluno}${docCpf}${docMat}, esteve regularmente matriculado(a) nesta instituição de ensino durante o ano letivo de <strong>${anoAtual}</strong>, na <strong>${serieTurma}</strong>${cursoStr}${turnoStr}, tendo solicitado sua transferência nesta data, estando apto(a) a prosseguir seus estudos em estabelecimento congênere. O Histórico Escolar oficial será expedido no prazo regulamentar.`
+        },
+        conclusao: {
+          titulo: 'DECLARAÇÃO DE CONCLUSÃO',
+          texto: `Declaramos, para os devidos fins de direito, que o(a) estudante ${nomeAluno}${docCpf}${docMat}, concluiu com aproveitamento os estudos referentes à <strong>${serieTurma}</strong>${cursoStr} nesta instituição de ensino no ano letivo de <strong>${anoAtual}</strong>, fazendo jus ao respectivo certificado/histórico escolar.`
+        }
+      };
+
+      const escolhido = modelos[tipo] || modelos.matricula;
+      document.title = `${escolhido.titulo} - ${a.nome || 'Estudante'}`;
+      document.getElementById('decl-titulo').textContent = escolhido.titulo;
+      document.getElementById('decl-corpo').innerHTML = escolhido.texto;
+      document.getElementById('decl-local-data').textContent = `${cidadeUf}, ${dataExtenso}.`;
+
+      if (emissor) {
+        document.getElementById('decl-emissor').textContent = `Emitido por: ${emissor}`;
+      }
+
+      if (obs) {
+        document.getElementById('decl-obs-wrap').style.display = 'block';
+        document.getElementById('decl-obs').textContent = obs;
+      }
+
+      // 3. Renderiza o Selo Oficial com QR Code no rodapé ou usa o fallback
+      const footerContainer = document.getElementById('doc-footer-container');
+      if (autenticacao && autenticacao.htmlRodape && footerContainer) {
+        footerContainer.style.borderTop = 'none';
+        footerContainer.style.paddingTop = '0';
+        footerContainer.innerHTML = autenticacao.htmlRodape;
+
+        const imgQr = footerContainer.querySelector('img');
+        if (imgQr && !imgQr.complete) {
+          imgQr.onload = () => setTimeout(() => window.print(), 200);
+          imgQr.onerror = () => setTimeout(() => window.print(), 200);
+          return;
+        }
+      } else {
+        document.getElementById('doc-emissao-rodape').textContent = agora.toLocaleString('pt-BR');
+        document.getElementById('doc-codigo').textContent = 'DECL-' + agora.getTime().toString().slice(-6);
+      }
+
+      setTimeout(() => window.print(), 300);
+    })();
+  </script>
+</body>
+</html>

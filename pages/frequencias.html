@@ -1,0 +1,77 @@
+<div id="frequencia-container">
+  <div class="erp-card">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:16px;">
+      <div>
+        <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Controle de Frequência Diária</h2>
+        <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Selecione a data e a turma para realizar a chamada rápida.</p>
+      </div>
+      <div id="freq-resumo-badges" style="display:flex; gap:8px; flex-wrap:wrap;"></div>
+    </div>
+
+    <!-- Filtros da Chamada -->
+    <div class="erp-grid-form" style="grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); align-items:end;">
+      <div class="erp-field" style="margin:0;">
+        <label for="freq-data">Data da Chamada *</label>
+        <input type="date" id="freq-data" class="erp-input" />
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="freq-serie">Série / Ano *</label>
+        <select id="freq-serie" class="erp-select" onchange="FrequenciaPage.atualizarTurmasDisponiveis()">
+          <option value="">Selecione...</option>
+        </select>
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="freq-turma">Turma *</label>
+        <select id="freq-turma" class="erp-select">
+          <option value="">Selecione...</option>
+        </select>
+      </div>
+
+      <div class="erp-field" style="margin:0;">
+        <label for="freq-turno">Turno *</label>
+        <select id="freq-turno" class="erp-select" onchange="FrequenciaPage.carregarTurma()">
+          <option value="">Selecione...</option>
+          <option value="Manhã">Manhã</option>
+          <option value="Tarde">Tarde</option>
+          <option value="Noite">Noite</option>
+          <option value="Integral">Integral</option>
+        </select>
+      </div>
+
+      <div style="display:flex; gap:8px; align-self:end;">
+        <button type="button" class="erp-btn" style="width:100%;" onclick="FrequenciaPage.carregarTurma()">📋 Carregar Lista</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Card da Lista de Chamada -->
+  <div id="freq-card-lista" class="erp-card" style="display:none;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <h3 id="freq-titulo-turma" style="margin:0; font-size:1.05rem; color:var(--erp-text);">Lista de Estudantes</h3>
+      <div style="display:flex; gap:8px; flex-wrap:wrap;">
+        <button type="button" class="erp-btn sm secondary" onclick="FrequenciaPage.marcarTodos('P')">✓ Todos Presentes</button>
+        <button type="button" class="erp-btn sm" onclick="FrequenciaPage.salvarChamada()">💾 Salvar Chamada</button>
+      </div>
+    </div>
+
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th style="width:50px;">Nº</th>
+            <th>Estudante / Matrícula</th>
+            <th style="width:270px; text-align:center;">Frequência</th>
+            <th>Observação / Justificativa</th>
+          </tr>
+        </thead>
+        <tbody id="freq-tbody"></tbody>
+      </table>
+    </div>
+
+    <div style="display:flex; justify-content:flex-end; margin-top:16px; padding-top:14px; border-top:1px solid var(--erp-border);">
+      <button type="button" class="erp-btn" onclick="FrequenciaPage.salvarChamada()">💾 Salvar Chamada da Turma</button>
+    </div>
+  </div>
+</div>

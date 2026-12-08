@@ -1,0 +1,164 @@
+<div id="dashboard-container">
+  <!-- Cabeçalho e Filtro Rápido -->
+  <div class="erp-card" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px;">
+    <div>
+      <h2 style="margin:0 0 4px 0; font-size:1.35rem; color:var(--erp-text);">Dashboard Gerencial</h2>
+      <p style="margin:0; font-size:0.9rem; color:var(--erp-muted);">Visão geral dos dados inseridos no sistema</p>
+    </div>
+
+
+      <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+  
+        <!-- 1. Filtro de Data -->
+        <select id="dash-filtro-periodo" class="erp-select" style="width: auto; min-width: 165px;" onchange="dashboardPage.aoMudarPeriodo()" title="Filtrar por período">
+          <option value="hoje">Hoje</option>
+          <option value="semana">Semana atual</option>
+          <option value="mes" selected>Mês atual</option>
+          <option value="ano">Ano atual</option>
+          <option value="personalizado">Período específico...</option>
+        </select>
+
+        <!-- Campos nativos de Range -->
+        <div id="dash-filtro-range-box" style="display: none; align-items: center; gap: 6px;">
+          <input type="date" id="dash-data-inicio" class="erp-input" style="width: auto;" onchange="dashboardPage.aoMudarRange()" title="Data inicial" />
+          <span style="color: var(--erp-muted); font-size: 0.85rem;">até</span>
+          <input type="date" id="dash-data-fim" class="erp-input" style="width: auto;" onchange="dashboardPage.aoMudarRange()" title="Data final" />
+        </div>
+
+        <!-- 2. Filtro de Turno Existente ("Tudo") -->
+        <select id="dash-filtro-turno" class="erp-select" style="width: auto; min-width: 130px;" onchange="dashboardPage.atualizarVisao()" title="Filtrar por turno">
+          <option value="">Tudo</option>
+          <option value="manhã">Manhã</option>
+          <option value="tarde">Tarde</option>
+          <option value="noite">Noite</option>
+          <option value="integral">Integral</option>
+        </select>
+
+        <!-- 3. Botão Atualizar -->
+       <button type="button" id="btn-dash-atualizar" class="erp-btn secondary" onclick="dashboardPage.init(true)">
+        ↻ Atualizar
+      </button>
+
+
+      </div>
+
+
+  </div>
+
+  <!-- Cards de Indicadores (KPIs) -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(210px, 1fr)); gap:16px; margin-bottom:20px;">
+    <div class="erp-card" style="margin:0; border-left:4px solid var(--erp-primary);">
+      <small style="display:block; color:var(--erp-muted); font-size:0.78rem; font-weight:700; text-transform:uppercase;">Estudantes Ativos</small>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:8px;">
+        <strong id="kpi-alunos-ativos" style="font-size:1.85rem; color:var(--erp-text);">-</strong>
+        <span id="kpi-alunos-total" style="font-size:0.8rem; color:var(--erp-muted);">de - cadastrados</span>
+      </div>
+    </div>
+
+    <div class="erp-card" style="margin:0; border-left:4px solid #6366f1;">
+      <small style="display:block; color:var(--erp-muted); font-size:0.78rem; font-weight:700; text-transform:uppercase;">Total de Ocorrências</small>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:8px;">
+        <strong id="kpi-occ-total" style="font-size:1.85rem; color:var(--erp-text);">-</strong>
+        <span id="kpi-occ-mes" style="font-size:0.8rem; color:var(--erp-muted);">neste filtro</span>
+      </div>
+    </div>
+
+    <div class="erp-card" style="margin:0; border-left:4px solid #ef4444;">
+      <small style="display:block; color:var(--erp-muted); font-size:0.78rem; font-weight:700; text-transform:uppercase;">Pendentes / Abertas</small>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:8px;">
+        <strong id="kpi-occ-abertas" style="font-size:1.85rem; color:#ef4444;">-</strong>
+        <span id="kpi-occ-graves" style="font-size:0.8rem; color:#ef4444; font-weight:600;">0 graves</span>
+      </div>
+    </div>
+
+    <div class="erp-card" style="margin:0; border-left:4px solid #10b981;">
+      <small style="display:block; color:var(--erp-muted); font-size:0.78rem; font-weight:700; text-transform:uppercase;">Taxa de Resolução</small>
+      <div style="display:flex; justify-content:space-between; align-items:baseline; margin-top:8px;">
+        <strong id="kpi-occ-taxa" style="font-size:1.85rem; color:#10b981;">-%</strong>
+        <span id="kpi-occ-positivas" style="font-size:0.8rem; color:#10b981; font-weight:600;">0 méritos</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Grade de Gráficos (Gravidade, Tipo e Turno) -->
+  <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(420px, 1fr)); gap:16px; margin-bottom:20px;">
+    <!-- Gráfico 1: Por Gravidade -->
+    <div class="erp-card" style="margin:0;">
+      <h3 style="margin:0 0 14px 0; font-size:1.05rem; color:var(--erp-text);">Ocorrências por Gravidade</h3>
+      <div id="chart-gravidade" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+
+    <!-- Gráfico 2: Por Tipo -->
+    <div class="erp-card" style="margin:0;">
+      <h3 style="margin:0 0 14px 0; font-size:1.05rem; color:var(--erp-text);">Ocorrências por Tipo</h3>
+      <div id="chart-tipo" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+
+    <!-- Gráfico 3: Por Turno -->
+    <div class="erp-card" style="margin:0;">
+      <h3 style="margin:0 0 14px 0; font-size:1.05rem; color:var(--erp-text);">Distribuição por Turno</h3>
+      <div id="chart-turno" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+
+        <!-- Gráfico 4: Turmas com Maior Índice -->
+    <div class="erp-card" style="margin:0;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+        <h3 style="margin:0; font-size:1.05rem; color:var(--erp-text);">Turmas com Mais Ocorrências</h3>
+        <span style="font-size:0.75rem; color:var(--erp-muted); font-weight:600;">Top 6</span>
+      </div>
+      <div id="chart-turmas" style="display:flex; flex-direction:column; gap:12px;"></div>
+    </div>
+
+  </div>
+  
+  <!-- Alerta de Busca Ativa (3+ Faltas Consecutivas) -->
+  <div id="dash-card-busca-ativa" class="erp-card" style="display:none; border-left:4px solid #ef4444;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0; font-size:1.05rem; color:#ef4444;">🚨 Alerta de Busca Ativa (3 ou mais faltas seguidas)</h3>
+        <p style="margin:2px 0 0 0; font-size:0.84rem; color:var(--erp-muted);">Estudantes com ausências consecutivas não justificadas.</p>
+      </div>
+      <a href="#frequencia" class="erp-btn sm secondary" style="text-decoration:none;">Ir para Chamada →</a>
+    </div>
+    <div id="dash-busca-ativa-lista" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px;"></div>
+  </div>
+
+
+  <!-- Últimas Ocorrências Registradas -->
+  <div class="erp-card" style="margin-bottom:0;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+      <h3 style="margin:0; font-size:1.05rem; color:var(--erp-text);">Últimas Ocorrências Registradas</h3>
+      <a href="#ocorrencias" class="erp-btn sm secondary" style="text-decoration:none;">Ver Todas →</a>
+    </div>
+
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Data</th>
+            <th>Estudante</th>
+            <th>Turma / Turno</th>
+            <th>Tipo</th>
+            <th>Gravidade</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody id="dash-ultimas-tbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+    <!-- Alerta de Busca Ativa (3+ Faltas Consecutivas) -->
+  <div id="dash-card-busca-ativa" class="erp-card" style="display:none; border-left:4px solid #ef4444;">
+    <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:12px;">
+      <div>
+        <h3 style="margin:0; font-size:1.05rem; color:#ef4444;">🚨 Alerta de Busca Ativa (3 ou mais faltas seguidas)</h3>
+        <p style="margin:2px 0 0 0; font-size:0.84rem; color:var(--erp-muted);">Estudantes com ausências consecutivas não justificadas.</p>
+      </div>
+      <a href="#frequencia" class="erp-btn sm secondary" style="text-decoration:none;">Ir para Chamada →</a>
+    </div>
+    <div id="dash-busca-ativa-lista" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(280px, 1fr)); gap:12px;"></div>
+  </div>
+
+
+</div>

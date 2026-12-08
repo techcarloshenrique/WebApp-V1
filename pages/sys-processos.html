@@ -1,0 +1,334 @@
+<style>
+  .proc-header-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  .proc-stat-card {
+    background: var(--erp-control-bg, #f8fafc);
+    border: 1px solid var(--erp-border);
+    border-radius: 10px;
+    padding: 12px 14px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .proc-stat-icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 9px;
+    background: rgba(37, 99, 235, 0.12);
+    color: var(--erp-primary, #2563eb);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+  }
+
+  .proc-section {
+    border: 1px solid var(--erp-border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 18px;
+    background: var(--erp-surface, #ffffff);
+  }
+
+  .proc-section-title {
+    margin: 0 0 14px 0;
+    font-size: 1rem;
+    font-weight: 700;
+    color: var(--erp-text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-bottom: 10px;
+    border-bottom: 1px solid var(--erp-border);
+  }
+
+  .proc-grid-2 {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 14px;
+  }
+
+  .proc-field label {
+    display: block;
+    font-size: 0.82rem;
+    font-weight: 600;
+    color: var(--erp-text);
+    margin-bottom: 5px;
+  }
+
+  .proc-field small {
+    display: block;
+    font-size: 0.75rem;
+    color: var(--erp-muted);
+    margin-top: 4px;
+  }
+
+  .proc-input,
+  .proc-select {
+    width: 100%;
+    padding: 8px 11px;
+    font-size: 0.88rem;
+    border: 1px solid var(--erp-border);
+    border-radius: 8px;
+    background: var(--erp-surface, #ffffff);
+    color: var(--erp-text);
+    box-sizing: border-box;
+  }
+
+  .proc-chips-box {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px;
+    padding: 6px 8px;
+    min-height: 40px;
+    border: 1px solid var(--erp-border);
+    border-radius: 8px;
+    background: var(--erp-surface, #ffffff);
+    cursor: text;
+  }
+
+  .proc-chips-box:focus-within {
+    border-color: var(--erp-primary, #2563eb);
+  }
+
+  .proc-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    font-size: 0.78rem;
+    font-weight: 600;
+    background: rgba(37, 99, 235, 0.12);
+    color: var(--erp-primary, #2563eb);
+  }
+
+  .proc-chip button {
+    border: none;
+    background: transparent;
+    color: inherit;
+    font-weight: 700;
+    cursor: pointer;
+    padding: 0 2px;
+    line-height: 1;
+  }
+
+  .proc-chip-input {
+    border: none;
+    outline: none;
+    background: transparent;
+    color: var(--erp-text);
+    font-size: 0.85rem;
+    flex: 1;
+    min-width: 120px;
+  }
+
+  .proc-maint-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--erp-border);
+  }
+
+  .proc-maint-row:last-child {
+    border-bottom: none;
+    padding-bottom: 0;
+  }
+</style>
+
+<div id="tab-processos-wrapper">
+  <!-- Diagnóstico Rápido -->
+  <div class="proc-header-grid">
+    <div class="proc-stat-card">
+      <div class="proc-stat-icon">🟢</div>
+      <div>
+        <div style="font-size: 0.75rem; color: var(--erp-muted);">Estado do Sistema</div>
+        <div id="proc-stat-modo" style="font-weight: 700; font-size: 0.92rem; color: #16a34a;">Operacional</div>
+      </div>
+    </div>
+
+    <div class="proc-stat-card">
+      <div class="proc-stat-icon">💾</div>
+      <div>
+        <div style="font-size: 0.75rem; color: var(--erp-muted);">Armazenamento Local</div>
+        <div id="proc-stat-cache" style="font-weight: 700; font-size: 0.92rem; color: var(--erp-text);">Calculando...</div>
+      </div>
+    </div>
+
+    <div class="proc-stat-card">
+      <div class="proc-stat-icon">🗑️</div>
+      <div>
+        <div style="font-size: 0.75rem; color: var(--erp-muted);">Retenção da Lixeira</div>
+        <div id="proc-stat-lixeira" style="font-weight: 700; font-size: 0.92rem; color: var(--erp-text);">30 dias</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Seção 1: Sessão, Sincronização e Desempenho -->
+  <div class="proc-section">
+    <h4 class="proc-section-title">⚡ 1. Sessão, Sincronização e Desempenho</h4>
+
+    <div class="proc-grid-2">
+      <div class="proc-field">
+        <label for="cfg-token-horas">Expiração do Token de Login (horas)</label>
+        <input type="number" id="cfg-token-horas" class="proc-input" min="1" max="72" value="8">
+        <small>Tempo máximo de inatividade antes de exigir novo login.</small>
+      </div>
+
+      <div class="proc-field">
+        <label for="cfg-sync-dashboard">Sincronização Silenciosa do Dashboard</label>
+        <select id="cfg-sync-dashboard" class="proc-select">
+          <option value="0">Desativada (apenas manual)</option>
+          <option value="30">A cada 30 segundos</option>
+          <option value="60" selected>A cada 60 segundos (Recomendado)</option>
+          <option value="120">A cada 2 minutos</option>
+        </select>
+        <small>Atualiza indicadores em segundo plano sem travar a tela.</small>
+      </div>
+
+      <div class="proc-field">
+        <label for="cfg-itens-pagina">Registros por Página (Padrão)</label>
+        <select id="cfg-itens-pagina" class="proc-select">
+          <option value="10">10 registros</option>
+          <option value="20" selected>20 registros</option>
+          <option value="50">50 registros</option>
+        </select>
+        <small>Quantidade padrão nas listagens paginadas.</small>
+      </div>
+
+      <div class="proc-field">
+        <label for="cfg-dias-lixeira">Quarentena da Lixeira (dias)</label>
+        <select id="cfg-dias-lixeira" class="proc-select">
+          <option value="15">15 dias</option>
+          <option value="30" selected>30 dias (Recomendado)</option>
+          <option value="60">60 dias</option>
+          <option value="90">90 dias</option>
+        </select>
+        <small>Prazo antes do expurgo automático definitivo.</small>
+      </div>
+
+      <div class="proc-field">
+        <label for="cfg-validade-doc">Validade Padrão de Declarações (dias)</label>
+        <select id="cfg-validade-doc" class="proc-select">
+          <option value="30" selected>30 dias</option>
+          <option value="60">60 dias</option>
+          <option value="90">90 dias</option>
+          <option value="0">Sem expiração</option>
+        </select>
+        <small>Exibido na validação pública do QR Code.</small>
+      </div>
+
+      <div class="proc-field">
+        <label for="cfg-modo-manutencao">Modo Manutenção (Bloquear não-admins)</label>
+        <select id="cfg-modo-manutencao" class="proc-select">
+          <option value="false" selected>Não (Sistema Operacional)</option>
+          <option value="true">Sim (Acesso restrito a Admins)</option>
+        </select>
+        <small>Bloqueia temporariamente editores e usuários comuns.</small>
+      </div>
+    </div>
+  </div>
+  <!-- Seção 2: Regras de Ocorrências e Listas Padrão -->
+  <div class="proc-section">
+    <h4 class="proc-section-title">📋 2. Regras de Ocorrências e Listas Padrão</h4>
+
+    <div style="display: grid; gap: 14px;">
+      <div class="proc-field">
+        <label>Tipos de Ocorrência <span style="font-weight:400; color:var(--erp-muted);">(digite e pressione Enter)</span></label>
+        <div class="proc-chips-box" id="chips-tipos-ocorrencia" data-target="cfg-tipos-ocorrencia"></div>
+        <input type="hidden" id="cfg-tipos-ocorrencia">
+      </div>
+
+      <div class="proc-grid-2">
+        <div class="proc-field">
+          <label>Séries / Anos Disponíveis</label>
+          <div class="proc-chips-box" id="chips-series" data-target="cfg-series"></div>
+          <input type="hidden" id="cfg-series">
+        </div>
+
+        <div class="proc-field">
+          <label>Turnos Ativos</label>
+          <div class="proc-chips-box" id="chips-turnos" data-target="cfg-turnos"></div>
+          <input type="hidden" id="cfg-turnos">
+        </div>
+      </div>
+
+      <div class="proc-field" style="max-width: 360px;">
+        <label for="cfg-alerta-grave">Exigir alerta ao registrar ocorrência Grave?</label>
+        <select id="cfg-alerta-grave" class="proc-select">
+          <option value="true" selected>Sim (Destacar pendência de contato)</option>
+          <option value="false">Não</option>
+        </select>
+      </div>
+    </div>
+
+    <div style="margin-top: 18px; display: flex; justify-content: flex-end; align-items: center; gap: 12px;">
+      <span id="proc-unsaved-badge" style="display: none; font-size: 0.82rem; color: #d97706; font-weight: 600;">
+        ● Há alterações não salvas
+      </span>
+      <button type="button" class="erp-btn erp-btn-primary" id="btn-salvar-processos">
+        💾 Salvar Parâmetros do Sistema
+      </button>
+    </div>
+  </div>
+
+  <!-- Seção 3: Manutenção de Dados, Backup e Cache -->
+  <div class="proc-section">
+    <h4 class="proc-section-title">🛠️ 3. Manutenção de Dados, Backup e Cache</h4>
+
+    <div class="proc-maint-row">
+      <div>
+        <strong style="font-size: 0.9rem; color: var(--erp-text);">Cache Local do Navegador</strong>
+        <div style="font-size: 0.8rem; color: var(--erp-muted);">
+          Limpa caches temporários de listagens e força nova sincronização com a planilha.
+        </div>
+      </div>
+      <button type="button" class="erp-btn" id="btn-limpar-cache-local">
+        🧹 Limpar Cache Local
+      </button>
+    </div>
+
+    <div class="proc-maint-row">
+      <div>
+        <strong style="font-size: 0.9rem; color: var(--erp-text);">Backup das Configurações (.JSON)</strong>
+        <div style="font-size: 0.8rem; color: var(--erp-muted);">
+          Exporta os parâmetros atuais do sistema para restauração rápida de emergência.
+        </div>
+      </div>
+      <button type="button" class="erp-btn" id="btn-exportar-backup-cfg">
+        📦 Exportar Backup JSON
+      </button>
+    </div>
+
+    <div class="proc-maint-row">
+      <div>
+        <strong style="font-size: 0.9rem; color: var(--erp-text);">Limpeza de Histórico de Logs</strong>
+        <div style="font-size: 0.8rem; color: var(--erp-muted);">
+          Remove registros antigos da aba de auditoria para manter a leitura rápida.
+        </div>
+      </div>
+      <div style="display: flex; gap: 8px; flex-wrap: wrap; align-items: center;">
+        <select id="cfg-periodo-limpeza-logs" class="proc-select" style="width: auto; min-width: 175px;">
+          <option value="30">Logs com +30 dias</option>
+          <option value="60">Logs com +60 dias</option>
+          <option value="90">Logs com +90 dias</option>
+          <option value="0">Limpar TODOS os logs</option>
+        </select>
+        <button type="button" class="erp-btn" id="btn-limpar-logs-antigos" style="color: #dc2626; border-color: #fecaca; background: #fef2f2;">
+          🗑️ Executar Limpeza
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,66 @@
+<div id="ocorrencia-lista-view" class="erp-card">
+  <!-- Cabeçalho Limpo -->
+  <div class="erp-card-header">
+  <div id="erp-card-header-info">
+    <h2 style="margin: 0 0 4px 0;">Ocorrências de Alunos</h2>
+    <p style="margin: 0; color: var(--erp-muted); font-size: 0.9rem;">
+      Registre e acompanhe ocorrências disciplinares, pedagógicas, atendimentos e méritos.
+    </p>
+  </div>
+  <div id="atalhos-pagina"></div>
+</div>
+
+  <div id="atalhos-pagina"></div>
+  <div id="toolbar-ocorrencias"></div>
+  <div id="filtros-ocorrencias"></div>
+
+  <div class="erp-table-wrapper" style="margin-top: 12px;">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Aluno Principal</th>
+          <th>Envolvidos</th>
+          <th>Série / Turma</th>
+          <th>Turno</th>
+          <th>Tipo</th>
+          <th>Gravidade</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="ocorrencia-tbody">
+        <tr>
+          <td colspan="8" style="text-align: center; color: var(--erp-muted); padding: 28px;">
+            Utilize a busca, aplique um filtro ou clique em <strong>Atualizar</strong> para listar as ocorrências.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--erp-border);">
+    <span id="ocorrencia-paginacao-info" class="erp-pagination-info" style="font-size: 0.85rem; color: var(--erp-muted);">
+      Exibindo 0–0 de 0 registros
+    </span>
+
+    
+    <div style="display: flex; flex-wrap: wrap; align-items: center; gap: 8px;">
+      <select id="ocorrencia-itens-pagina" class="erp-select sm" onchange="OcorrenciasPage.alterarTamanhoPagina()" aria-label="Itens por página">
+        <option value="10" selected>10 / pág</option>
+        <option value="15">15 / pág</option>
+        <option value="30">30 / pág</option>
+        <option value="50">50 / pág</option>
+      </select>
+
+      <button type="button" id="ocorrencia-btn-first" class="erp-btn sm secondary" disabled>« Primeira</button>
+      <button type="button" id="ocorrencia-btn-prev" class="erp-btn sm secondary" disabled>← Anterior</button>
+
+      <span id="ocorrencia-pagina-atual" class="erp-pagination-page" style="font-size: 0.85rem; font-weight: 600; padding: 0 6px;">
+        Página 1 de 1
+      </span>
+
+      <button type="button" id="ocorrencia-btn-next" class="erp-btn sm secondary" disabled>Próxima →</button>
+      <button type="button" id="ocorrencia-btn-last" class="erp-btn sm secondary" disabled>Última »</button>
+    </div>
+  </div>
+</div>

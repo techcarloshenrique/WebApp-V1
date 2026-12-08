@@ -1,0 +1,174 @@
+<style>
+  .da-header-perfil {
+    display: flex;
+    align-items: center;
+    gap: 0.95rem;
+    margin-bottom: 1.15rem;
+  }
+  .da-avatar {
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary-color, #2563eb), #1d4ed8);
+    color: #ffffff;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 700;
+    font-size: 1.15rem;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+  }
+  .da-card {
+    border: 1px solid var(--border-color, #e2e8f0);
+    border-radius: 10px;
+    padding: 0.9rem;
+    margin-bottom: 0.95rem;
+    background: rgba(148, 163, 184, 0.05);
+  }
+  [data-theme="dark"] .da-card {
+    border-color: var(--border-color, #334155);
+    background: rgba(15, 23, 42, 0.35);
+  }
+  .da-card-title {
+    font-size: 0.74rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    opacity: 0.65;
+    margin-bottom: 0.5rem;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .da-freq-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 0.45rem;
+    text-align: center;
+    font-size: 0.78rem;
+  }
+  .da-freq-box {
+    padding: 0.45rem 0.25rem;
+    border-radius: 8px;
+    font-weight: 500;
+  }
+  .da-btn-whats {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    background: #16a34a;
+    color: #ffffff !important;
+    text-decoration: none;
+    padding: 0.32rem 0.7rem;
+    border-radius: 6px;
+    font-size: 0.78rem;
+    font-weight: 600;
+  }
+  .da-alerta-nee {
+    background: #fef3c7;
+    color: #92400e;
+    border: 1px solid #f59e0b;
+    padding: 0.55rem 0.8rem;
+    border-radius: 8px;
+    font-size: 0.8rem;
+    font-weight: 600;
+    margin-bottom: 0.95rem;
+  }
+</style>
+
+<!-- Skeleton Inicial (usando .erp-skeleton-box do seu skeleton.js) -->
+<div data-campo="loading">
+  <div class="da-header-perfil">
+    <span class="erp-skeleton-box" style="width: 54px; height: 54px; border-radius: 50%; flex-shrink: 0;"></span>
+    <div style="flex: 1; display: flex; flex-direction: column; gap: 8px;">
+      <span class="erp-skeleton-box" style="width: 72%; height: 18px;"></span>
+      <span class="erp-skeleton-box" style="width: 48%; height: 13px;"></span>
+    </div>
+  </div>
+  <div class="da-card">
+    <span class="erp-skeleton-box" style="width: 40%; height: 12px; margin-bottom: 10px;"></span><br>
+    <span class="erp-skeleton-box" style="width: 85%; height: 14px; margin-bottom: 8px;"></span><br>
+    <span class="erp-skeleton-box" style="width: 60%; height: 14px;"></span>
+  </div>
+  <div class="da-card">
+    <span class="erp-skeleton-box" style="width: 100%; height: 52px;"></span>
+  </div>
+  <div class="da-card">
+    <span class="erp-skeleton-box" style="width: 100%; height: 64px;"></span>
+  </div>
+</div>
+
+<!-- Conteúdo Principal (inicia oculto até o onOpen preencher os dados) -->
+<div data-campo="conteudo" style="display: none;">
+  <div class="da-header-perfil">
+    <div data-campo="iniciais" class="da-avatar">--</div>
+    <div style="min-width: 0;">
+      <h3 data-campo="nome" style="margin: 0; font-size: 1.08rem; font-weight: 700; line-height: 1.25;">-</h3>
+      <div style="font-size: 0.82rem; opacity: 0.8; margin-top: 0.2rem;">
+        Matrícula: <strong data-campo="matricula" style="font-family: monospace;">-</strong> · <span data-campo="status">-</span>
+      </div>
+      <div data-campo="turma_completa" style="font-size: 0.82rem; opacity: 0.85; margin-top: 0.15rem;">-</div>
+    </div>
+  </div>
+
+  <div data-campo="alerta_nee" class="da-alerta-nee" style="display: none;"></div>
+
+  <div class="da-card">
+    <div class="da-card-title">Responsáveis & Contato</div>
+    <div style="font-size: 0.85rem; margin-bottom: 0.4rem;">
+      <strong>Filiação:</strong> <span data-campo="filiacao">-</span>
+    </div>
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem; font-size: 0.85rem;">
+      <span><strong>WhatsApp:</strong> <span data-campo="whatsapp">-</span></span>
+      <a data-campo="link_whatsapp" href="#" target="_blank" rel="noopener noreferrer" class="da-btn-whats" style="display: none;">
+        💬 WhatsApp
+      </a>
+    </div>
+  </div>
+
+  <!-- Card Frequência -->
+  <div class="da-card">
+    <div class="da-card-title">
+      <span>Frequência Escolar</span>
+      <strong data-campo="freq_percentual" style="font-size: 0.95rem;">
+        <span class="erp-skeleton-box" style="width: 48px; height: 15px;"></span>
+      </strong>
+    </div>
+    <div class="da-freq-grid">
+      <div class="da-freq-box" style="background: rgba(22, 163, 74, 0.12); color: #16a34a;">
+        <strong data-campo="freq_presencas" style="font-size: 0.95rem;"><span class="erp-skeleton-box" style="width: 24px; height: 15px;"></span></strong><br>Presenças
+      </div>
+      <div class="da-freq-box" style="background: rgba(220, 38, 38, 0.12); color: #dc2626;">
+        <strong data-campo="freq_faltas" style="font-size: 0.95rem;"><span class="erp-skeleton-box" style="width: 24px; height: 15px;"></span></strong><br>Faltas
+      </div>
+      <div class="da-freq-box" style="background: rgba(37, 99, 235, 0.12); color: #2563eb;">
+        <strong data-campo="freq_justificadas" style="font-size: 0.95rem;"><span class="erp-skeleton-box" style="width: 24px; height: 15px;"></span></strong><br>Justif.
+      </div>
+      <div class="da-freq-box" style="background: rgba(217, 119, 6, 0.12); color: #d97706;">
+        <strong data-campo="freq_atrasos" style="font-size: 0.95rem;"><span class="erp-skeleton-box" style="width: 24px; height: 15px;"></span></strong><br>Atrasos
+      </div>
+    </div>
+  </div>
+
+  <!-- Card Ocorrências -->
+  <div class="da-card" style="margin-bottom: 0;">
+    <div class="da-card-title">
+      <span>Ocorrências Recentes (<span data-campo="total_ocorrencias">...</span>)</span>
+    </div>
+    <div data-campo="lista_ocorrencias" style="display: flex; flex-direction: column; gap: 6px;">
+      <span class="erp-skeleton-box" style="width: 100%; height: 34px;"></span>
+      <span class="erp-skeleton-box" style="width: 85%; height: 34px;"></span>
+    </div>
+  </div>
+</div>
+
+<!-- Rodapé Fixo -->
+<div data-drawer-footer>
+  <a data-campo="link_ficha" href="#" data-drawer-close class="erp-btn primary" style="flex: 1; text-align: center; text-decoration: none;">
+    📄 Abrir Ficha Completa
+  </a>
+  <button type="button" data-drawer-close class="erp-btn">
+    Fechar
+  </button>
+</div>

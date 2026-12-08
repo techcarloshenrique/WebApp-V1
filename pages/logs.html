@@ -1,72 +1,103 @@
-<style>
-  .log-badge {
-    padding: 4px 10px;
-    border-radius: 99px;
-    font-size: 0.78rem;
-    font-weight: 600;
-    display: inline-block;
-  }
-  .log-badge.sucesso {
-    background: rgba(22, 163, 74, 0.15);
-    color: #16a34a;
-  }
-  .log-badge.negado,
-  .log-badge.erro,
-  .log-badge.falha {
-    background: rgba(220, 38, 38, 0.15);
-    color: #ef4444;
-  }
-  .log-badge.info {
-    background: rgba(37, 99, 235, 0.15);
-    color: #3b82f6;
-  }
-  .erp-pagination {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: space-between;
-    align-items: center;
-    gap: 12px;
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid var(--erp-border);
-    font-size: 0.88rem;
-    color: var(--erp-muted);
-  }
-  .erp-pagination-controls {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-  }
-</style>
+<div id="logs-container">
+  <!-- Cabeçalho -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; margin-bottom: 20px;">
+    <div>
+      <h2 style="margin: 0 0 4px; font-size: 1.45rem; color: var(--erp-text);">🛡️ Auditoria & Segurança do Sistema</h2>
+      <p style="margin: 0; font-size: 0.9rem; color: var(--erp-muted);">
+        Monitoramento de acessos, rastreamento de IPs, dispositivos e histórico de operações críticas.
+      </p>
+    </div>
 
-<div class="erp-card">
-  <!-- BARRA DE FILTROS -->
-  <div class="erp-toolbar">
-    <div class="erp-filters">
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <button
+        type="button"
+        id="btn-logs-limpar"
+        class="erp-btn danger"
+        style="display: none;"
+        onclick="LogsPage.limparLogs()">
+        🗑️ Limpar Logs
+      </button>
+
+      <button
+        type="button"
+        id="btn-logs-atualizar"
+        class="erp-btn secondary"
+        onclick="LogsPage.carregarLista(true, true)">
+        ↻ Atualizar
+      </button>
+    </div>
+
+  </div>
+
+  <!-- Cards de KPIs de Segurança -->
+  <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px; margin-bottom: 18px;">
+    <div class="erp-card" style="padding: 16px; margin: 0;">
+      <span style="display: block; font-size: 0.78rem; color: var(--erp-muted); font-weight: 600;">EVENTOS REGISTRADOS</span>
+      <strong id="log-kpi-total" style="display: block; font-size: 1.65rem; color: var(--erp-text); margin-top: 4px;">0</strong>
+      <small style="color: var(--erp-muted); font-size: 0.76rem;">No filtro atual</small>
+    </div>
+
+    <div class="erp-card" style="padding: 16px; margin: 0;">
+      <span style="display: block; font-size: 0.78rem; color: var(--erp-muted); font-weight: 600;">LOGINS AUTORIZADOS</span>
+      <strong id="log-kpi-sucesso" style="display: block; font-size: 1.65rem; color: #16a34a; margin-top: 4px;">0</strong>
+      <small style="color: var(--erp-muted); font-size: 0.76rem;">Sessões iniciadas com sucesso</small>
+    </div>
+
+    <div class="erp-card" style="padding: 16px; margin: 0; border-left: 4px solid #ef4444;">
+      <span style="display: block; font-size: 0.78rem; color: #ef4444; font-weight: 700;">TENTATIVAS NEGADAS</span>
+      <strong id="log-kpi-negados" style="display: block; font-size: 1.65rem; color: #ef4444; margin-top: 4px;">0</strong>
+      <small style="color: var(--erp-muted); font-size: 0.76rem;">Senhas inválidas ou bloqueios</small>
+    </div>
+
+    <div class="erp-card" style="padding: 16px; margin: 0;">
+      <span style="display: block; font-size: 0.78rem; color: var(--erp-muted); font-weight: 600;">IPs ÚNICOS DETECTADOS</span>
+      <strong id="log-kpi-ips" style="display: block; font-size: 1.65rem; color: var(--erp-primary); margin-top: 4px;">0</strong>
+      <small id="log-kpi-multi-ip" style="color: var(--erp-muted); font-size: 0.76rem;">Origens de rede distintas</small>
+    </div>
+  </div>
+
+  <!-- Banner Dinâmico de Alerta de Segurança (oculto quando não há anomalias) -->
+  <div id="log-alerta-seguranca" class="erp-card" style="display: none; margin-bottom: 18px; border-left: 4px solid #f59e0b; background: rgba(245, 158, 11, 0.08); padding: 14px 18px;"></div>
+
+  <!-- Card Principal: Filtros + Tabela -->
+  <div class="erp-card">
+    <!-- Barra de Filtros -->
+    <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 16px; align-items: center;">
       <input
         type="text"
         id="log-filtro-busca"
         class="erp-input"
-        placeholder="🔍 Buscar por usuário, ação ou detalhes..."
-        oninput="LogsPage.aplicarFiltros(true)"
+        placeholder="Buscar por usuário, IP, navegador ou detalhe..."
+        style="flex: 1; min-width: 220px;"
+        oninput="LogsPage.aplicarFiltros()"
       />
 
-      <select id="log-filtro-status" class="erp-select" onchange="LogsPage.aplicarFiltros(true)">
-        <option value="">Todos os status</option>
-        <option value="SUCESSO">Sucesso</option>
-        <option value="NEGADO">Negado</option>
-        <option value="ERRO">Erro</option>
-        <option value="FALHA">Falha</option>
-        <option value="INFO">Info</option>
+      <select id="log-filtro-evento" class="erp-select" style="width: auto; min-width: 175px;" onchange="LogsPage.aplicarFiltros()">
+        <option value="">Todos os Eventos</option>
+        <option value="LOGIN">🔐 LOGIN</option>
+        <option value="LOGOUT">🚪 LOGOUT</option>
+        <option value="CRIAR_ALUNO">➕ CRIAR_ALUNO</option>
+        <option value="EDITAR_ALUNO">✏️ EDITAR_ALUNO</option>
+        <option value="EXCLUIR_ALUNO">🗑️ EXCLUIR_ALUNO</option>
+        <option value="CRIAR_OCORRENCIA">⚠️ CRIAR_OCORRENCIA</option>
+        <option value="EDITAR_OCORRENCIA">📝 EDITAR_OCORRENCIA</option>
+        <option value="EMITIR_DECLARACAO">📄 EMITIR_DECLARACAO</option>
+      </select>
+
+      <select id="log-filtro-status" class="erp-select" style="width: auto; min-width: 145px;" onchange="LogsPage.aplicarFiltros()">
+        <option value="">Todos os Status</option>
+        <option value="SUCESSO">SUCESSO</option>
+        <option value="NEGADO">NEGADO</option>
+        <option value="ERRO">ERRO</option>
       </select>
 
       <input
         type="date"
         id="log-filtro-data"
         class="erp-input"
-        style="max-width: 175px;"
-        title="Filtrar por data"
-        onchange="LogsPage.aplicarFiltros(true)"
+        style="width: auto;"
+        title="Filtrar por data específica"
+        onchange="LogsPage.aplicarFiltros()"
       />
 
       <button type="button" class="erp-btn secondary" onclick="LogsPage.limparFiltros()">
@@ -74,49 +105,44 @@
       </button>
     </div>
 
-    <button type="button" class="erp-btn secondary" onclick="LogsPage.carregarLista()">
-      ↻ Atualizar Logs
-    </button>
-  </div>
-
-  <!-- TABELA DE LOGS -->
-  <div class="erp-table-wrap">
-    <table class="erp-table">
-      <thead>
-        <tr>
-          <th>Data / Hora</th>
-          <th>Usuário</th>
-          <th>Ação</th>
-          <th>Status</th>
-          <th>Detalhes</th>
-        </tr>
-      </thead>
-      <tbody id="log-tbody"></tbody>
-    </table>
-  </div>
-
-  <!-- PAGINAÇÃO -->
-  <div class="erp-pagination">
-    <div style="display:flex; align-items:center; gap:10px;">
-      <span id="log-paginacao-info">Exibindo 0 de 0 registros</span>
-      <select id="log-itens-pagina" class="erp-select" style="width:auto; height:34px;" onchange="LogsPage.alterarItensPorPagina()">
-        <option value="10">10 / pág</option>
-        <option value="15" selected>15 / pág</option>
-        <option value="30">30 / pág</option>
-        <option value="50">50 / pág</option>
-      </select>
+    <!-- Tabela de Auditoria -->
+    <div class="erp-table-wrap">
+      <table class="erp-table">
+        <thead>
+          <tr>
+            <th>Data / Hora</th>
+            <th>Usuário</th>
+            <th>Evento</th>
+            <th>Status</th>
+            <th>Detalhes & Rastreamento Técnico</th>
+          </tr>
+        </thead>
+        <tbody id="logs-tbody"></tbody>
+      </table>
     </div>
 
-    <div class="erp-pagination-controls">
-      <button type="button" class="erp-btn secondary sm" id="log-btn-prev" onclick="LogsPage.mudarPagina(-1)">
-        ← Anterior
-      </button>
-      <span id="log-pagina-atual" style="padding: 0 8px; font-weight:600; color:var(--erp-text);">
-        Página 1 de 1
-      </span>
-      <button type="button" class="erp-btn secondary sm" id="log-btn-next" onclick="LogsPage.mudarPagina(1)">
-        Próxima →
-      </button>
+    <!-- Rodapé de Paginação -->
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding-top: 14px; border-top: 1px solid var(--erp-border);">
+      <div id="logs-paginacao-info" style="font-size: 0.88rem; color: var(--erp-muted);">
+        Exibindo 0–0 de 0 registros
+      </div>
+
+      <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+        <select id="logs-itens-pagina" class="erp-select" style="width: auto; height: 34px; font-size: 0.85rem; padding: 0 10px;" onchange="LogsPage.alterarTamanhoPagina()">
+          <option value="15" selected>15 / pág</option>
+          <option value="30">30 / pág</option>
+          <option value="50">50 / pág</option>
+          <option value="100">100 / pág</option>
+        </select>
+
+        <div style="display: flex; align-items: center; gap: 6px;">
+          <button type="button" id="logs-btn-first" class="erp-btn sm secondary" onclick="LogsPage.mudarPagina(1)">« Primeira</button>
+          <button type="button" id="logs-btn-prev" class="erp-btn sm secondary" onclick="LogsPage.mudarPagina('prev')">← Anterior</button>
+          <span id="logs-pagina-atual" style="font-size: 0.86rem; color: var(--erp-muted); padding: 0 6px;">Página 1 de 1</span>
+          <button type="button" id="logs-btn-next" class="erp-btn sm secondary" onclick="LogsPage.mudarPagina('next')">Próxima →</button>
+          <button type="button" id="logs-btn-last" class="erp-btn sm secondary" onclick="LogsPage.mudarPagina('last')">Última »</button>
+        </div>
+      </div>
     </div>
   </div>
 </div>

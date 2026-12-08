@@ -1,0 +1,137 @@
+<div class="erp-modal" id="modal-sys-impressao" aria-hidden="true">
+  <div class="erp-modal-dialog erp-card" style="max-width: 640px; width: 100%; background: var(--erp-surface, #ffffff); color: var(--erp-text, #1e293b); border: 1px solid var(--erp-border, #e2e8f0); border-radius: 14px; padding: 24px; box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.35);">
+    <div class="erp-modal-header" style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 1px solid var(--erp-border, #e2e8f0);">
+      <h3 class="erp-modal-title" id="modal-sys-impressao-titulo" style="margin: 0; font-size: 18px; font-weight: 700;">Novo Modelo de Impressão</h3>
+      <button type="button" class="erp-modal-close" data-modal-close aria-label="Fechar" style="background: none; border: none; font-size: 22px; cursor: pointer; color: var(--erp-muted);">&times;</button>
+    </div>
+
+    <style>
+      .imp-switch-card { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 9px 12px; border: 1px solid var(--erp-border, #e2e8f0); border-radius: 10px; background: var(--erp-control-bg, #f8fafc); cursor: pointer; user-select: none; }
+      .imp-switch-card span { font-size: 0.85rem; font-weight: 600; color: var(--erp-text, #1e293b); }
+      .imp-switch { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+      .imp-switch input { opacity: 0; width: 0; height: 0; position: absolute; }
+      .imp-switch-slider { position: absolute; inset: 0; background: #cbd5e1; border-radius: 99px; transition: 0.2s; }
+      .imp-switch-slider::before { content: ""; position: absolute; width: 16px; height: 16px; left: 3px; bottom: 3px; background: #fff; border-radius: 50%; transition: 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+      .imp-switch input:checked + .imp-switch-slider { background: var(--erp-primary, #2563eb); }
+      .imp-switch input:checked + .imp-switch-slider::before { transform: translateX(18px); }
+    </style>
+
+    <form id="form-sys-impressao" style="width: 100%;">
+      <div class="erp-modal-body" style="display: flex; flex-direction: column; gap: 12px; max-height: 64vh; overflow-y: auto; padding-right: 6px;">
+        <input type="hidden" name="id" />
+
+        <!-- Linha 1: Chave, Rótulo e Ordem -->
+        <div style="display: grid; grid-template-columns: 1fr 1.3fr 90px; gap: 12px;">
+          <div class="erp-form-group">
+            <label for="imp-chave">Chave Única *</label>
+            <input type="text" id="imp-chave" name="chave" class="erp-input" required placeholder="EX: LISTA_ALUNOS" />
+          </div>
+          <div class="erp-form-group">
+            <label for="imp-rotulo">Rótulo do Botão / Menu *</label>
+            <input type="text" id="imp-rotulo" name="rotulo" class="erp-input" required placeholder="Ex: Lista de Alunos" />
+          </div>
+          <div class="erp-form-group">
+            <label for="imp-ordem">Ordem</label>
+            <input type="number" id="imp-ordem" name="ordem" class="erp-input" min="1" value="1" />
+          </div>
+        </div>
+
+        <!-- Linha 2: Caminho HTML -->
+        <div class="erp-form-group">
+          <label for="imp-arquivo">Caminho do Arquivo HTML *</label>
+          <input type="text" id="imp-arquivo" name="arquivo" class="erp-input" required placeholder="relatorios/imprimir-lista-alunos.html" />
+        </div>
+
+        <!-- Linha 3: Tela e Storage Key -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="erp-form-group">
+            <label for="imp-tela">Tela Vinculada (Rota) *</label>
+            <select id="imp-tela" name="tela" class="erp-input" required>
+              <option value="">Selecione a tela...</option>
+              <option value="alunos">Alunos (#alunos)</option>
+              <option value="ficha-aluno">Ficha Individual (#ficha-aluno)</option>
+              <option value="frequencia">Frequências (#frequencia)</option>
+              <option value="ocorrencias">Ocorrências (#ocorrencias)</option>
+              <option value="atendimentos">Atendimentos (#atendimentos)</option>
+              <option value="secretaria">Secretaria (#secretaria)</option>
+              <option value="documentos">Documentos Emitidos (#documentos)</option>
+              <option value="rel1">Central de Relatórios (#rel1)</option>
+            </select>
+          </div>
+          <div class="erp-form-group">
+            <label for="imp-storage">Storage Key (Payload)</label>
+            <input type="text" id="imp-storage" name="storage_key" class="erp-input" placeholder="erp_impressao_lista_alunos_payload" />
+          </div>
+        </div>
+
+        <!-- Linha 4: Papel e Orientação -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="erp-form-group">
+            <label for="imp-papel">Tamanho do Papel *</label>
+            <select id="imp-papel" name="tipo_papel" class="erp-input" required>
+              <option value="A4">A4 (210 x 297 mm)</option>
+              <option value="A5">A5 (148 x 210 mm)</option>
+              <option value="CARTA">Carta (Letter)</option>
+            </select>
+          </div>
+          <div class="erp-form-group">
+            <label for="imp-orientacao">Orientação *</label>
+            <select id="imp-orientacao" name="orientacao" class="erp-input" required>
+              <option value="retrato">Retrato (Vertical)</option>
+              <option value="paisagem">Paisagem (Horizontal)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Linha 5: Cabeçalho e Rodapé -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+          <div class="erp-form-group">
+            <label for="imp-cabecalho">Cabeçalho da Impressão</label>
+            <select id="imp-cabecalho" name="cabecalho" class="erp-input">
+              <option value="">Nenhum (em branco)</option>
+              <option value="institucional">Institucional Clássico (Logo + Escola)</option>
+              <option value="duas_colunas">Oficial Duas Colunas (Brasão + Título)</option>
+              <option value="minimalista">Minimalista (Nome da Escola + Data)</option>
+            </select>
+          </div>
+          <div class="erp-form-group">
+            <label for="imp-rodape">Rodapé da Impressão</label>
+            <select id="imp-rodape" name="rodape" class="erp-input">
+              <option value="">Nenhum (em branco)</option>
+              <option value="institucional">Institucional (Endereço + Emissão)</option>
+              <option value="assinaturas">Bloco de Assinaturas (Secretaria / Direção)</option>
+              <option value="auditoria">Auditoria &amp; Paginação (PIN + Página)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Linha 6: Switch Buttons (Grid 2x2) -->
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 2px;">
+          <label class="imp-switch-card">
+            <span>Repetir cabeçalho nas páginas</span>
+            <span class="imp-switch"><input type="checkbox" name="repete_cabecalho" value="true" /><span class="imp-switch-slider"></span></span>
+          </label>
+          <label class="imp-switch-card">
+            <span>Exige seleção de registros</span>
+            <span class="imp-switch"><input type="checkbox" name="exige_selecao" value="true" /><span class="imp-switch-slider"></span></span>
+          </label>
+          <label class="imp-switch-card">
+            <span>Exigir PIN de autorização</span>
+            <span class="imp-switch"><input type="checkbox" name="exige_pin" value="true" /><span class="imp-switch-slider"></span></span>
+          </label>
+          <label class="imp-switch-card">
+            <span>Modelo Ativo</span>
+            <span class="imp-switch"><input type="checkbox" name="ativo" value="true" checked /><span class="imp-switch-slider"></span></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="erp-modal-footer" style="margin-top: 12px; padding-top: 12px; border-top: 1px solid var(--erp-border, #e2e8f0); display: flex; justify-content: flex-end; gap: 8px;">
+        <button type="button" class="erp-btn erp-btn--ghost" data-modal-fechar data-modal-close>Cancelar</button>
+        <button type="submit" class="erp-btn erp-btn--primary">Salvar Modelo</button>
+      </div>
+    </form>
+
+
+  </div>
+</div>

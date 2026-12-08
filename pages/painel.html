@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sistema ERPS</title>
+  <link rel="stylesheet" href="../css/style.css" />
+  <link rel="stylesheet" href="../css/erp.css?v=3" />
+  <link rel="manifest" href="../manifest.json" />
+  <meta name="theme-color" content="#2563eb" />
+  <script src="../js/authguard.js"></script>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      NetworkStatusManager.init();
+    });
+
+
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('../sw.js').catch(() => {});
+      });
+    }
+    // Protege a rota antes de renderizar a página
+    const USUARIO_ATUAL = AuthGuard.proteger();
+  </script>
+</head>
+<body>
+
+  <!-- OVERLAY DE CARREGAMENTO -->
+  <div id="loading-overlay" class="loading-overlay">
+    <div class="spinner"></div>
+    <span id="loading-texto" class="loading-texto">Processando...</span>
+  </div>
+
+  <div class="erp-wrapper" id="erp-wrapper">
+    <!-- ================= SIDEBAR (MENU LATERAL) ================= -->
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-header">
+        <div class="brand">
+          <span class="brand-icon"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f59e0b" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></span>
+          <span class="brand-text">NexusERP</span>
+        </div>
+        <button type="button" class="btn-toggle-sidebar" id="btn-toggle-sidebar" title="Recolher/Expandir menu">
+          ☰
+        </button>
+      </div>
+
+      <nav class="sidebar-nav">
+        <ul class="nav-list">
+          <!-- Item simples -->
+          <li class="nav-item">
+            <a href="#dashboard" class="nav-link" data-route="dashboard">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="9" rx="1.5"/>
+                  <rect x="14" y="3" width="7" height="5" rx="1.5"/>
+                  <rect x="14" y="12" width="7" height="9" rx="1.5"/>
+                  <rect x="3" y="16" width="7" height="5" rx="1.5"/>
+                </svg>
+
+              </span>
+              <span class="nav-label">Dashboard</span>
+            </a>
+          </li>
+
+          <!-- Item com Submenu -->
+          <li class="nav-item has-submenu">
+            <button type="button" class="nav-link submenu-toggle">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M22 10v6M2 10l10-5 10 5-10 5z"/>
+                  <path d="M6 12v5c3 3 9 3 12 0v-5"/>
+                </svg>
+
+              </span>
+              <span class="nav-label">Rotina Escolar</span>
+              <span class="submenu-arrow">▸</span>
+            </button>
+            <ul class="submenu">
+              <li><a href="#alunos" class="nav-link sub-link" data-route="alunos">Alunos</a></li>
+              <li><a href="#frequencia" class="nav-link sub-link" data-route="frequencia">Frequências</a></li>
+              <li><a href="#ocorrencias" class="nav-link sub-link" data-route="ocorrencias">Ocorrências</a></li>
+              <li><a href="#atendimentos" class="nav-link sub-link" data-route="atendimentos">Atendimentos</a></li>
+            </ul>
+          </li>
+
+
+          <!-- Item com Submenu -->
+          <li class="nav-item has-submenu">
+            <button type="button" class="nav-link submenu-toggle">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                  <polyline points="14 2 14 8 20 8"/>
+                  <line x1="8" y1="13" x2="16" y2="13"/>
+                  <line x1="8" y1="17" x2="13" y2="17"/>
+                </svg>
+
+              </span>
+              <span class="nav-label">Relatórios e Documentos</span>
+              <span class="submenu-arrow">▸</span>
+            </button>
+            <ul class="submenu">
+              <li><a href="#central-relatorios" class="nav-link sub-link" data-route="central-relatorios">Central de Relatórios</a></li>
+              <li><a href="#documentos-emitidos" class="nav-link sub-link" data-route="documentos-emitidos">Documentos Emitidos</a></li>
+            </ul>
+          </li>
+
+          <!-- Item com Submenu -->
+          <li class="nav-item has-submenu">
+            <button type="button" class="nav-link submenu-toggle">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <path d="M3 21h18"/>
+                <path d="M5 21V7l7-4 7 4v14"/>
+                <path d="M9 21v-6h6v6"/>
+                <path d="M9 10h.01M15 10h.01"/>
+              </svg>
+
+              </span>
+              <span class="nav-label">Institucional</span>
+              <span class="submenu-arrow">▸</span>
+            </button>
+            <ul class="submenu">
+              <li><a href="#escola" class="nav-link sub-link" data-route="escola">Dados da Escola</a></li>
+            </ul>
+          </li>
+
+            <!-- Item com Submenu -->
+          <li class="nav-item has-submenu">
+            <button type="button" class="nav-link submenu-toggle">
+              <span class="nav-icon">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+                  <path d="M9 12l2 2 4-4"/>
+                </svg>
+
+              </span>
+              <span class="nav-label">Adm & Segurança</span>
+              <span class="submenu-arrow">▸</span>
+            </button>
+            <ul class="submenu">
+              <li><a href="#usuarios" class="nav-link sub-link" data-route="usuarios">Usuários</a></li>
+              <li><a href="#configuracoes" class="nav-link sub-link" data-route="configuracoes">Configurações</a></li>
+              <li><a href="#logs" class="nav-link sub-link" data-route="logs">Logs de Acesso</a></li>
+            </ul>
+          </li>
+
+          <!-- Item com Submenu -->
+          
+          <!-- Item com Submenu -->
+          
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <!-- Sair -->
+        <button type="button" id="btn-logout" class="nav-link logout" onclick="executarLogoutERP()">
+          <span class="nav-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>
+            </svg>
+          </span>
+          <span class="nav-label">Sair</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- ================= ÁREA PRINCIPAL ================= -->
+    <div class="erp-main">
+      <!-- TOPBAR -->
+      <header class="topbar">
+        <!-- Lado Esquerdo: Informações de Navegação -->
+        <div class="topbar-left">
+          <span class="breadcrumb" id="page-breadcrumb">Início / Dashboard</span>
+        </div>
+
+
+
+        <!-- Lado Direito: Dark Mode + Dropdown do Usuário -->
+        <div class="topbar-right">
+          
+
+          <!-- Botão Tema Dark/Light -->
+          <div class="pin"></div>
+          <button type="button" class="topbar-control" onclick="CommandPalett.abrir()" style="display:inline-flex; align-items:center; gap:8px;">
+            <span>🔍 Buscar Rápida...</span>
+            <kbd style="font-size:0.72rem; padding:2px 6px; border-radius:4px; background:var(--erp-card-bg); border:1px solid var(--erp-border);">Ctrl K</kbd>
+          </button>
+          <button type="button" class="topbar-control" id="btn-theme-toggle" title="Alternar tema">
+            <span id="theme-icon">🌙</span>
+            <span class="control-text" id="theme-label">Dark</span>
+          </button>
+
+          <div id="topbar-alertas-container"></div>
+          <!-- Dropdown do Usuário -->
+          <div class="user-dropdown" id="user-dropdown">
+            <button type="button" class="topbar-control" id="btn-user-menu" aria-expanded="false">
+              <div class="topbar-avatar-box" id="topbar-avatar-box">
+                <span id="topbar-initials">AD</span>
+                <img id="topbar-avatar" src="" alt="" style="display:none;" />
+              </div>
+              <span class="control-text" id="topbar-username">Usuário</span>
+              <span class="dropdown-caret">▾</span>
+            </button>
+
+            <div class="dropdown-menu" id="user-dropdown-menu">
+              <div class="dropdown-header">
+                <strong id="drop-fullname">Nome do Usuário</strong>
+                <small id="drop-role">Nível: admin</small>
+              </div>
+              <div class="dropdown-divider"></div>
+              <a href="#perfil" class="dropdown-item" data-route="perfil">👤 Meu Perfil</a>
+              <button type="button" class="dropdown-item text-danger" onclick="executarLogoutERP()">🚪 Logout</button>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <!-- CONTEÚDO DINÂMICO DAS PÁGINAS -->
+      <main class="content-area" id="app-content">
+        <!-- As páginas são carregadas aqui pelo erp.js -->
+      </main>
+
+      <!-- FOOTER DO ERP -->
+      <footer class="erp-footer">
+        <span><strong>NexusERP</strong> v1.0.0 — Sistema de Gestão Integrada Conectado ao Google Sheets Cloud API</span>
+      </footer>
+    </div>
+  </div>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.NotificationBellManager) {
+        NotificationBellManager.init('#topbar-alertas-container');
+      }
+
+      if (window.DirtyFormGuard) {
+        DirtyFormGuard.init();
+      }
+
+
+      if (window.USUARIO_ATUAL && window.IdleSessionManager) {
+        IdleSessionManager.init({
+          tempoInatividadeMs: 15 * 60 * 1000, // 15 minutos
+          tempoAvisoAntesMs: 60 * 1000,       // Aviso nos últimos 60 segundos
+          onValidarDesbloqueio: async (senha, usuario) => {
+            const res = await erpApiPost({
+              acao: 'validar_senha_sessao',
+              email: usuario.email,
+              senha
+            });
+            return Boolean(res && res.success);
+          },
+          onEncerrarSessao: () => {
+            sessionStorage.clear();
+            window.location.href = 'login.html';
+          }
+        });
+      }
+    });
+
+  </script>
+  <!-- 1. Segurança e Carregador Dinâmico (Base) -->
+  <script src="../js/scriptLoader.js"></script>
+
+  <!-- 2. Componentes Globais de UI (Usados pelo núcleo e por todas as telas) -->
+  <script src="../js/modal.js"></script>
+  <script src="../js/modalManager.js"></script>
+  <script src="../js/toast.js"></script>
+  <script src="../js/NetworkStatusManager.js"></script>
+  <script src="../js/TableSkeleton.js"></script>
+  <script src="../js/buttonManager.js"></script>
+  <script src="../js/tooltipManager.js"></script>
+  <script src="../js/loadingManager.js"></script>
+  <script src="../js/keyboardShortcutManager.js"></script>
+  <script src="../js/drawerManager.js"></script>
+  <script src="../js/toolbarManager.js"></script>
+  <script src="../js/FilterbarManager.js?v=4"></script>
+  <script src="../js/TableColumnManager.js"></script>
+  <script src="../js/ContextMenuManager.js"></script>
+  <script src="../js/ExportUtils.js"></script>
+  <script src="../js/NetworkStatusManager.js"></script>
+  <script src="../js/EmptyStateManager.js"></script>
+  <script src="../js/TableRowHighlight.js"></script>
+  <script src="../js/IdleSessionManager.js"></script>
+  <script src="../js/NotificationBellManager.js"></script>
+  <script src="../js/DirtyFormGuard.js"></script>
+  <script src="../js/PrintManager.js"></script>
+  <script src="../js/PinAuthManager.js"></script>
+  <script src="../js/PerfilManager.js"></script>
+
+
+  <!-- 3. Configuração de Rotas e Motor Principal do ERP -->
+  <script src="../js/routes.js"></script>
+  <script src="../js/erp.js"></script>
+
+
+  </body>
+</html>

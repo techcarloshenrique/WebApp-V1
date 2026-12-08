@@ -1,0 +1,138 @@
+<div class="erp-page-header" style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:12px; margin-bottom:20px;">
+  <div>
+    <a id="btn-voltar-ficha" href="#" onclick="event.preventDefault(); FichaAlunoPage.voltarParaLista();" style="display:inline-flex; align-items:center; gap:6px; font-size:0.86rem; color:var(--erp-primary); text-decoration:none; font-weight:600; margin-bottom:6px;">
+      ← Voltar
+    </a>
+
+
+    <h2 style="margin:0; font-size:1.35rem; color:var(--erp-text);">Ficha Geral do Estudante</h2>
+    <p style="margin:2px 0 0 0; font-size:0.88rem; color:var(--erp-muted);">Dados cadastrais completos e histórico unificado de ocorrências</p>
+  </div>
+
+  <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+    <button type="button" class="erp-btn secondary sm" onclick="FichaAlunoPage.imprimir()" title="Imprimir Ficha">🖨️</button>
+    <button type="button" class="erp-btn secondary sm" onclick="FichaAlunoPage.editarCadastro()" title="Editar Cadastro">✏️</button>
+    <button type="button" class="erp-btn sm" onclick="FichaAlunoPage.abrirModalDeclaracao()">📄 Declarações</button>
+  </div>
+</div>
+
+<!-- Card Superior: Dados Cadastrais do Estudante (Separado da tabela abaixo) -->
+<div class="erp-card" style="margin-bottom: 20px;">
+  
+  <!-- Linha do Avatar, Nome, Status e Botão WhatsApp -->
+  <div style="display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; margin-bottom: 22px;">
+    
+    <div style="display: flex; align-items: center; gap: 14px;">
+      <!-- Círculo Azul com Iniciais -->
+      <div id="ficha-avatar" style="width: 48px; height: 48px; border-radius: 50%; background: var(--erp-primary); color: #ffffff; display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 1.05rem; flex-shrink: 0;">
+        AC
+      </div>
+
+      <div>
+        <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+          <h3 id="ficha-nome" style="margin: 0; font-size: 1.08rem; font-weight: 800; color: var(--erp-text); text-transform: uppercase;">
+            -
+          </h3>
+          <span id="ficha-status-badge" class="erp-badge ativo">ativo</span>
+        </div>
+        <p id="ficha-resumo-academico" style="margin: 3px 0 0 0; font-size: 0.84rem; color: var(--erp-muted);">
+          Matrícula: -
+        </p>
+      </div>
+    </div>
+
+    <!-- Botão Verde WhatsApp à direita -->
+    <a id="ficha-btn-whatsapp" href="#" target="_blank" onclick="event.preventDefault(); FichaAlunoPage.abrirWhatsApp();" class="erp-btn sm" style="display: none; align-items: center; gap: 6px; background: #10b981; border-color: #10b981; color: #ffffff; text-decoration: none;">
+      WhatsApp
+    </a>
+
+  </div>
+
+  <!-- Linha Única com as 7 Informações Lado a Lado (estilo idêntico à imagem) -->
+  <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 14px; flex-wrap: wrap;">
+    
+    <div>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        MATRÍCULA
+      </span>
+      <strong id="ficha-matricula" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
+    </div>
+
+    <div>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        CPF
+      </span>
+      <strong id="ficha-cpf" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
+    </div>
+
+    <div>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        SÉRIE / TURMA
+      </span>
+      <strong id="ficha-serie-turma" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
+    </div>
+
+    <div>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        TURNO
+      </span>
+      <strong id="ficha-turno" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
+    </div>
+
+    <div style="max-width: 175px;">
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        TELEFONE
+      </span>
+      <strong id="ficha-telefone" style="display: block; font-size: 0.85rem; color: var(--erp-text); line-height: 1.25; overflow-wrap: break-word;">-</strong>
+    </div>
+
+    <div>
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        WHATSAPP
+      </span>
+      <strong id="ficha-whatsapp" style="font-size: 0.88rem; color: var(--erp-text);">-</strong>
+    </div>
+
+    <div style="max-width: 185px;">
+      <span style="display: block; font-size: 0.7rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.4px; color: var(--erp-muted); margin-bottom: 3px;">
+        E-MAIL
+      </span>
+      <strong id="ficha-email" style="display: block; font-size: 0.85rem; color: var(--erp-text); line-height: 1.25; overflow-wrap: break-word;">-</strong>
+    </div>
+
+  </div>
+
+</div>
+
+
+<!-- Card de Histórico de Ocorrências -->
+<div class="erp-card">
+  <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:10px; margin-bottom:14px;">
+    <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;">
+      <h3 style="margin:0; font-size:1.08rem; color:var(--erp-text);">Histórico de Ocorrências</h3>
+      <div id="ficha-resumo-ocorrencias" style="display:flex; gap:6px;"></div>
+    </div>
+    <button type="button" class="erp-btn sm" onclick="FichaAlunoPage.novaOcorrencia()">+ Nova Ocorrência</button>
+  </div>
+
+  <div class="erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Data</th>
+          <th>Participação</th>
+          <th>Tipo</th>
+          <th>Gravidade</th>
+          <th>Relato & Providências</th>
+          <th>Notificado?</th>
+          <th>Status</th>
+        </tr>
+      </thead>
+      <tbody id="ficha-ocorrencias-tbody">
+        <tr>
+          <td colspan="7" style="text-align:center; color:var(--erp-muted); padding:20px;">Carregando ocorrências...</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+</div>

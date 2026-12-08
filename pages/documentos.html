@@ -1,0 +1,91 @@
+<div class="erp-card">
+  <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-bottom: 16px;">
+    <div>
+      <h3 style="margin: 0; font-size: 1.12rem; color: var(--erp-text);">🛡️ Controle de Autenticidade e Revogação</h3>
+      <p style="margin: 4px 0 0 0; font-size: 0.86rem; color: var(--erp-muted);">
+        Consulte todos os documentos emitidos com QR Code e revogue imediatamente qualquer via emitida com erro.
+      </p>
+    </div>
+
+    <div style="display: flex; gap: 8px; flex-wrap: wrap;">
+      <a href="../public/validacao.html" target="_blank" class="erp-btn secondary">
+        🌐 Abrir Portal Público
+      </a>
+      <button type="button" id="btn-atualizar-docs-emitidos" class="erp-btn secondary" onclick="DocumentosEmitidosPage.atualizarComBotao(this)">
+        ↻ Atualizar
+      </button>
+    </div>
+  </div>
+
+  <!-- Filtros -->
+  <div style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 16px;">
+    <input
+      type="text"
+      id="docs-filtro-busca"
+      class="erp-input"
+      placeholder="Buscar por código (NX-...), aluno, matrícula ou documento..."
+      style="flex: 1; min-width: 240px;"
+      oninput="DocumentosEmitidosPage.aoDigitarBusca()"
+    />
+    <select id="docs-filtro-status" class="erp-select" style="width: 180px;" onchange="DocumentosEmitidosPage.aoFiltrar()">
+      <option value="">Todos os Status</option>
+      <option value="VÁLIDO">Somente Válidos</option>
+      <option value="REVOGADO">Somente Revogados</option>
+    </select>
+  </div>
+
+
+  <!-- Tabela -->
+  <div class="erp-table-wrap">
+    <table class="erp-table">
+      <thead>
+        <tr>
+          <th>Código Hash</th>
+          <th>Documento</th>
+          <th>Titular / Matrícula</th>
+          <th>Emissão</th>
+          <th>Emitido por</th>
+          <th>Status</th>
+          <th style="text-align: right;">Ação</th>
+        </tr>
+      </thead>
+      <tbody id="docs-emitidos-tbody">
+        <tr>
+          <td colspan="7" style="text-align: center; color: var(--erp-muted); padding: 24px;">
+            Carregando documentos emitidos...
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+    <!-- Controles de Paginação -->
+  <div id="docs-paginacao-bar" style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 12px; margin-top: 16px; padding-top: 12px; border-top: 1px solid var(--erp-border); font-size: 0.88rem; color: var(--erp-muted);">
+    <div id="docs-paginacao-info">Mostrando 0 de 0 registros</div>
+
+    <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+      <select id="docs-itens-por-pagina" class="erp-select" style="width: auto; padding: 6px 10px; font-size: 0.85rem;" onchange="DocumentosEmitidosPage.mudarItensPorPagina(this.value)">
+        <option value="10" selected>10 por página</option>
+        <option value="20">20 por página</option>
+        <option value="50">50 por página</option>
+        <option value="100">100 por página</option>
+      </select>
+
+      <button type="button" id="docs-btn-ant" class="erp-btn sm secondary" onclick="DocumentosEmitidosPage.irParaPagina(DocumentosEmitidosPage.getPaginaAtual() - 1)">
+        ← Anterior
+      </button>
+      <span id="docs-paginacao-numeros" style="font-weight: 600; color: var(--erp-text); padding: 0 4px;">
+        Página 1 de 1
+      </span>
+      <button type="button" id="docs-btn-prox" class="erp-btn sm secondary" onclick="DocumentosEmitidosPage.irParaPagina(DocumentosEmitidosPage.getPaginaAtual() + 1)">
+        Próxima →
+      </button>
+    </div>
+  </div>
+
+
+</div>
+
+<!-- Ponto de montagem do modal externo de revogação -->
+<div id="docs-modal-revogacao-mount"></div>
+

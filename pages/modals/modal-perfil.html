@@ -1,0 +1,55 @@
+<!-- pages/modals/modal-meu-perfil.html -->
+<div class="erp-modal-modern">
+  <div class="erp-modal-dialog" style="max-width: 520px; width: 100%; background: var(--erp-surface, #ffffff); border-radius: 14px; overflow: hidden;">
+    <div class="erp-modal-header" style="background: var(--erp-surface, #ffffff); border-bottom: 1px solid var(--erp-border, #e2e8f0);">
+      <div>
+        <h3>Meu Perfil e Segurança</h3>
+        <p class="erp-modal-subtitle">Gerencie sua foto, senha de acesso e PIN de autorização</p>
+      </div>
+      <button type="button" class="erp-modal-close" data-modal-close aria-label="Fechar">&times;</button>
+    </div>
+
+    <form id="form-perfil" autocomplete="off" style="background: var(--erp-surface, #ffffff);">
+      <div class="erp-modal-body" style="background: var(--erp-surface, #ffffff); padding: 20px 24px;">
+        <!-- Cartão de identificação e status do PIN -->
+        <div style="display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 14px; border-radius: 12px; background: var(--erp-control-bg, #f8fafc); border: 1px solid var(--erp-border, #e2e8f0); margin-bottom: 16px;">
+          <div>
+            <div id="perfil-modal-nome" style="font-weight: 700; font-size: 0.98rem;">Usuário</div>
+            <div id="perfil-modal-cargo" style="font-size: 0.8rem; color: var(--erp-muted, #64748b);">Login: -</div>
+          </div>
+          <div id="perfil-modal-pin-badge"></div>
+        </div>
+
+        <div class="erp-form-group" style="margin-bottom: 14px;">
+          <label for="perfil-foto">URL ou Base64 da Foto</label>
+          <input type="text" id="perfil-foto" name="foto" class="erp-input" placeholder="https://... ou data:image/..." />
+        </div>
+
+        <hr style="border: none; border-top: 1px solid var(--erp-border, #e2e8f0); margin: 16px 0;" />
+
+        <div class="erp-form-group" style="margin-bottom: 14px;">
+          <label for="perfil-senha-atual">Senha Atual <small style="color:var(--erp-muted);">(obrigatória para alterar senha ou PIN)</small></label>
+          <input type="password" id="perfil-senha-atual" name="senha_atual" class="erp-input" placeholder="Digite sua senha atual" />
+        </div>
+
+        <div class="erp-form-grid" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;">
+          <div class="erp-form-group">
+            <label for="perfil-nova-senha">Nova Senha</label>
+            <input type="password" id="perfil-nova-senha" name="nova_senha" class="erp-input" placeholder="Deixe vazio para manter" />
+          </div>
+
+          <div class="erp-form-group">
+            <label for="perfil-novo-pin">Novo PIN (4 a 6 dígitos)</label>
+            <input type="password" id="perfil-novo-pin" name="novo_pin" class="erp-input" inputmode="numeric"
+              maxlength="6" placeholder="••••" oninput="this.value = this.value.replace(/\D/g, '').slice(0, 6)" />
+          </div>
+        </div>
+      </div>
+
+      <div class="erp-modal-footer" style="background: var(--erp-surface, #ffffff); border-top: 1px solid var(--erp-border, #e2e8f0); padding: 14px 24px; display: flex; justify-content: flex-end; gap: 10px;">
+        <button type="button" class="erp-btn erp-btn-secondary" data-modal-close style="padding: 8px 16px; border-radius: 8px; border: 1px solid var(--erp-border, #cbd5e1); background: var(--erp-control-bg, #f1f5f9); cursor: pointer;">Cancelar</button>
+        <button type="submit" class="erp-btn erp-btn-primary btn-salvar-modal" style="padding: 8px 18px; border-radius: 8px; border: none; background: var(--erp-primary, #2563eb); color: #ffffff; font-weight: 600; cursor: pointer;">Salvar Alterações</button>
+      </div>
+    </form>
+  </div>
+</div>
